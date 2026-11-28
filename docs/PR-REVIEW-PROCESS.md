@@ -60,7 +60,9 @@ The `Claude Code Review` workflow (`.github/workflows/claude-code-review.yml`) r
 4. **Frontend quality:** shared components reused, GEN-17 design system and contrast, loading / empty / error states, accessibility, security, Server vs Client Components and the Server Component error rule.
 5. **Test quality:** important functionality without tests, or tests that could not fail (see `CLAUDE.md` section 7, "Test quality").
 
-To keep the cost down, it opens backend code only when a requirement or API call in the PR depends on it, and it doesn't repeat findings already posted on the PR.
+It also posts **one short summary comment** per run: on the first review, the list of findings (or "No blocking problems found"); on every later push, a **re-review** of the new commits that lists which earlier findings are **fixed**, which are **still open**, and any **new** ones. So after an author pushes a fix, the PR shows whether the fix worked.
+
+To keep the cost down, it opens backend code only when a requirement or API call in the PR depends on it, focuses re-reviews on the new commits, and never posts the same finding twice.
 
 Each comment says how the finding was established: **verified by reading the code**, or **needs runtime or manual testing** (layout, mobile view, real backend responses). Claude reads the code; it does not run it, and it never claims something works just because the code looks right. CI runs the tests. Neither replaces the team leader's review.
 
