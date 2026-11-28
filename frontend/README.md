@@ -46,6 +46,7 @@ src/
   components/ui/          Neobrutalism / shadcn components (button, card, input, label, badge, skeleton)
   components/feedback/    GEN-16 (FND-7): Spinner, LoadingState, ErrorState, useToast / ToastProvider
   components/forms/       GEN-02/GEN-16 (FND-3): FormField, labelled controls with backend field errors
+  components/dialogs/     GEN-03 (FND-4): ConfirmDialog for delete/cancel actions
   components/reference-data/  GEN-12 (FND-10): AirportPicker, CountryPicker, CityPicker, CurrencyPicker
   components/payments/    <StripeCardForm /> (PAYC-1): shared Stripe card payment form
   lib/
@@ -255,6 +256,55 @@ Use the shared background or secondary-background tokens behind the field; its
 error text uses the theme's Burgundy token. Long messages wrap on narrow screens.
 The interactive `/design-system` preview shows multiple errors, a dotted field
 path, and clearing messages while preserving entered values.
+
+## Confirming destructive actions (FND-4 / TASK-136)
+
+Use `ConfirmDialog` from `@/components/dialogs` before a delete or cancellation.
+It uses the installed Base UI alert dialog with the shared theme, Button and
+Spinner. Supply a button trigger, an explanation and an explicit action label:
+
+```tsx
+"use client";
+import { ConfirmDialog } from "@/components/dialogs";
+import { Button } from "@/components/ui/button";
+
+export function DeleteAction({ remove }: { remove: () => Promise<void> }) {
+  return (
+    <ConfirmDialog
+      trigger={<Button>Delete itinerary</Button>}
+      title="Delete this itinerary?"
+      description="Confirm that you want to delete this itinerary."
+      confirmLabel="Delete itinerary"
+      pendingLabel="Deleting itinerary…"
+      onConfirm={remove}
+    />
+  );
+}
+```
+
+The trigger only opens the dialog: do not put the destructive handler on it.
+The owning page supplies `onConfirm`, calls its documented endpoint through
+`apiFetch`, and updates its data on success. Return the promise and let failures
+throw/reject; swallowing an error makes the dialog treat the action as successful.
+The component itself has no endpoints or page-specific business rules.
+
+The title defaults to "Are you sure?" and the safe dismissal label to "Go back"
+(`dismissLabel` can override it). Initial focus goes to that safe button. Base UI
+provides modal focus containment, title/description associations and focus return
+to the trigger. Escape dismisses before submission; outside clicks do not dismiss
+the alert dialog. Explicit button types prevent accidental enclosing-form submits.
+
+While the action runs, both buttons are disabled, repeated confirmations are
+ignored and dismissal is blocked: closing the dialog would not cancel the request.
+A successful action closes the dialog; failures remain visible with enabled buttons
+for retry or dismissal. `ApiError` messages use the existing feedback helper;
+unexpected errors show its generic message. Errors clear on retry or reopening.
+If the triggering item is removed on success, the owning page should move focus to
+a meaningful remaining control.
+
+The `/design-system` preview demonstrates confirmation, pending, success and failure
+without a network call. Enable "Simulate a failed action" to see the error state.
+The dialog fits narrow screens, scrolls when tall and wraps long action labels.
 
 ## Calling the backend
 
