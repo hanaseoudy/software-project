@@ -10,6 +10,7 @@ import { formatAirportDateTime, formatAirportTime, formatMoney } from "@/lib/for
 import { FeedbackDemo } from "./feedback-demo";
 import { ReferenceDataDemo } from "./reference-data-demo";
 import { FormFieldDemo } from "./form-field-demo";
+import { ConfirmDialogDemo } from "./confirm-dialog-demo";
 
 export const metadata: Metadata = {
   title: "Design system · Travel Planner",
@@ -116,6 +117,10 @@ export default function DesignSystemPage() {
 
       <Section title="Form fields and validation (GEN-02)">
         <FormFieldDemo />
+      </Section>
+
+      <Section title="Confirm destructive actions (GEN-03)">
+        <ConfirmDialogDemo />
       </Section>
 
       <Section title="Formatters">
