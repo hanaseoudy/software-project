@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 import DesignSystemPage from "./page";
 
@@ -11,6 +11,26 @@ jest.mock("@/components/reference-data", () => ({
 }));
 
 describe("/design-system (GEN-17)", () => {
+  it("previews confirmation, pending and success states (GEN-03)", async () => {
+    render(<DesignSystemPage />);
+    fireEvent.click(screen.getByRole("button", { name: "Preview delete confirmation" }));
+    const dialog = await screen.findByRole("alertdialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Delete example" }));
+    expect(within(dialog).getByRole("status")).toHaveTextContent("Deleting example…");
+    expect(await screen.findByText("Example deletion confirmed. No real data was changed.")).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+  });
+
+  it("previews failed confirmations without claiming success (GEN-16)", async () => {
+    render(<DesignSystemPage />);
+    fireEvent.click(screen.getByRole("checkbox", { name: "Simulate a failed action" }));
+    fireEvent.click(screen.getByRole("button", { name: "Preview delete confirmation" }));
+    const dialog = await screen.findByRole("alertdialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Delete example" }));
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("The example could not be deleted. Please try again.");
+    expect(screen.queryByText("Example deletion confirmed. No real data was changed.")).not.toBeInTheDocument();
+  });
+
   it("shows and clears backend-style field messages without losing entered values (GEN-02)", () => {
     render(<DesignSystemPage />);
     const email = screen.getByRole("textbox", { name: "Booking email (required)" });

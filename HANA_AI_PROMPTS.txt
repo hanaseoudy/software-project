@@ -835,6 +835,67 @@ Hana's manual review and GitHub CI remain pending.
 ================================================
 Date: 2026-11-28
 Student: Hana Seoudy
+Tool: Codex
+Related Requirement: GEN-03 (GEN-16 feedback, GEN-17 shared styling)
+
+Prompt:
+Start FND-4 (TASK-136), shared confirm dialog. Keep Claude's review feedback
+in mind and read docs/PR-REVIEW-PROCESS.md. Approved the eight-file plan
+and branch from latest develop. Keep verification frontend-only.
+
+How the output was used:
+Added ConfirmDialog using the installed Base UI alert dialog and shared
+Button, Spinner, error helper and theme. Only explicit confirmation calls
+the supplied action. Safe dismissal receives initial focus; successful
+requests close, failed requests retain feedback and allow retry. Pending
+requests block dismissal and repeated confirmation. Added a no-network
+interactive demo, integration documentation and behavior tests. No backend,
+dependency, global configuration or existing feature behavior changed.
+Reviewed the latest PR template: screenshots are optional and there is no
+preview-link field. Prepared a task-specific PR title and complete body;
+no GitHub PR creation/edit, commit or push was performed.
+
+Verification:
+Frontend lint and TypeScript checks passed. All 15 focused tests passed
+across the dialog and design-system page, covering confirmation/dismissal,
+Escape, focus return, pending state, duplicate submissions, retry, safe error
+messages, enclosing-form behavior, contrast and demo feedback. Reviewed the
+diff and ran git diff --check. No backend tests or MongoDB setup performed.
+Browser layout/mobile and real screen-reader testing remain unverified;
+no screenshots were captured. Manual review and CI remain pending.
+================================================
+
+================================================
+
+Date: 2026-11-28
+Student: Hana Seoudy
+Tool: Codex
+Related Requirement: GEN-03, GEN-16; agent review/PR workflow
+
+Prompt:
+Address Claude's FND-4 review: add backdrop-click and pending-unmount tests,
+update PR #188 metadata, and update AGENTS.md to prevent repeated handoff
+and test-coverage omissions. Approved the test/log edits and PR update,
+then explicitly requested the agent-instruction change.
+
+How the output was used:
+Added tests using the real dialog for backdrop clicks and both resolve/reject
+outcomes after owner unmount. The rejection case checks the real feedback
+helper is not invoked after unmount, detecting removal of the catch branch's
+mounted guard; no claim is made that every mounted check is mutation-tested.
+AGENTS.md now requires complete PR metadata, read-back verification after
+an authorized GitHub update, explicit publication status, focused tests for
+documented interactions/lifecycle cases, and accurate evidence reporting.
+Production component behavior was not changed.
+
+Verification:
+All 10 focused dialog tests passed; frontend lint and type-check passed.
+Reviewed the diff and ran git diff --check. No backend tests performed.
+Read PR #188 through the public GitHub API and confirmed incomplete metadata.
+The authenticated PR update is pending: GitHub CLI is unavailable, browser
+connection was unavailable, and the GitHub plugin is not installed/connected.
+Requested that connection; did not claim the PR was updated. No commit/push.
+Mobile, tall-dialog scrolling and real screen-reader checks remain unverified.
 Tool: Claude (Claude Code)
 Related Requirement: Team process (PR review), no requirement ID
 
