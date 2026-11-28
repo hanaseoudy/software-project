@@ -34,3 +34,11 @@ Do not modify files, install dependencies or run destructive commands before app
 - Avoid unnecessary explanations, repeated information or large code dumps.
 - Explain important decisions and risks.
 - Do not claim tests passed unless they were executed successfully.
+
+## 5. Review follow-up and PR handoff
+
+- Follow `CLAUDE.md` section 4 and `docs/PR-REVIEW-PROCESS.md` when preparing a PR. Populate the actual template with the verified Jira/planning/requirement IDs, change summary, endpoints (or `None`), executed checks and results, checklist and known limitations. Use the required title format; do not leave example text or empty placeholders in these sections.
+- A commit, push or description written in chat does not publish PR metadata. State explicitly whether the PR was created/updated. When authorized to create or edit it, submit the prepared title/body and read the saved GitHub title/body back to verify them. If authenticated access is unavailable, report that blocker rather than claiming the PR is updated. Commit/push permission alone does not authorize creating or editing a PR.
+- Treat review comments as findings to verify against requirements and code. Add focused tests for documented interaction rules (including dismissals and outside clicks) and relevant async lifecycle cases (including owner unmount during a pending operation). Keep production logic real in tests; use deferred promises for completion/failure ordering. Assert observable outcomes, not just that rendering or a callback happened.
+- Assess whether a new test can detect the reported regression. React may silently ignore state updates after unmount: absence of a warning alone does not prove a mounted guard works. State limitations of the evidence instead of overstating coverage.
+- Distinguish code inspection, executed automated tests, CI results and manual browser/accessibility checks. Do not mark unperformed checks complete. Preserve the current review guide's optional screenshot policy.
