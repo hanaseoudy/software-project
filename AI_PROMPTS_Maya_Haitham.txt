@@ -696,3 +696,22 @@ Changed files: backend/src/blog (blog.controller.ts, blog.service.ts, dto/public
 blog.controller.spec.ts) and the new backend/src/common/guards/optional-jwt-auth.guard.ts.
 ================================================
  
+ 
+================================================
+Date: 2026-11-29
+Student: Maya Haitham
+Tool: Claude Code
+Related Requirement: BE-6 (BLG-03, BLG-04, BLG-02, ACC-12)
+ 
+Prompt:
+Address the PR #187 review comment: add tests for the BE-6 behaviour of GET /api/posts/:id (author opens own
+draft; another user, admin, guest and a guest with an expired or garbage access_token cookie get 404, never
+401; published post unchanged with no status key; author's hidden draft 404; deactivated author's draft 404)
+and unit tests for OptionalJwtAuthGuard.
+ 
+How the output was used:
+The tests were generated with Claude Code and reviewed by me against the ticket, BLG-03/BLG-04 and the PR
+code. Added: e2e cases in backend/test/app.e2e-spec.ts and backend/src/common/guards/optional-jwt-auth.guard.spec.ts.
+No production code changed. Lint is clean for these files and they type-check. Unit and e2e tests could not run
+locally (stale local node_modules for Jest; no local MongoDB); they are verified by CI on the PR.
+================================================

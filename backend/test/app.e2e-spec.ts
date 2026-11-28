@@ -1,5 +1,6 @@
 import { Test } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
 import { getConnectionToken } from '@nestjs/mongoose';
 import { SwaggerModule } from '@nestjs/swagger';
 import { Connection } from 'mongoose';
@@ -10,6 +11,7 @@ import { tmpdir } from 'os';
 import * as path from 'path';
 import sharp from 'sharp';
 import { AppModule } from '../src/app.module';
+import { ACCESS_COOKIE } from '../src/auth/auth.cookies';
 import { createSwaggerConfig } from '../src/common/swagger.config';
 import { validationExceptionFactory } from '../src/common/validation/validation-exception.factory';
 import { UploadsService } from '../src/uploads/uploads.service';
@@ -121,6 +123,127 @@ describe('Backend regressions against disposable MongoDB', () => {
     await request(server).patch(`/api/posts/${draft.body.id}`).set('Cookie', ownerCookie).send({ status: 'published' }).expect(200);
     await request(server).delete(`/api/posts/${draft.body.id}`).set('Cookie', ownerCookie).expect(204);
   }, 30000);
+
+  // BE-6 (TASK-130, BLG-03, BLG-04): GET /api/posts/:id reads the login cookie if present. The author gets their
+  // own draft in full; guests, other users and admins keep the BLG-02 behaviour (drafts 404, never 401).
+  describe('BE-6: GET /api/posts/:id with optional login', () => {
+    // BLG-02 post page fields; BE-6 adds only "status", and only for the author's own draft
+    const PUBLIC_POST_KEYS = ['author', 'comments', 'content', 'createdAt', 'id', 'images', 'likesCount', 'tags', 'title'];
+    const getPost = (id: string, cookie?: string[]) => {
+      const call = request(app.getHttpServer()).get(`/api/posts/${id}`);
+      return cookie ? call.set('Cookie', cookie) : call;
+    };
+    const expectNotFound = async (id: string, cookie?: string[]) => {
+      const response = await getPost(id, cookie);
+      expect(response.status).not.toBe(401);
+      expect(response.status).toBe(404);
+      expect(response.body.message).toBe('Post not found');
+    };
+    const createDraft = async (authorCookie: string[], withImage = false) => {
+      const server = app.getHttpServer();
+      const created = await request(server).post('/api/posts').set('Cookie', authorCookie)
+        .send({ title: 'My draft', content: 'Draft body', tags: ['egypt', 'food'] }).expect(201);
+      expect(created.body.status).toBe('draft');
+      let imageUrl: string | undefined;
+      if (withImage) {
+        const png = await sharp({ create: { width: 2, height: 2, channels: 3, background: 'red' } }).png().toBuffer();
+        const uploaded = await request(server).post(`/api/posts/${created.body.id}/images`).set('Cookie', authorCookie)
+          .attach('image', png, { filename: 'draft.png', contentType: 'image/png' }).expect(201);
+        imageUrl = uploaded.body.url;
+      }
+      return { id: created.body.id as string, imageUrl };
+    };
+    // An access token for the author's real, live session, signed with the e2e secret; only "exp" is chosen here
+    const accessTokenFor = async (userId: string, exp: number) => {
+      const session = await db.model('Session').findOne({ user: userId, revokedAt: null }).lean<{ _id: unknown }>();
+      expect(session).not.toBeNull();
+      const token = await new JwtService().signAsync(
+        { sub: userId, sid: String(session!._id), role: 'user', exp },
+        { secret: process.env.JWT_ACCESS_SECRET },
+      );
+      return [`${ACCESS_COOKIE}=${token}`];
+    };
+
+    it('BE-6, BLG-04: the author opens their own draft with body, tags, images and status "draft"', async () => {
+      const author = await register();
+      const authorCookie = cookies(await login(author.email).expect(200));
+      const draft = await createDraft(authorCookie, true);
+      const response = await getPost(draft.id, authorCookie).expect(200);
+      expect(response.body).toEqual({
+        id: draft.id,
+        title: 'My draft',
+        author: { id: author.id, name: 'Test User' },
+        createdAt: expect.any(String),
+        content: 'Draft body',
+        tags: ['egypt', 'food'],
+        images: [draft.imageUrl],
+        likesCount: 0,
+        comments: [],
+        status: 'draft',
+      });
+    }, 30000);
+
+    it('BE-6: another user, an admin and a guest get 404 on the draft, never 401', async () => {
+      const author = await register();
+      const other = await register();
+      const admin = await register('admin');
+      const authorCookie = cookies(await login(author.email).expect(200));
+      const otherCookie = cookies(await login(other.email).expect(200));
+      const adminCookie = cookies(await login(admin.email).expect(200));
+      const draft = await createDraft(authorCookie);
+      await expectNotFound(draft.id, otherCookie);
+      await expectNotFound(draft.id, adminCookie);
+      await expectNotFound(draft.id);
+      // the same draft is still there for its author, so the 404s above come from the viewer, not the post
+      await getPost(draft.id, authorCookie).expect(200);
+    }, 30000);
+
+    it('BE-6: a garbage or expired access_token cookie is treated as a guest (404 on the draft, never 401)', async () => {
+      const author = await register();
+      const authorCookie = cookies(await login(author.email).expect(200));
+      const draft = await createDraft(authorCookie);
+      await expectNotFound(draft.id, [`${ACCESS_COOKIE}=not-a-jwt`]);
+      await expectNotFound(draft.id, [`${ACCESS_COOKIE}=`]);
+      const now = Math.floor(Date.now() / 1000);
+      await expectNotFound(draft.id, await accessTokenFor(author.id, now - 60));
+      // control: the same token with a future expiry opens the draft, so only the expiry caused the 404
+      const live = await getPost(draft.id, await accessTokenFor(author.id, now + 600)).expect(200);
+      expect(live.body.status).toBe('draft');
+    }, 30000);
+
+    it('BE-6, BLG-02: a published post returns the same body to a guest and to its author, with no "status" key', async () => {
+      const author = await register();
+      const authorCookie = cookies(await login(author.email).expect(200));
+      const created = await request(app.getHttpServer()).post('/api/posts').set('Cookie', authorCookie)
+        .send({ title: 'Published', content: 'Public body', tags: ['egypt'], status: 'published' }).expect(201);
+      const asGuest = await getPost(created.body.id).expect(200);
+      const asAuthor = await getPost(created.body.id, authorCookie).expect(200);
+      expect(Object.keys(asGuest.body).sort()).toEqual(PUBLIC_POST_KEYS);
+      expect(asGuest.body).not.toHaveProperty('status');
+      expect(asGuest.body).toMatchObject({ title: 'Published', content: 'Public body', tags: ['egypt'], images: [] });
+      expect(asAuthor.body).toEqual(asGuest.body);
+    }, 30000);
+
+    it('BE-6: the author\'s hidden draft still returns 404 to the author', async () => {
+      const author = await register();
+      const authorCookie = cookies(await login(author.email).expect(200));
+      const draft = await createDraft(authorCookie);
+      await getPost(draft.id, authorCookie).expect(200);
+      await db.model('Post').updateOne({ _id: draft.id }, { $set: { isHidden: true } });
+      await expectNotFound(draft.id, authorCookie);
+      await expectNotFound(draft.id);
+    }, 30000);
+
+    it('BE-6, ACC-12: a draft whose author is deactivated returns 404, also with the author\'s old cookie', async () => {
+      const author = await register();
+      const authorCookie = cookies(await login(author.email).expect(200));
+      const draft = await createDraft(authorCookie);
+      await getPost(draft.id, authorCookie).expect(200);
+      await db.model('User').updateOne({ _id: author.id }, { $set: { status: 'deactivated' } });
+      await expectNotFound(draft.id, authorCookie);
+      await expectNotFound(draft.id);
+    }, 30000);
+  });
   it('serves the application with the production API prefix', async () => {
     await request(app.getHttpServer()).get('/api').expect(200).expect('Hello World!');
   });
