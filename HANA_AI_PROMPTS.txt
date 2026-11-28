@@ -866,6 +866,7 @@ no screenshots were captured. Manual review and CI remain pending.
 ================================================
 
 ================================================
+
 Date: 2026-11-28
 Student: Hana Seoudy
 Tool: Codex
@@ -895,4 +896,24 @@ The authenticated PR update is pending: GitHub CLI is unavailable, browser
 connection was unavailable, and the GitHub plugin is not installed/connected.
 Requested that connection; did not claim the PR was updated. No commit/push.
 Mobile, tall-dialog scrolling and real screen-reader checks remain unverified.
+Tool: Claude (Claude Code)
+Related Requirement: Team process (PR review), no requirement ID
+
+Prompt:
+Does Claude review a PR again after the author pushes fixes? Claude checked
+the review runs: on #188 the second push's run stopped after 2 steps (7 s)
+and posted nothing, because the code-review plugin skips PRs Claude already
+commented on. I asked Claude to prepare a fix. (Earlier today: PR #186 made
+screenshots an optional, non-blocking reminder and removed the Vercel preview
+link from the PR template; no separate log entry was made for it.)
+
+How the output was used:
+claude-code-review.yml now uses our own review instructions instead of the
+plugin: same single step, same 30-minute timeout and same review priorities.
+On a new push Claude diffs the new commits, checks each earlier finding, and
+posts one short summary (fixed / still open / new) without repeating findings.
+Checkout uses full history for that diff. Allowed tools stay read-only plus
+commenting (git diff/log, gh pr view/diff/comment, reading this PR's review
+comments). CLAUDE.md section 4 and docs/PR-REVIEW-PROCESS.md section 4.1
+describe the re-review. I reviewed the workflow before it was committed.
 ================================================
