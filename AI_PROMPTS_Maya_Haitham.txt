@@ -679,3 +679,20 @@ backend/src/blog (authors.controller.ts, dto/author-page.dto.ts, blog.service.ts
 Open items: public itineraries are capped at 10 without a page parameter; reported in the PR.
 ================================================
  
+================================================
+Date: 2026-11-28
+Student: Maya Haitham
+Tool: Claude Code
+Related Requirement: BE-6 (BLG-03, BLG-04)
+ 
+Prompt:
+Implement BE-6 (TASK-130): GET /api/posts/:id reads the login cookie if present (optional auth); the author
+gets their own draft for the editor, everyone else still gets 404, and published responses stay unchanged.
+ 
+How the output was used:
+The code was generated with Claude Code, then reviewed in three passes and built by me (no errors in the
+changed files; the only build errors are the missing local pdfkit and @date-fns/tz installs from develop).
+Changed files: backend/src/blog (blog.controller.ts, blog.service.ts, dto/public-post-response.dto.ts,
+blog.controller.spec.ts) and the new backend/src/common/guards/optional-jwt-auth.guard.ts.
+================================================
+ 
