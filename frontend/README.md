@@ -47,6 +47,7 @@ src/
   components/feedback/    GEN-16 (FND-7): Spinner, LoadingState, ErrorState, useToast / ToastProvider
   components/forms/       GEN-02/GEN-16 (FND-3): FormField, labelled controls with backend field errors
   components/dialogs/     GEN-03 (FND-4): ConfirmDialog for delete/cancel actions
+  components/pagination/  GEN-05 (FND-6): Pagination, pageHref, parsePageParam
   components/reference-data/  GEN-12 (FND-10): AirportPicker, CountryPicker, CityPicker, CurrencyPicker
   components/payments/    <StripeCardForm /> (PAYC-1): shared Stripe card payment form
   lib/
@@ -305,6 +306,68 @@ a meaningful remaining control.
 The `/design-system` preview demonstrates confirmation, pending, success and failure
 without a network call. Enable "Simulate a failed action" to see the error state.
 The dialog fits narrow screens, scrolls when tall and wraps long action labels.
+
+## Pagination (FND-6 / TASK-138)
+
+Every list longer than 10 rows is paginated (GEN-05). The backend fixes the page
+size at 10 and returns `Paginated<T>` (`{ items, total, page, pageSize, totalPages }`).
+Use `Pagination` from `@/components/pagination` under the list. It renders nothing
+when `totalPages` is 0 or 1, so you can always include it.
+
+**Link form (preferred):** the page number stays in the URL (`?page=`), so the back
+button, refresh and shared links work. It works in Server Components.
+
+```tsx
+import { Pagination, pageHref, parsePageParam } from "@/components/pagination";
+import { serverFetch, type Paginated } from "@/lib/api";
+
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+export default async function HotelsPage({ searchParams }: { searchParams: SearchParams }) {
+  const params = await searchParams;
+  const page = parsePageParam(params.page); // "abc", "0", "-1" -> 1
+  const hotels = await serverFetch<Paginated<Hotel>>(`/hotels?page=${page}`); // catch ApiError, see below
+  return (
+    <>
+      {/* the list */}
+      <Pagination
+        page={hotels.page}
+        totalPages={hotels.totalPages}
+        getPageHref={(p) => pageHref("/hotels", params, p)}
+      />
+    </>
+  );
+}
+```
+
+`pageHref(pathname, searchParams, page)` keeps every other query parameter (search
+terms, filters) and drops `?page=` for page 1. It accepts the `searchParams` object
+of a page or `useSearchParams()` in a client component. When a filter changes, link
+to page 1 so the user doesn't land past the end of the new results.
+
+**Button form:** for a list that keeps its page in client state.
+
+```tsx
+"use client";
+<Pagination page={page} totalPages={data.totalPages} onPageChange={setPage} disabled={isLoading} />
+```
+
+Pass `onPageChange` only from a client component (a function can't be passed from a
+Server Component). Send the page to the backend as `?page=`, never `limit`.
+
+**Behaviour:**
+
+- The current page is marked with `aria-current="page"`; Previous / Next are disabled
+  on the first / last page. Up to 7 pages are all shown; longer lists show the first,
+  the last and the current page's neighbours, with `…` for the rest.
+- Below the `sm` breakpoint the numbers are hidden and "Page 3 of 12" is shown
+  under Previous and Next.
+- A page past the end (`?page=99`) shows no current page and Previous leads to the
+  last real page. Show the list's empty state for its (empty) items as well.
+- Use `label` for a specific landmark name when a page has two paginated lists.
+- The component never fetches and has no page-size option.
+
+The `/design-system` preview pages through 45 sample rows without a network call.
 
 ## Calling the backend
 
