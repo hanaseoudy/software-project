@@ -1844,3 +1844,12 @@ PR description draft: Add owner-controlled booking associations with live snapsh
 Limitations: manual duplicate purchases cannot be inferred, cancelled costs are excluded rather than treated as a refund ledger, snapshot overlap is possible, and large-link-count production performance was not benchmarked. Full unrelated backend suites were not run.
 Only the approved 21 files changed, including this worktree personal log. Previous entries preserved. Shared AI_PROMPTS.txt, booking lifecycle services and other worktrees untouched. No commit, push or PR.
 ================================================
+
+================================================
+Date: 2026-11-29
+Student: Seif Allam
+Tool: OpenAI Codex
+Related requirement: ITN-08 (BE-7)
+Prompt: Inspect the PDF route and API consumers, request approval for exactly seven files, then move the day ID into the reorder JSON body. Update Swagger, Postman, README and tests. Use isolated MongoDB and leave Git unpublished.
+How the output was reviewed and used: Compared the change with PDF section 8.8 and the reviewed requirements. Added the literal PATCH /api/itineraries/:id/days/reorder before the dynamic day route, validated dayId in the request DTO, and preserved the service and transaction logic. Checked the new body, validation, access rules, retired-route 404, persisted order and derived dates/groups, generated Swagger and the Postman request. Itinerary unit tests: 542 passed. Isolated integration tests: 313 passed. Zero failed or skipped in these runs. Build, lint (four existing warnings), Postman JSON validation and git diff --check passed. Shared Atlas was not used.
+================================================

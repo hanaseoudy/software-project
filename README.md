@@ -153,7 +153,7 @@ Main behaviour:
 - **Validation:** errors are returned per field.
 - **Pagination:** lists use 10 items per page.
 - **Refunds:** user cancellations, hotel cancellations and airline flight cancellations all refund through the Stripe Refunds API (PAY-03). The refund status is shown on the booking details.
-- **Endpoint names:** two endpoints use a slightly different path from the project description, which it allows. Day reordering (ITN-08) is `PATCH /itineraries/:id/days/:dayId/reorder`, and flight changes (FLT-27, optional) are `GET /flight-bookings/:id/change-quote` + `PATCH /flight-bookings/:id/change-flight`.
+- **Endpoint names:** Day reordering (ITN-08) uses `PATCH /api/itineraries/:id/days/reorder` with `dayId` and `newPosition` in the JSON body. Optional flight changes (FLT-27) use `GET /flight-bookings/:id/change-quote` + `PATCH /flight-bookings/:id/change-flight`.
 
 ## Tests
 
