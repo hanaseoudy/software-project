@@ -226,8 +226,8 @@ These rules apply to every page in `frontend/`. Shared components are built in t
 
 - **Backend calls:** `apiFetch` (client components) and `serverFetch` (Server Components) from `@/lib/api`, with `ApiError`, `isApiError`, `isUnauthorized` and `Paginated<T>`. Never call `fetch` on the backend directly.
 - **Formatting:** `formatMoney` (PAY-04: `USD 640.00`, never converted) and `formatAirportDateTime` / `formatAirportTime` / `formatAirportDate` (GEN-06) from `@/lib/format`.
-- **Components:** `@/components/ui` (Neobrutalism), `@/components/feedback` (Spinner, LoadingState, ErrorState, toasts), `@/components/reference-data` (airport, country, city and currency pickers), `@/components/payments` (Stripe card form, hold countdown, policy acceptance, refund status).
-- **Still to come in their own tasks** (use them once merged; until then, stop and ask rather than writing your own): the auth context / current user (`GET /api/auth/me`), route guards and session recovery (FND-2), the layout and navbar per role, the notification bell, form field + backend error display, confirm dialog, empty state, pagination, image upload, the booking status badge, and the report / admin content actions.
+- **Components:** `@/components/ui` (Neobrutalism), `@/components/feedback` (Spinner, LoadingState, ErrorState, toasts), `@/components/reference-data` (airport, country, city and currency pickers), `@/components/payments` (Stripe card form, hold countdown, policy acceptance, refund status), `@/components/pagination` (GEN-05 page controls, `pageHref`, `parsePageParam`).
+- **Still to come in their own tasks** (use them once merged; until then, stop and ask rather than writing your own): the auth context / current user (`GET /api/auth/me`), route guards and session recovery (FND-2), the layout and navbar per role, the notification bell, form field + backend error display, confirm dialog, empty state, image upload, the booking status badge, and the report / admin content actions.
 
 Anyone can build a shared component when it is their assigned task. Build it to be reusable: typed props, no page-specific logic, and a short usage example in the PR.
 

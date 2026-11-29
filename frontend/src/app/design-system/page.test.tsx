@@ -45,6 +45,18 @@ describe("/design-system (GEN-17)", () => {
     expect(screen.queryByText("Choose a city for the first day.")).not.toBeInTheDocument();
   });
 
+  it("previews 10 rows per page and moves between pages (GEN-05)", () => {
+    render(<DesignSystemPage />);
+    const pages = screen.getByRole("navigation", { name: "Sample hotel pages" });
+    const rows = () => within(screen.getByRole("list", { name: "Sample hotels" })).getAllByRole("listitem");
+    expect(rows()).toHaveLength(10);
+    expect(rows()[0]).toHaveTextContent("Sample hotel 1");
+    fireEvent.click(within(pages).getByRole("button", { name: "Page 5" }));
+    expect(rows()).toHaveLength(5);
+    expect(rows()[0]).toHaveTextContent("Sample hotel 41");
+    expect(within(pages).getByText("5")).toHaveAttribute("aria-current", "page");
+  });
+
   it("shows the whole agreed palette", () => {
     render(<DesignSystemPage />);
 

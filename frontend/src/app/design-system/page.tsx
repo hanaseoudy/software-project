@@ -11,6 +11,7 @@ import { FeedbackDemo } from "./feedback-demo";
 import { ReferenceDataDemo } from "./reference-data-demo";
 import { FormFieldDemo } from "./form-field-demo";
 import { ConfirmDialogDemo } from "./confirm-dialog-demo";
+import { PaginationDemo } from "./pagination-demo";
 
 export const metadata: Metadata = {
   title: "Design system · Travel Planner",
@@ -121,6 +122,10 @@ export default function DesignSystemPage() {
 
       <Section title="Confirm destructive actions (GEN-03)">
         <ConfirmDialogDemo />
+      </Section>
+
+      <Section title="Pagination (GEN-05)">
+        <PaginationDemo />
       </Section>
 
       <Section title="Formatters">
