@@ -949,3 +949,35 @@ passed locally. Two deliberate mutations (showing pagination for one page,
 keeping the old ?page= in pageHref) each made a test fail, then were reverted.
 Mobile layout and screen-reader checks in a real browser were not performed.
 ================================================
+
+================================================
+
+Date: 2026-11-29
+Student: Hana Seoudy
+Tool: Claude (Claude Code)
+Related Requirement: GEN-04 (FND-5 / TASK-137), GEN-16, GEN-17
+
+Prompt:
+"do FND-5 and FND-6" (my task list in CLAUDE.local.md). Claude read GEN-04
+in the Mandatory CSV and the existing feedback components and proposed a plan;
+I approved putting EmptyState in components/feedback (next to LoadingState and
+ErrorState) and building this branch on top of FND-6 to avoid conflicts.
+
+How the output was used:
+Added EmptyState in frontend/src/components/feedback (exported from its
+index): "list" variant ("Nothing here yet") and "search" variant ("No results
+found" with a hint to change the search or filters), overridable title and
+message, an optional action (e.g. Clear filters, Create itinerary), optional
+decorative icon, heading level 2 or 3, role="status". No hooks, so Server
+Components can render it. Added a /design-system preview (empty list and a
+search with a "Clear search" action), a README section with usage and when to
+show it (only after a successful load with zero items), and moved "empty
+state" from "still to come" to the reuse list in CLAUDE.md section 6. No
+endpoints, packages or backend changes. I reviewed the plan and the diff.
+
+Verification:
+Frontend lint, tsc --noEmit, all 32 Jest suites (276 tests) and npm run build
+passed locally. Deliberate mutations (removing role="status", ignoring the
+search variant) each made a test fail, then were reverted. Mobile layout and
+screen-reader checks in a real browser were not performed.
+================================================
