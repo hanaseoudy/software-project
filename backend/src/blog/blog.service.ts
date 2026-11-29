@@ -284,20 +284,33 @@ export class BlogService {
 
   // BLG-02: public post page. 404 for an invalid id, a missing, draft or hidden post,
   // or a post by a deactivated author (ACC-12). Visible comments are shown oldest first (BLG-05).
-  async getPublished(postId: string): Promise<PublicPostDetailDto> {
+  // BE-6 (BLG-03, BLG-04): a logged-in viewer who is the author also gets their own non-hidden draft, with its status.
+  // The ownership check is part of the query, so anyone else gets the same 404 as for a missing post.
+  async getPublished(postId: string, viewerId?: string): Promise<PublicPostDetailDto> {
     if (typeof postId !== 'string' || !OBJECT_ID_PATTERN.test(postId)) {
       throw new NotFoundException('Post not found');
     }
+    const viewer =
+      typeof viewerId === 'string' && OBJECT_ID_PATTERN.test(viewerId) ? new Types.ObjectId(viewerId) : undefined;
+    const filter = viewer
+      ? {
+          _id: new Types.ObjectId(postId),
+          isHidden: { $ne: true },
+          $or: [{ status: PostStatus.PUBLISHED }, { status: PostStatus.DRAFT, author: viewer }],
+        }
+      : { _id: new Types.ObjectId(postId), ...VISIBLE_POSTS };
     const post = await this.runDb('Could not load the post', () =>
       this.postModel
-        .findOne({ _id: new Types.ObjectId(postId), ...VISIBLE_POSTS })
-        .select('title author content tags images likesCount createdAt')
+        .findOne(filter)
+        .select('title author content tags images likesCount createdAt status')
         .lean<Post & { _id: Types.ObjectId; createdAt: Date }>()
         .exec(),
     );
     if (!post) {
       throw new NotFoundException('Post not found');
     }
+    const ownDraft =
+      viewer !== undefined && post.status === PostStatus.DRAFT && post.author.toString() === viewer.toString();
     const comments = await this.runDb('Could not load the comments', () =>
       this.commentModel
         .find({ post: post._id, isHidden: { $ne: true } })
@@ -325,6 +338,7 @@ export class BlogService {
         text: comment.text,
         createdAt: comment.createdAt,
       })),
+      ...(ownDraft ? { status: post.status } : {}),
     };
   }
 

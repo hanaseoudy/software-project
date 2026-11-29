@@ -1,5 +1,6 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { PaginatedResponseDto } from '../../common/pagination/pagination';
+import { PostStatus } from '../schemas/post.schema';
 
 // BLG-02: public author info, display name only. Deactivated or missing accounts show as "Deleted user" (ACC-12).
 export class PublicAuthorDto {
@@ -83,6 +84,14 @@ export class PublicPostDetailDto {
 
   @ApiProperty({ type: [PublicCommentDto], description: 'Visible comments, oldest first' })
   comments!: PublicCommentDto[];
+
+  // BE-6: lets the editor know it loaded a draft; never sent to anyone but the post's author
+  @ApiPropertyOptional({
+    enum: PostStatus,
+    example: PostStatus.DRAFT,
+    description: 'Only returned to the logged-in author when the post is their own draft',
+  })
+  status?: PostStatus;
 }
 
 // GEN-05: shared paginated shape with the items typed
