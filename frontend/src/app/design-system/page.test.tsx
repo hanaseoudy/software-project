@@ -31,6 +31,19 @@ describe("/design-system (GEN-17)", () => {
     expect(screen.queryByText("Example deletion confirmed. No real data was changed.")).not.toBeInTheDocument();
   });
 
+  it("previews an empty list and a search with no results that can be cleared (GEN-04)", () => {
+    render(<DesignSystemPage />);
+    expect(screen.getByRole("heading", { level: 3, name: "No itineraries yet" })).toBeInTheDocument();
+    const search = screen.getByRole("textbox", { name: "Search sample cities" });
+    fireEvent.change(search, { target: { value: "Paris" } });
+    expect(screen.getByRole("heading", { name: "No results found" })).toBeInTheDocument();
+    expect(screen.queryByRole("list", { name: "Sample cities" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Clear search" }));
+    expect(search).toHaveValue("");
+    expect(within(screen.getByRole("list", { name: "Sample cities" })).getAllByRole("listitem")).toHaveLength(5);
+    expect(screen.queryByRole("heading", { name: "No results found" })).not.toBeInTheDocument();
+  });
+
   it("shows and clears backend-style field messages without losing entered values (GEN-02)", () => {
     render(<DesignSystemPage />);
     const email = screen.getByRole("textbox", { name: "Booking email (required)" });

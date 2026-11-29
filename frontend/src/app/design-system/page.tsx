@@ -12,6 +12,7 @@ import { ReferenceDataDemo } from "./reference-data-demo";
 import { FormFieldDemo } from "./form-field-demo";
 import { ConfirmDialogDemo } from "./confirm-dialog-demo";
 import { PaginationDemo } from "./pagination-demo";
+import { EmptyStateDemo } from "./empty-state-demo";
 
 export const metadata: Metadata = {
   title: "Design system · Travel Planner",
@@ -126,6 +127,10 @@ export default function DesignSystemPage() {
 
       <Section title="Pagination (GEN-05)">
         <PaginationDemo />
+      </Section>
+
+      <Section title="Empty states (GEN-04)">
+        <EmptyStateDemo />
       </Section>
 
       <Section title="Formatters">

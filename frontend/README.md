@@ -44,7 +44,7 @@ src/
       (user)/             pages for registered users only
     design-system/        GEN-17 preview page: palette, fonts, components, formatters
   components/ui/          Neobrutalism / shadcn components (button, card, input, label, badge, skeleton)
-  components/feedback/    GEN-16 (FND-7): Spinner, LoadingState, ErrorState, useToast / ToastProvider
+  components/feedback/    GEN-16 (FND-7): Spinner, LoadingState, ErrorState, useToast / ToastProvider; GEN-04 (FND-5): EmptyState
   components/forms/       GEN-02/GEN-16 (FND-3): FormField, labelled controls with backend field errors
   components/dialogs/     GEN-03 (FND-4): ConfirmDialog for delete/cancel actions
   components/pagination/  GEN-05 (FND-6): Pagination, pageHref, parsePageParam
@@ -368,6 +368,48 @@ Server Component). Send the page to the backend as `?page=`, never `limit`.
 - The component never fetches and has no page-size option.
 
 The `/design-system` preview pages through 45 sample rows without a network call.
+
+## Empty states (FND-5 / TASK-137)
+
+Every list and search shows a friendly message when it has no results (GEN-04).
+Use `EmptyState` from `@/components/feedback`, next to `LoadingState` and `ErrorState`:
+
+```tsx
+import Link from "next/link";
+import { EmptyState, ErrorState, LoadingState } from "@/components/feedback";
+import { Button, buttonVariants } from "@/components/ui/button";
+
+if (isLoading) return <LoadingState variant="skeleton" rows={5} />;
+if (error) return <ErrorState error={error} onRetry={refetch} />;
+if (data.items.length === 0) {
+  return hasFilters ? (
+    <EmptyState variant="search" action={<Button onClick={clearFilters}>Clear filters</Button>} />
+  ) : (
+    <EmptyState
+      title="No itineraries yet"
+      message="Itineraries you create will appear here."
+      action={<Link href="/itineraries/new" className={buttonVariants()}>Create itinerary</Link>}
+    />
+  );
+}
+```
+
+- `variant="list"` (default): "Nothing here yet". `variant="search"`: "No results
+  found" with "Try different search terms or remove some filters." Override them with
+  `title` and `message`; say what is missing ("No flights found") when you can.
+- `action` is optional: give the user a way forward (clear filters, create the first
+  item, go back). Use a real `Button` or a `Link` styled with `buttonVariants()`.
+- Show it only after a **successful** load with zero items. A failed request is an
+  `ErrorState`, never "nothing here", and a load in progress is a `LoadingState`.
+- A page past the end of a paginated list (`?page=99`) also has zero items: show the
+  empty state and keep the `Pagination` so the user can go back.
+- `icon` takes another lucide-react icon (decorative, hidden from screen readers).
+  `headingLevel={3}` when the empty state sits under a section's `h2`.
+- It has `role="status"`, so a screen reader announces it when results become empty.
+  It has no hooks or `"use client"`, so Server Components can render it.
+
+The `/design-system` preview shows an empty list and a search ("Paris") with no
+results and a "Clear search" action.
 
 ## Calling the backend
 
