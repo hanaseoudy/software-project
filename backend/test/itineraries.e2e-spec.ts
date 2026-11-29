@@ -9,7 +9,7 @@ import mongoose, { Connection, Types } from 'mongoose';
 import cookieParser from 'cookie-parser';
 import request from 'supertest';
 import { SwaggerModule } from '@nestjs/swagger';
-import { access, mkdir, mkdtemp, rm } from 'fs/promises';
+import { access, mkdir, mkdtemp, readFile, rm } from 'fs/promises';
 import { spawn } from 'child_process';
 import { createServer } from 'net';
 import { MongoClient } from 'mongodb';
@@ -18,6 +18,7 @@ import * as path from 'path';
 import { ItinerariesModule } from '../src/itineraries/itineraries.module';
 import { ItinerariesService } from '../src/itineraries/itineraries.service';
 import { createSwaggerConfig } from '../src/common/swagger.config';
+import { validationExceptionFactory } from '../src/common/validation/validation-exception.factory';
 import { Itinerary, ItinerarySchema, ItineraryVisibility } from '../src/itineraries/schemas/itinerary.schema';
 import { ItineraryDay, ItineraryDaySchema } from '../src/itineraries/schemas/itinerary-day.schema';
 import { ActivitiesService } from '../src/itineraries/activities.service';
@@ -53,7 +54,7 @@ describe('ITN-07 against an isolated local replica set', () => {
     ] }).compile();
     app = module.createNestApplication();
     app.use(cookieParser()); app.setGlobalPrefix('api');
-    app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
+    app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true, exceptionFactory: validationExceptionFactory }));
     await app.init();
     db = app.get<Connection>(getConnectionToken());
     expect(db.name).toBe(process.env.E2E_DATABASE_NAME);
@@ -264,8 +265,8 @@ describe('ITN-07 against an isolated local replica set', () => {
   });
  
   describe('ITN-08 day reordering', () => {
-    const move = (id: string, dayId: string, newPosition: unknown, cookies = auth) => request(app.getHttpServer())
-      .patch(`/api/itineraries/${id}/days/${dayId}/reorder`).set('Cookie', cookies).send({ newPosition });
+    const move = (id: string, dayId: unknown, newPosition: unknown, cookies = auth) => request(app.getHttpServer())
+      .patch(`/api/itineraries/${id}/days/reorder`).set('Cookie', cookies).send({ dayId, newPosition });
     const ids = (days: { _id: unknown }[]) => days.map(day => String(day._id));
     async function expenses(id: string) {
       const dayIds = (await models().day.find({ itineraryId: id }).lean()).map(day => day._id);
@@ -285,6 +286,7 @@ describe('ITN-07 against an isolated local replica set', () => {
       const parentBefore = await models().parent.findById(id).lean();
       const result = await move(id, days[index]._id.toString(), position).expect(200);
       expect(ids(result.body.days)).toEqual(order.map(i => days[i]._id.toString()));
+      expect(result.body.days.map((day: { dayNumber: number }) => day.dayNumber)).toEqual([1, 2, 3, 4]);
       expect(result.body.days.map((day: { date: string }) => day.date)).toEqual(['2028-02-28', '2028-02-29', '2028-03-01', '2028-03-02']);
       expect(result.body).not.toHaveProperty('groups');
       expect(result.body).not.toHaveProperty('budgetTotals');
@@ -343,11 +345,10 @@ describe('ITN-07 against an isolated local replica set', () => {
       const result = await move(id.toUpperCase(), days[1]._id.toString().toUpperCase(), 1).expect(200);
       expect(ids(result.body.days)).toEqual([days[1]._id.toString(), days[0]._id.toString()]);
     });
-    it('rejects invalid IDs, missing/foreign days and empty itineraries', async () => {
+    it('rejects an invalid itinerary ID, missing/foreign days and empty itineraries', async () => {
       const a = await seed(2), b = await seed(1), empty = await seed(0);
       const before = await snapshot(a.id);
       await move('bad', a.days[0]._id.toString(), 1).expect(400);
-      await move(a.id, 'bad', 1).expect(400);
       await move(oid().toString(), oid().toString(), 1).expect(404);
       await move(a.id, oid().toString(), 1).expect(404);
       await move(a.id, b.days[0]._id.toString(), 1).expect(404);
@@ -355,9 +356,24 @@ describe('ITN-07 against an isolated local replica set', () => {
       expect(await snapshot(a.id)).toBe(before);
       expect(await models().day.countDocuments({ itineraryId: b.id })).toBe(1);
     });
+    it.each([undefined, 'bad'])('rejects a missing or invalid body dayId (%s)', async dayId => {
+      const { id } = await seed(2), before = await snapshot(id);
+      const response = await move(id, dayId, 2).expect(400);
+      expect(response.body).toMatchObject({
+        message: 'Validation failed',
+        errors: { dayId: expect.arrayContaining([expect.any(String)]) },
+      });
+      expect(await snapshot(id)).toBe(before);
+    });
+    it('returns 404 for the retired reorder route without changing the itinerary', async () => {
+      const { id, days } = await seed(2), before = await snapshot(id);
+      await request(app.getHttpServer()).patch(`/api/itineraries/${id}/days/${days[0]._id}/reorder`)
+        .set('Cookie', auth).send({ newPosition: 2 }).expect(404);
+      expect(await snapshot(id)).toBe(before);
+    });
     it('requires real JWT authentication and itinerary ownership', async () => {
       const { id, days } = await seed(2), before = await snapshot(id);
-      await request(app.getHttpServer()).patch(`/api/itineraries/${id}/days/${days[0]._id}/reorder`).send({ newPosition: 2 }).expect(401);
+      await request(app.getHttpServer()).patch(`/api/itineraries/${id}/days/reorder`).send({ dayId: days[0]._id.toString(), newPosition: 2 }).expect(401);
       await move(id, days[0]._id.toString(), 2, otherAuth).expect(404);
       expect(await snapshot(id)).toBe(before);
     });
@@ -439,15 +455,38 @@ describe('ITN-07 against an isolated local replica set', () => {
       await move(id, days[2]._id.toString(), 1).expect(404);
       expect(await snapshot(id)).toBe(before);
     });
-    it('documents validation, errors, authentication and deferred grouping', () => {
+    it('documents the new route, body validation, errors, authentication and grouping', () => {
       const document = SwaggerModule.createDocument(app, createSwaggerConfig());
-      const operation = document.paths['/api/itineraries/{id}/days/{dayId}/reorder'].patch!;
+      expect(document.paths['/api/itineraries/{id}/days/{dayId}/reorder']).toBeUndefined();
+      const operation = document.paths['/api/itineraries/{id}/days/reorder'].patch!;
+      expect(operation.tags).toContain('itineraries');
+      expect(operation.parameters).toEqual([expect.objectContaining({ in: 'path', name: 'id', required: true })]);
+      expect(operation.requestBody).toMatchObject({
+        required: true,
+        content: { 'application/json': { schema: { $ref: '#/components/schemas/ReorderItineraryDayRequestDto' } } },
+      });
       for (const status of ['200', '400', '401', '404', '409', '500', '503']) expect(operation.responses).toHaveProperty(status);
       expect(operation.security).toEqual(expect.arrayContaining([{ access_token: [] }]));
       expect(operation.description).toContain('ITN-09');
-      expect(document.components!.schemas!.ReorderItineraryDayDto).toMatchObject({
-        required: ['newPosition'], properties: { newPosition: { type: 'integer', minimum: 1, maximum: 60 } },
+      expect(document.components!.schemas!.ReorderItineraryDayRequestDto).toMatchObject({
+        required: expect.arrayContaining(['dayId', 'newPosition']),
+        properties: {
+          dayId: { type: 'string', pattern: '^[a-fA-F0-9]{24}$' },
+          newPosition: { type: 'integer', minimum: 1, maximum: 60 },
+        },
       });
+    });
+    it('publishes the Postman reorder request with a single API prefix', async () => {
+      const collection = JSON.parse(await readFile(
+        path.resolve(__dirname, '../../docs/postman/itineraries.postman_collection.json'), 'utf8',
+      ));
+      const baseUrl = collection.variable.find((variable: { key: string }) => variable.key === 'baseUrl').value;
+      const reorder = collection.item.find((item: { name: string }) => item.name === 'Reorder itinerary day (ITN-08)').request;
+      expect(reorder.method).toBe('PATCH');
+      expect(reorder.url.raw).toBe('{{baseUrl}}/itineraries/{{itineraryId}}/days/reorder');
+      expect(new URL(baseUrl).pathname).toBe('/api');
+      expect(reorder.body.mode).toBe('raw');
+      expect(JSON.parse(reorder.body.raw)).toEqual({ dayId: '{{dayId}}', newPosition: 2 });
     });
   });
  
@@ -524,20 +563,12 @@ describe('ITN-07 against an isolated local replica set', () => {
       expect(result.body.groups[0].budgetSubtotals).toEqual(deleted.body.budgetTotals);
       expect(result.body.groups[0].budgetSubtotals).toEqual([{ currency: 'EUR', total: 14 }, { currency: 'USD', total: 0.6 }]);
     });
-    it('uses persisted reordered fixtures without copying unmerged ITN-08 code', async () => {
+    it('recalculates groups from the persisted ITN-08 order', async () => {
       const { id, days } = await seedCities(['CAI', 'GIZ', 'CAI'], true);
       const beforeExpenses = [];
       for (const model of [models().activity, models().budget, models().transport]) beforeExpenses.push(JSON.stringify(await model.collection.find({ dayId: { $in: days.map(day => day._id) } }).sort({ _id: 1 }).toArray()));
-      // Test fixture only: atomically install a valid alternate persisted order.
-      // No reorder route, algorithm or service is imported into this branch.
-      const session = await db.startSession();
-      try {
-        await session.withTransaction(async () => {
-          await models().day.updateOne({ _id: days[2]._id }, { $set: { dayNumber: 4 } }, { session });
-          await models().day.updateOne({ _id: days[1]._id }, { $set: { dayNumber: 3 } }, { session });
-          await models().day.updateOne({ _id: days[2]._id }, { $set: { dayNumber: 2 } }, { session });
-        });
-      } finally { await session.endSession(); }
+      await request(app.getHttpServer()).patch(`/api/itineraries/${id}/days/reorder`)
+        .set('Cookie', auth).send({ dayId: days[2]._id.toString(), newPosition: 2 }).expect(200);
       const result = await getGroups(id).expect(200);
       expect(result.body.groups.map((group: { dayCount: number }) => group.dayCount)).toEqual([2, 1]);
       expect(result.body.groups[0].dayIds).toEqual([days[0]._id.toString(), days[2]._id.toString()]);
@@ -763,7 +794,7 @@ describe('ITN-07 against an isolated local replica set', () => {
       const { id, days } = await fixture(4, true);
       await models().parent.collection.updateOne({ _id: new Types.ObjectId(id) }, { $set: { privateMemo: 'secret', clonedFromId: oid(), originalAuthorName: 'Private attribution' } });
       await visibility(id, 'PUBLIC').expect(200);
-      await request(http()).patch('/api/itineraries/' + id + '/days/' + days[3]._id + '/reorder').set('Cookie', auth).send({ newPosition: 2 }).expect(200);
+      await request(http()).patch(`/api/itineraries/${id}/days/reorder`).set('Cookie', auth).send({ dayId: days[3]._id.toString(), newPosition: 2 }).expect(200);
       const before = await snapshot(id);
       const result = await detail(id).expect(200);
       expect(result.headers['cache-control']).toBe('no-store');
@@ -898,7 +929,7 @@ describe('ITN-07 against an isolated local replica set', () => {
       await request(http()).post('/api/itineraries/' + id + '/days').set('Cookie', other).send({ cityId: 'CAI' }).expect(404);
       await request(http()).patch('/api/itineraries/' + id + '/days/' + days[0]._id).set('Cookie', other).send({ notes: 'Attack' }).expect(404);
       await request(http()).delete('/api/itineraries/' + id + '/days/' + days[0]._id).set('Cookie', other).expect(404);
-      await request(http()).patch('/api/itineraries/' + id + '/days/' + days[0]._id + '/reorder').set('Cookie', other).send({ newPosition: 2 }).expect(404);
+      await request(http()).patch(`/api/itineraries/${id}/days/reorder`).set('Cookie', other).send({ dayId: days[0]._id.toString(), newPosition: 2 }).expect(404);
       await request(http()).post('/api/itineraries/' + id + '/days/' + days[0]._id + '/activities').set('Cookie', other).send({ name: 'Attack', description: 'No' }).expect(404);
       await request(http()).patch('/api/activities/' + activity._id).set('Cookie', other).send({ name: 'Attack' }).expect(404);
       await request(http()).delete('/api/activities/' + activity._id).set('Cookie', other).expect(404);

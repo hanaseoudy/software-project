@@ -33,7 +33,7 @@ import { UpdateItineraryDto } from './dto/update-itinerary.dto';
  
 import { CreateItineraryDayDto } from './dto/create-itinerary-day.dto';
 import { UpdateItineraryDayDto } from './dto/update-itinerary-day.dto';
-import { ReorderItineraryDayDto } from './dto/reorder-itinerary-day.dto';
+import { ReorderItineraryDayRequestDto } from './dto/reorder-itinerary-day.dto';
 import { ItineraryGroupsResponseDto } from './dto/itinerary-groups-response.dto';
 @ApiTags('itineraries')
 @ApiCookieAuth(ACCESS_COOKIE)
@@ -130,29 +130,12 @@ export class ItinerariesController {
     );
   }
  
-  @Patch(':id/days/:dayId')
-  @ApiOperation({ summary: 'Update itinerary day (ITN-05)' })
-  updateDay(
-    @Req() req: AuthenticatedRequest,
-    @Param('id') id: string,
-    @Param('dayId') dayId: string,
-    @Body() dto: UpdateItineraryDayDto,
-  ) {
-    return this.itinerariesService.updateDay(
-      req.user!.sub,
-      id,
-      dayId,
-      dto,
-    );
-  }
- 
-  @Patch(':id/days/:dayId/reorder')
+  @Patch(':id/days/reorder')
   @ApiOperation({
     summary: 'Move an itinerary day to a new position (ITN-08)',
-    description: 'Atomically reorders days, preserving IDs and day-related records. Dates derive from the start date and final order. Same-position moves are safe no-ops. ITN-09 grouping and budget subtotals are deferred; future grouping must follow the final order. On an uncertain commit, refresh before retrying.',
+    description: 'Atomically reorders days, preserving IDs and day-related records. Dates derive from the start date and final order. Same-position moves are safe no-ops. Read ITN-09 groups and budget subtotals through the groups endpoint, which uses the updated day order. On an uncertain commit, refresh before retrying.',
   })
   @ApiParam({ name: 'id', description: 'Itinerary MongoDB ObjectId' })
-  @ApiParam({ name: 'dayId', description: 'Day MongoDB ObjectId belonging to this itinerary' })
   @ApiOkResponse({ description: 'Ordered days with derived UTC dates; no internal database metadata.', schema: {
     type: 'object', required: ['message', 'days'], properties: {
       message: { type: 'string', example: 'Itinerary day reordered successfully' },
@@ -172,10 +155,25 @@ export class ItinerariesController {
   reorderDay(
     @Req() req: AuthenticatedRequest,
     @Param('id') id: string,
-    @Param('dayId') dayId: string,
-    @Body() dto: ReorderItineraryDayDto,
+    @Body() dto: ReorderItineraryDayRequestDto,
   ) {
-    return this.itinerariesService.reorderDay(req.user!.sub, id, dayId, dto);
+    return this.itinerariesService.reorderDay(req.user!.sub, id, dto.dayId, dto);
+  }
+
+  @Patch(':id/days/:dayId')
+  @ApiOperation({ summary: 'Update itinerary day (ITN-05)' })
+  updateDay(
+    @Req() req: AuthenticatedRequest,
+    @Param('id') id: string,
+    @Param('dayId') dayId: string,
+    @Body() dto: UpdateItineraryDayDto,
+  ) {
+    return this.itinerariesService.updateDay(
+      req.user!.sub,
+      id,
+      dayId,
+      dto,
+    );
   }
  
   @Delete(':id/days/:dayId')
@@ -207,6 +205,4 @@ export class ItinerariesController {
   removeDay(@Req() req: AuthenticatedRequest, @Param('id') id: string, @Param('dayId') dayId: string) {
     return this.itinerariesService.removeDay(req.user!.sub, id, dayId);
   }
- 
 }
- 
