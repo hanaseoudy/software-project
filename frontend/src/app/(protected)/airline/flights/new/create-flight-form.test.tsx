@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 
 import { ToastProvider } from "@/components/feedback";
 import { ApiError, apiFetch } from "@/lib/api";
@@ -87,7 +87,7 @@ function submit(name = "Create flight") {
 }
 
 describe("FLT-12: create flight page (FLT-03, FLT-04)", () => {
-  it("FLT-03: asks for every flight field and at least one cabin before anything is sent", () => {
+  it("FLT-03: asks for every flight field before anything is sent", () => {
     renderForm();
 
     submit();
@@ -97,7 +97,6 @@ describe("FLT-12: create flight page (FLT-03, FLT-04)", () => {
     expect(screen.getByText("Choose the arrival airport.")).toBeInTheDocument();
     expect(screen.getByText("Choose the departure date and time.")).toBeInTheDocument();
     expect(screen.getByText("Choose the arrival date and time.")).toBeInTheDocument();
-    expect(screen.getByText(/Add at least one cabin/)).toBeInTheDocument();
     expect(mockFetch).not.toHaveBeenCalled();
   });
 
@@ -268,17 +267,35 @@ describe("FLT-12: create flight page (FLT-03, FLT-04)", () => {
     expect(mockFetch.mock.calls.filter(([path]) => path === "/flights")).toHaveLength(1);
   });
 
-  it("does not send the buttons twice while saving", async () => {
+  it("FLT-04: creates the flight without cabins when none is switched on (the backend allows it)", async () => {
+    mockFetch.mockResolvedValueOnce(FLIGHT);
+    renderForm();
+    fillFlight();
+
+    submit();
+
+    expect(await screen.findByText("Flight MS777 is created")).toBeInTheDocument();
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    expect(mockFetch).toHaveBeenCalledWith("/flights", expect.objectContaining({ method: "POST" }));
+    expect(screen.getByText(/It is Scheduled with 0 cabins/)).toBeInTheDocument();
+  });
+
+  it("does not send the flight twice when the button is pressed again while saving", async () => {
     let finish: (value: unknown) => void = () => {};
     mockFetch.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)) as never);
     renderForm();
     fillFlight();
-    fillCabin("Economy");
 
     submit();
+    const button = await screen.findByRole("button", { name: /Create flight/ });
+    expect(button).toBeDisabled();
+    fireEvent.click(button);
+    fireEvent.submit(button.closest("form")!);
 
-    await waitFor(() => expect(screen.getByRole("button", { name: /Create flight/ })).toBeDisabled());
+    expect(mockFetch).toHaveBeenCalledTimes(1);
     finish(FLIGHT);
+    expect(await screen.findByText("Flight MS777 is created")).toBeInTheDocument();
+    expect(mockFetch).toHaveBeenCalledTimes(1);
   });
 });
 

@@ -2229,15 +2229,16 @@ that reuses AirportPicker, FormField, the feedback components and apiFetch. A sm
 "arrival after departure (compared in UTC)" and "departure in the past" before sending, as
 the backend does. The backend's messages for the flight (same airports, arrival, past
 departure, duplicate number) are shown next to their fields. If the flight is created but a
-cabin fails, the flight is kept and only the missing cabins are sent again. The form asks
-for at least one cabin, which is my choice because a flight with no cabin cannot be booked
-and this page is the only place that adds cabins.
+cabin fails, the flight is kept and only the missing cabins are sent again. My first version
+also required at least one cabin; the automatic PR review pointed out that this is not in
+FLT-03 or FLT-04 (and CLAUDE.md says not to invent rules), so it was removed.
 
 Verification:
-22 new tests (the checks, the local-to-UTC helper, the request bodies, the duplicate number
-and past-departure errors, the field errors, and a cabin that fails and is retried without
-creating the flight again). One test caught a real mistake: the duplicate-number message was
-not matched to its field, now fixed. The whole frontend suite (447), tsc and eslint pass.
-npm run build cannot run in my environment (no access to Google Fonts), so it is left to CI.
-Not yet checked in a browser.
+23 new tests (the checks, the local-to-UTC helper, the request bodies, a flight without
+cabins, the duplicate number and past-departure errors, the field errors, a cabin that fails
+and is retried without creating the flight again, and a second submit while saving). Two
+tests caught real mistakes: the duplicate-number message was not matched to its field, and
+the form could be submitted again while it was saving; both are fixed. The whole frontend
+suite (448), tsc and eslint pass. npm run build cannot run in my environment (no access to
+Google Fonts), so it is left to CI. Not yet checked in a browser.
 ================================================

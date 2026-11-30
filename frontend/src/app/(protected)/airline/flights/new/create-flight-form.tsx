@@ -4,7 +4,7 @@
 // adds its cabins. Two kinds of call, as the task says:
 //   1. POST /api/flights                 { flightNumber, departureAirport, arrivalAirport,
 //                                           departureTime, arrivalTime }
-//   2. POST /api/flights/:id/cabins      once per cabin { cabinClass, totalSeats, price,
+//   2. POST /api/flights/:id/cabins      once per cabin that is switched on { cabinClass, totalSeats, price,
 //                                           freeBags, maxBagWeightKg }
 // Airports come from the predefined list (GET /api/airports, GEN-12). Each time is typed
 // in that airport's own local time and the backend stores it in UTC (FLT-03, GEN-06).
@@ -239,14 +239,13 @@ export function CreateFlightForm() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (saving) return;
     setFormError(null);
 
     const clientErrors: FieldErrors = {
       ...(flightLocked ? {} : validateFlight(values, { departure, arrival })),
       ...validateCabins(cabins, added),
     };
-    const anyCabin = CABIN_CLASSES.some(({ value }) => cabins[value].enabled);
-    if (!anyCabin) clientErrors.cabins = ["Add at least one cabin so passengers can book seats."];
     setErrors(clientErrors);
     if (Object.keys(clientErrors).length > 0) return;
 
@@ -317,7 +316,7 @@ export function CreateFlightForm() {
         <CardHeader>
           <CardTitle className="font-display text-xl">Flight {created.flightNumber} is created</CardTitle>
           <CardDescription>
-            It is Scheduled with {added.size} {added.size === 1 ? "cabin" : "cabins"}. Passengers can now find it in the flight search.
+            It is Scheduled with {added.size} {added.size === 1 ? "cabin" : "cabins"}.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-wrap gap-3">
@@ -410,15 +409,10 @@ export function CreateFlightForm() {
         <CardHeader>
           <CardTitle className="font-display text-xl">Cabins</CardTitle>
           <CardDescription>
-            Switch on each cabin this flight has. Each cabin can be used once. Prices are in USD.
+            Switch on each cabin this flight has. Each cabin can be used once. Prices are in USD. A flight with no cabin has no seats to book yet.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-6">
-          {errors.cabins && (
-            <p role="alert" className="text-sm font-heading text-main">
-              {errors.cabins[0]}
-            </p>
-          )}
           {CABIN_CLASSES.map(({ value, label }) => {
             const cabin = cabins[value];
             const isAdded = added.has(value);
