@@ -215,3 +215,21 @@ query, updated the unit test to check it, and added an e2e test that creates roo
 Verification performed:
 Lint and build passed locally; unit and e2e tests run in CI (Node 24, local MongoDB).
 ================================================
+
+Date: 2026-11-30
+Student: Roaa Mahmoud
+Tool: Claude (Claude Code on claude.ai)
+Related Requirement: HTL-16 (Jira TASK-190, bonus); HTL-26, GEN-02, GEN-04, GEN-05
+Prompt:
+Build the hotel moderator's reviews page (/hotel/reviews): read the hotel's reviews
+with GET /api/hotels/:id/reviews and reply to them with POST /api/reviews/:id/reply,
+with tests and screenshots.
+How the output was used:
+Claude wrote the server page (hotel id from /auth/me, one page of 10 reviews, average
+rating, pagination, empty and error states), the client reply form (1 to 1000
+characters, one reply per review, 409 shown with a reload link) and 15 Jest tests.
+I will review the changes before the pull request is merged.
+Verification performed:
+Jest, ESLint and tsc passed locally; screenshots taken against a mock API. The
+production build needs Google Fonts and is checked by CI.
+================================================
