@@ -2262,11 +2262,15 @@ first: GET returns departureLocalTime and arrivalLocalTime in each airport's zon
 fields are filled with those and only the changed times are sent; the arrival-after-departure
 check compares UTC with the existing localToUtcMs helper of the create page. The cancel button
 uses the shared ConfirmDialog and sends { confirm: true }. A flight that is not Scheduled shows
-a message and no forms (FLT-30). The airports are shown but not edited here (the backend locks
-them once there are bookings and GET does not say if there are any).
+a message and no forms (FLT-30).
+After the automatic review I changed three things: the page now refetches after a save without
+clearing the flight, so unsaved edits in the other forms are kept (GEN-14); the "departure in the
+past" check runs only when the departure was changed; and the airports can be changed with two
+pickers (a changed airport is sent with its time, and the backend's 409 is shown when there is a
+booking).
 
 Verification:
-22 new tests (times in UTC, the booked + held boundary, the exact PATCH and POST bodies, only
+29 new tests (times in UTC, airports, keeping unsaved edits, the booked + held boundary, the exact PATCH and POST bodies, only
 changed fields are sent, backend field errors, 409, the confirm dialog, a cancelled flight).
 The whole frontend suite, tsc and eslint pass. npm run build cannot run in my environment (no
 Google Fonts), so it is left to CI. Not yet checked in a browser.
