@@ -101,12 +101,14 @@ describe("/checkout/hotel/[id]/summary (HTL-4)", () => {
     expect(mockServerFetch).toHaveBeenCalledWith("/bookings/hotel/r1/policies");
     expect(screen.getByText("Check-in").nextSibling).toHaveTextContent("Sun, 20 Dec 2026, from 15:00");
     expect(screen.getByText("Check-out").nextSibling).toHaveTextContent("Wed, 23 Dec 2026, by 11:00");
+    expect(screen.queryByText(/could not be loaded here/)).not.toBeInTheDocument();
   });
 
   it("HTL-09: the dates still show when the policies cannot be loaded", async () => {
     backend(HELD, new ApiError(500, "boom"));
     await renderPage();
     expect(screen.getByText("Check-in").nextSibling).toHaveTextContent("Sun, 20 Dec 2026");
+    expect(screen.getByText(/check-in and check-out times could not be loaded here/)).toBeInTheDocument();
     expect(screen.getByText("policies hotel r1")).toBeInTheDocument();
   });
 

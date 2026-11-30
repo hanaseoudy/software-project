@@ -142,6 +142,12 @@ export default async function HotelCheckoutSummaryPage({ params }: { params: Pro
             <Detail label="Length of stay">{plural(reservation.nights, "night", "nights")}</Detail>
             <Detail label="Guests">{guests(reservation.adults, reservation.children)}</Detail>
           </dl>
+          {!times?.checkIn && !times?.checkOut && (
+            <p className="text-sm">
+              The hotel&apos;s check-in and check-out times could not be loaded here. They are listed with the hotel
+              policies below.
+            </p>
+          )}
 
           <section aria-labelledby="rooms-heading" className="flex flex-col gap-2">
             <h3 id="rooms-heading" className="text-base">

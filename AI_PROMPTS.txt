@@ -2186,3 +2186,23 @@ countdown running out (policies hidden, expiry message, back to /hotels), an exp
 reservation after a reload, a paid one, another user's reservation and a guest sent to
 /login. The test data was deleted afterwards.
 ================================================
+
+================================================
+Date: 2026-11-30
+Student: Kenzy Ellkany
+Tool: Claude Code (Claude Opus 5.5)
+Related Requirement: HTL-09, PAY-02 (review fix for TASK-178 / PR #208)
+
+Prompt (summary of the conversation):
+Sent the automatic review of PR #208, which noted that when the policies request fails,
+the check-in and check-out times (HTL-09) disappear from the summary card without any
+message.
+
+How the output was used:
+The summary card now says that the times could not be loaded there and that they are
+listed with the hotel policies below (whose card shows its own error and "Try again").
+Added the check to the existing tests. No other change.
+
+Verification:
+The summary tests, the whole frontend suite (355), eslint, tsc and npm run build pass.
+================================================
