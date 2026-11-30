@@ -2143,3 +2143,46 @@ empty state for a period without bookings, the backend message for an invalid da
 URL, the "No access" page for a normal user and the login redirect for a guest. The test
 admin, hotels and bookings were deleted afterwards.
 ================================================
+================================================
+Date: 2026-11-30
+Student: Kenzy Ellkany
+Tool: Claude Code (Claude Opus 5.5)
+Related Requirement: PAY-02, HTL-18, HTL-09, HTL-20 (TASK-178, hotel checkout summary and policy acceptance)
+
+Prompt (summary of the conversation):
+Sent the Jira description of HTL-4 (/checkout/hotel/[id]/summary): reservation summary
+(hotel, rooms, dates, guests, total) with check-in / check-out times, the hotel's
+cancellation policy with a required acceptance checkbox, a countdown from holdExpiresAt
+and, on expiry, a clear message and a way back to search; endpoints GET
+/api/hotel-bookings/:id, GET /api/bookings/:type/:id/policies, POST
+/api/bookings/:type/:id/accept-policies. Earlier I found that GET /api/hotel-bookings/:id
+returned 404 for a Pending Payment reservation and had no holdExpiresAt; the team leader
+approved the fix (return the owner's Pending Payment reservation and add holdExpiresAt),
+to be done with this task.
+
+How the output was used:
+Backend (approved change only): getMine also finds the owner's PENDING_PAYMENT
+reservation (never EXPIRED ones) and the details response has holdExpiresAt (only while
+the reservation waits for payment, otherwise null); Swagger documents the new field and
+the PENDING_PAYMENT status. The existing unit test that expected only CONFIRMED,
+COMPLETED and CANCELLED was updated to the approved behaviour; new unit tests and a new
+e2e test (held reservation with holdExpiresAt, confirmed with null, expired 404, another
+guest's 404, no session 401). Frontend: the summary page loads the reservation on the
+server and shows hotel, address, check-in / check-out dates with the hotel's times
+(HTL-09, from the policies endpoint), nights, guests, each room and the total; the shared
+HoldCountdown and PolicyAcceptance follow in a client component, and when the hold ends
+the policies are hidden and the expiry message links back to /hotels. A reservation that
+is not found (expired, not mine) explains it with a link back to search; a paid one is
+not offered for payment again; 401 shows the session recovery.
+
+Verification:
+Backend: lint, build, 1682 unit tests and the new e2e test pass; the full e2e suite passes
+except the ITN-20 quorum test, which needs ITN20_MONGOD_PATH locally (set in CI).
+Frontend: 10 new tests, the whole suite, eslint, tsc and npm run build pass. Tested in a
+real browser (desktop and 375 px mobile) against the backend on a local test database
+with real held reservations: summary and times, "Continue to payment" disabled until the
+box is ticked, accept-policies 201 with the timestamp stored and the pay page opened, the
+countdown running out (policies hidden, expiry message, back to /hotels), an expired
+reservation after a reload, a paid one, another user's reservation and a guest sent to
+/login. The test data was deleted afterwards.
+================================================
