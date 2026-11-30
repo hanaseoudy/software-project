@@ -264,6 +264,25 @@ describe("HTL-10 / HTL-01: hotel profile page", () => {
     renderPage();
 
     expect(await screen.findByText(/Hotel not found/)).toBeInTheDocument();
+    handlers["GET /hotels/hotel-1"] = () => HOTEL;
+    fireEvent.click(screen.getByRole("button", { name: /try again|retry/i }));
+
+    expect(await screen.findByLabelText(/Hotel name/)).toHaveValue("Nile Palace");
+    expect(calls("GET", "/hotels/hotel-1")).toHaveLength(2);
+  });
+
+  it("choosing another country clears the city, so a city of the old country is not sent", async () => {
+    handlers["PATCH /hotels/hotel-1"] = () => HOTEL;
+    renderPage();
+    await waitFor(() => expect(screen.getByLabelText(/Country/)).toHaveValue("country-eg"));
+    await waitFor(() => expect(screen.getByLabelText(/City/)).toHaveValue("city-cai"));
+
+    fireEvent.change(screen.getByLabelText(/Country/), { target: { value: "country-fr" } });
+    await waitFor(() => expect(screen.getByLabelText(/City/)).toHaveValue(""));
+    fireEvent.click(screen.getByRole("button", { name: /Save profile/ }));
+
+    expect(await screen.findByText("Choose a city.")).toBeInTheDocument();
+    expect(calls("PATCH", "/hotels/hotel-1")).toHaveLength(0);
   });
 
   it("says so when no hotel is linked to the account, and sends no request", () => {
