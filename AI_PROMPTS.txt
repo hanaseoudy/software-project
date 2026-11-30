@@ -2242,3 +2242,38 @@ the form could be submitted again while it was saving; both are fixed. The whole
 suite (448), tsc and eslint pass. npm run build cannot run in my environment (no access to
 Google Fonts), so it is left to CI. Not yet checked in a browser.
 ================================================
+
+================================================
+Date: 2026-12-01
+Student: Kenzy Ellkany
+Tool: Claude Code (Claude Opus 5.5)
+Related Requirement: PAY-01, HTL-18 (also PAY-02, HTL-17, GEN-11) (TASK-179, hotel checkout payment)
+
+Prompt (summary of the conversation):
+Sent the Jira description of HTL-5 (/checkout/hotel/[id]/pay): Stripe Elements card form
+in test mode, blocked until the policies are accepted, retry on failure while the hold
+lasts; endpoints POST /api/payments, GET /api/payments/:id, POST /api/payments/:id/retry;
+shared <StripeCardForm /> and <HoldCountdown />. Asked to follow the description exactly.
+
+How the output was used:
+Checked PAY-01 and HTL-18 in the sheet and that the shared payment components, the payment
+endpoints and the HTL-4 change (GET /api/hotel-bookings/:id with holdExpiresAt and
+policiesAcceptedAt) are on develop. Added the page, which loads the reservation on the
+server: when the policies are not accepted it blocks payment and links to the summary page;
+otherwise it shows the hotel, dates, nights, rooms and total, then a client component with
+<HoldCountdown /> and <StripeCardForm /> (card errors with "Try again" while the hold
+lasts; the form is hidden when the hold ends, with the expiry message and a link back to
+/hotels). An already paid reservation links to its confirmation page, a cancelled one
+cannot be paid, a reservation that is not found explains it with a link back to search,
+and 401 shows the session recovery.
+
+Verification:
+8 new tests; the whole frontend suite, eslint, tsc and npm run build pass. Tested in a
+real browser (desktop and 375 px mobile) against the backend on a local test database with
+Stripe in test mode and the Stripe CLI forwarding the webhook: blocked before accepting the
+policies, "Pay USD 300.00" disabled until the card is complete, card 4000 0000 0000 0002
+declined with "Try again" (POST /retry 201), card 4242 4242 4242 4242 paid, both webhooks
+answered 200, the reservation became CONFIRMED with a booking reference and the
+confirmation page opened; the hold running out hides the form; a guest is sent to /login.
+The test data was deleted afterwards. No secrets were written to any file.
+================================================
