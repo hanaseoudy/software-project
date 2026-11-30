@@ -2242,3 +2242,30 @@ the form could be submitted again while it was saving; both are fixed. The whole
 suite (448), tsc and eslint pass. npm run build cannot run in my environment (no access to
 Google Fonts), so it is left to CI. Not yet checked in a browser.
 ================================================
+
+================================================
+Date: 2026-11-30
+Student: Mariam Mashoud
+Tool: Claude
+Related Requirement: FLT-29, ACC-11 (FLT-14 / TASK-173: flight bookings and passengers page)
+
+Prompt (summary of the conversation):
+Jira task FLT-14 (frontend only): /airline/flights/[id]/bookings for an airline moderator.
+Per flight: the bookings (reference, passenger names, cabin, seats, status Confirmed or
+Cancelled), the seats remaining per cabin and the passenger list with "Export CSV". Uses
+GET /api/flights/:id/bookings and GET /api/flights/:id/passengers/export.
+
+How the output was used:
+Added the page under src/app/(protected)/airline/flights/[id]/bookings: a server page and a
+client component. I read the backend first: the list answers { flightNumber, cabinsRemaining,
+bookings[{ bookingReference, cabinClass, status, passengers[{ firstName, lastName, seatNumber }] }] },
+and the export answers text/csv. The table uses the shared BookingStatusBadge. apiFetch returns
+the CSV as text, which the page saves as a file named like the backend's. The backend's 403 (another
+airline's flight) and 404 are shown with the shared error state and a retry.
+
+Verification:
+8 new tests (the data, seats per cabin, rows with names, seats and status, an empty state, 403, 404
+with a retry, the exact export request and the saved file, a failed export, the edit link). The whole
+frontend suite, tsc and eslint pass. npm run build cannot run in my environment (no Google Fonts), so
+it is left to CI. Not yet checked in a browser.
+================================================
