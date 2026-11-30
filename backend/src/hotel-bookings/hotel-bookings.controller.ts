@@ -194,7 +194,7 @@ export class HotelBookingsController {
   @ApiOperation({
     summary: 'HTL-20: full details of one of my hotel reservations',
     description:
-      'Registered users only, and only their own reservation (another guest\'s reservation returns 404).',
+      'Registered users only, and only their own reservation (another guest\'s reservation returns 404). Also returns a reservation that is still held and waiting for payment (status PENDING_PAYMENT, HTL-18) with holdExpiresAt, for the checkout summary (PAY-02); an expired hold returns 404.',
   })
   @ApiOkResponse({ type: ReservationDetailsDto })
   @ApiUnauthorizedResponse({ description: 'Missing or invalid access token' })
