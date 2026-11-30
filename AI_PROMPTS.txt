@@ -2242,3 +2242,28 @@ the form could be submitted again while it was saving; both are fixed. The whole
 suite (448), tsc and eslint pass. npm run build cannot run in my environment (no access to
 Google Fonts), so it is left to CI. Not yet checked in a browser.
 ================================================
+
+================================================
+Date: 2026-11-30
+Student: Mariam Mashoud
+Tool: Claude
+Related Requirement: HTL-08, ACC-04 (HTL-9 / TASK-183: hotel moderator home)
+
+Prompt (summary of the conversation):
+Jira task HTL-9 (frontend only): /hotel, the hotel moderator's home with each room's status for a
+chosen date range (Available, Booked with reservation reference, Blocked) and links to the profile,
+policies, rooms and reservations. Uses GET /api/hotels/:id/availability and the providerId of /auth/me.
+
+How the output was used:
+Added src/app/(protected)/hotel/{page.tsx, hotel-home.tsx, hotel-home.test.tsx}. I read the backend
+RoomStatusQueryDto and RoomStatusPageDto first (startDate and endDate in YYYY-MM-DD, 10 rooms per
+page, periods per room with a reservation reference for BOOKED). The hotel id comes from the
+current user (providerId), as in the create-room page. Days with no period are shown as "Not open for
+booking", not given a status the backend did not send.
+
+Verification:
+13 new tests (default range, range checks, links, request path and page, the three statuses and the
+reference, pending payment, field errors, pagination, empty, error, no hotel linked, loading). The
+new tests, tsc and eslint pass. npm run build cannot run in my environment (no Google Fonts), so it
+is left to CI. Not yet checked in a browser.
+================================================
