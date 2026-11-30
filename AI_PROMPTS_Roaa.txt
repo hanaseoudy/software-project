@@ -258,3 +258,25 @@ Frontend tests (18/18), lint and type-check passed locally. The production build
 checked by CI (Google Fonts is blocked in the sandbox). Screenshots were taken against
 a mock API, not the real backend.
 ================================================
+
+Date: 2026-11-30
+Student: Roaa Mahmoud
+Tool: Claude (Claude Code on claude.ai)
+Related Requirement: HTL-3 (Jira TASK-177), HTL-16, HTL-18: hotel booking form
+Prompt:
+Milestone 2 is released. Check my Jira tasks, read the descriptions, make a branch
+for each task, build it, open a PR into develop and take screenshots.
+How the output was used:
+Claude built /hotels/[id]/book. The server page loads the rooms free for the dates in
+the URL (GET /api/hotels/:id?checkIn&checkOut), and the client form lets the user
+choose rooms and give each one adults and children (ages 0-17). It checks at least one
+adult per reservation, each room's maximum occupancy and the total (nights x price
+per room), then sends POST /api/hotel-bookings and opens the checkout summary. A 409
+(a room was taken) explains that nothing was held. Jest + React Testing Library tests
+cover the rules, the exact request and the page's loading, empty and error states.
+I will review the page and the screenshots before the pull request is merged.
+Verification performed:
+Frontend tests (25/25), lint and type-check passed locally. The production build is
+checked by CI (Google Fonts is blocked in the sandbox). Screenshots were taken against
+a mock API, not the real backend.
+================================================
