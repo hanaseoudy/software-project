@@ -2206,3 +2206,38 @@ Added the check to the existing tests. No other change.
 Verification:
 The summary tests, the whole frontend suite (355), eslint, tsc and npm run build pass.
 ================================================
+
+================================================
+Date: 2026-11-30
+Student: Mariam Mashoud
+Tool: Claude
+Related Requirement: FLT-03, FLT-04, FLT-02, GEN-06 (FLT-12 / TASK-171: create flight page)
+
+Prompt (summary of the conversation):
+Jira task FLT-12 (frontend only, "build first"): the /airline/flights/new page for airline
+moderators. Flight number, departure and arrival airport from the predefined list,
+departure and arrival date-times in each airport's local time, and cabins from Economy,
+Premium Economy, Business and First (each once) with seats, price, free bags and maximum kg
+per bag. Errors to show: same airports, arrival not after departure, past departure and a
+duplicate flight number that day. Two calls: POST /api/flights, then POST
+/api/flights/:id/cabins. Depends on FND-1, FND-2, FND-3, FND-7 and FND-10 (all merged).
+
+How the output was used:
+Added the page under src/app/(protected)/airline/flights/new: a server page and a client form
+that reuses AirportPicker, FormField, the feedback components and apiFetch. A small helper
+(local-time.ts) turns an airport-local time into UTC with Intl so the form can check
+"arrival after departure (compared in UTC)" and "departure in the past" before sending, as
+the backend does. The backend's messages for the flight (same airports, arrival, past
+departure, duplicate number) are shown next to their fields. If the flight is created but a
+cabin fails, the flight is kept and only the missing cabins are sent again. The form asks
+for at least one cabin, which is my choice because a flight with no cabin cannot be booked
+and this page is the only place that adds cabins.
+
+Verification:
+22 new tests (the checks, the local-to-UTC helper, the request bodies, the duplicate number
+and past-departure errors, the field errors, and a cabin that fails and is retried without
+creating the flight again). One test caught a real mistake: the duplicate-number message was
+not matched to its field, now fixed. The whole frontend suite (447), tsc and eslint pass.
+npm run build cannot run in my environment (no access to Google Fonts), so it is left to CI.
+Not yet checked in a browser.
+================================================
