@@ -2242,3 +2242,34 @@ the form could be submitted again while it was saving; both are fixed. The whole
 suite (448), tsc and eslint pass. npm run build cannot run in my environment (no access to
 Google Fonts), so it is left to CI. Not yet checked in a browser.
 ================================================
+
+================================================
+Date: 2026-11-30
+Student: Mariam Mashoud
+Tool: Claude
+Related Requirement: FLT-01, GEN-08 (FLT-15 / TASK-174: admin create airline page)
+
+Prompt (summary of the conversation):
+Jira task FLT-15 (frontend only, "build first"): the /admin/system/airlines/new page where
+an admin creates an airline profile (name, code and a logo, JPG or PNG, max 5 MB) with
+POST /api/airlines and POST /api/airlines/:id/logo. Depends on FND-1, FND-2, FND-3, FND-7
+and FND-8 (all merged).
+
+How the output was used:
+Added the page under src/app/(protected)/admin/system/airlines/new, built like the admin hotel
+page (HTL-15): a server page and a client form with name (30 characters), code (2 to 3
+capital letters or digits) and an optional description (100 characters). The backend's field
+errors, and its 409 for a taken name or code, show next to the right field. After creating,
+the page offers "Create an airline moderator" and "Create another airline".
+While reading the backend I found that POST /api/airlines/:id/logo is only open to the
+airline's own moderator (@Roles MODERATOR and an ownership check), so an admin would always
+get 403. I did not add a logo button that cannot work and did not change the backend. The
+page says that the logo is added by the airline's moderator, as the hotel page does for
+photos, and the PR asks the team leader how to handle it.
+
+Verification:
+15 new tests (validation, the request body, success and the next step, creating another one,
+a taken name or code, backend field errors, other errors, a second submit while saving).
+The whole frontend suite, tsc and eslint pass. npm run build cannot run in my environment
+(no access to Google Fonts), so it is left to CI. Not yet checked in a browser.
+================================================
