@@ -102,9 +102,15 @@ export default async function HotelCheckoutPayPage({ params }: { params: Promise
   }
 
   if (reservation.status !== "PENDING_PAYMENT" || !reservation.holdExpiresAt) {
+    // GEN-11: Cancelled, or Expired (the 10-minute hold ended before payment)
+    const cancelled = reservation.status === "CANCELLED";
     return (
       <Shell>
-        <Notice title="This reservation can no longer be paid">It was cancelled, so there is nothing to pay.</Notice>
+        <Notice title="This reservation can no longer be paid">
+          {cancelled
+            ? "It was cancelled, so there is nothing to pay."
+            : "Its 10-minute hold ended before the payment was completed, so the rooms were released. Please search again to make a new booking."}
+        </Notice>
         <Link href={SEARCH_HREF} className={buttonVariants({ className: "self-start" })}>
           Back to hotel search
         </Link>

@@ -95,6 +95,17 @@ describe("/checkout/hotel/[id]/pay (HTL-5)", () => {
     mockServerFetch.mockResolvedValue({ ...HELD, status: "CANCELLED", holdExpiresAt: null });
     await renderPage();
     expect(screen.getByRole("heading", { name: "This reservation can no longer be paid" })).toBeInTheDocument();
+    expect(screen.getByText("It was cancelled, so there is nothing to pay.")).toBeInTheDocument();
+    expect(screen.queryByText(/card form/)).not.toBeInTheDocument();
+  });
+
+  it("GEN-11 / HTL-18: an expired reservation says the hold ended (not 'cancelled')", async () => {
+    mockServerFetch.mockResolvedValue({ ...HELD, status: "EXPIRED", holdExpiresAt: null });
+    await renderPage();
+    expect(screen.getByRole("heading", { name: "This reservation can no longer be paid" })).toBeInTheDocument();
+    expect(screen.getByText(/Its 10-minute hold ended/)).toBeInTheDocument();
+    expect(screen.queryByText(/It was cancelled/)).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Back to hotel search" })).toHaveAttribute("href", "/hotels");
     expect(screen.queryByText(/card form/)).not.toBeInTheDocument();
   });
 
