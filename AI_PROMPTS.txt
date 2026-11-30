@@ -1998,6 +1998,38 @@ in my environment (no access to Google Fonts), so it is left to CI.
 Date: 2026-11-30
 Student: Kenzy Ellkany
 Tool: Claude Code (Claude Opus 5.5)
+Related Requirement: GEN-01, GEN-04, GEN-05 (TASK-203, notifications page)
+
+Prompt (summary of the conversation):
+Sent the Jira description of the notifications page (/notifications, any logged-in role):
+all my notifications newest first (booking confirmation, cancellation and refund, flight
+schedule change, account or provider suspension), mark one as read, mark all as read,
+empty state; endpoints GET /api/notifications, GET /api/notifications/unread-count,
+PATCH /api/notifications/:id/read and PATCH /api/notifications/read-all. Asked to check
+the dependencies and requirements and to build it only if everything needed is on develop.
+
+How the output was used:
+Checked GEN-01, GEN-04 and GEN-05 in the sheet, the notifications controller, service and
+types, and that the shared components it uses are on develop. Added the page, which loads
+one page of 10 on the server for ?page= (session recovery on 401, an error state with
+"Try again" on other errors, the shared empty state when there are none, and a link to the
+first page when ?page= is past the last page), and a client list with a label for every
+notification type, an "Unread" badge, "Mark as read" on each unread notification and
+"Mark all as read"; the unread count is reloaded with GET /api/notifications/unread-count
+after each change. Uses the shared Pagination, EmptyState, ErrorState, Badge, Button,
+Spinner, toast and API client. The list endpoint answers { data, total, unreadCount,
+page, limit, totalPages } (not { items, pageSize }); it is used as documented, page size
+10. The confirm dialog and form field are not used: nothing is deleted and there is no
+form. Noted for the team leader: the shared navbar bell reloads its count only when the
+page changes, so it shows the old number until the user moves to another page.
+
+Verification:
+15 new unit tests (list and page); the whole frontend suite, eslint, tsc and npm run build
+pass. Tested in a real browser (desktop and 375 px mobile) against the backend on a local
+test database with 12 notifications of all GEN-01 types: page 1 shows 10 newest first with
+pagination, page 2 shows 2, "Mark as read" and "Mark all as read" return 200 and the count
+updates (backend count 0 afterwards), the empty state shows when there are none, and a
+guest is sent to /login. The test notifications were deleted afterwards.
 Related Requirement: ITN-01 (TASK-194, edit itinerary page)
 
 Prompt (summary of the conversation):
