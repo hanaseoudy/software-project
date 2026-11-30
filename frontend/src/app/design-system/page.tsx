@@ -13,6 +13,8 @@ import { FormFieldDemo } from "./form-field-demo";
 import { ConfirmDialogDemo } from "./confirm-dialog-demo";
 import { PaginationDemo } from "./pagination-demo";
 import { EmptyStateDemo } from "./empty-state-demo";
+import { BookingStatusBadge } from "@/components/shared/booking-status-badge";
+import { BOOKING_STATUSES } from "@/lib/booking-status";
 
 export const metadata: Metadata = {
   title: "Design system · Travel Planner",
@@ -131,6 +133,14 @@ export default function DesignSystemPage() {
 
       <Section title="Empty states (GEN-04)">
         <EmptyStateDemo />
+      </Section>
+
+      <Section title="Booking status badges (GEN-11)">
+        <div className="flex flex-wrap items-center gap-4">
+          {BOOKING_STATUSES.map((status) => (
+            <BookingStatusBadge key={status} status={status} />
+          ))}
+        </div>
       </Section>
 
       <Section title="Formatters">
