@@ -261,3 +261,36 @@ stays; the refund notification is sent by RefundsService.
 Verification:
 npm run build in backend completed successfully. No Stripe call or
 database refund was executed.
+
+================================================
+Date: 2026-11-30
+Student: Sara Gomaa
+Tool: Claude (claude.ai)
+Related Requirement: GEN-08 (Jira task: TASK-140, planning ID FND-8)
+Prompt:
+Gave Claude the FND-8 task description (shared image upload component:
+JPG/PNG only, max 5 MB each, max 5 per post/activity/hotel, 1 airline logo,
+checks before upload, show the backend's error) together with the PR rules
+and CLAUDE.md. Asked for the requirement rules and a plan, then for the
+component code and a unit test. In follow-up prompts I pasted the project's
+apiFetch file and the design-system page (page.tsx), and asked how to find
+the API client, how to pick the error text colour from my globals.css
+search, which branch name to use, how to add a demo section to the
+design-system page, and how to fix the spacing between the button and the
+counter text.
+How the output was used:
+- Used the suggested split: a pure validation function
+  (lib/image-validation.ts), a client component (ImageUpload.tsx) that
+  takes the upload call as a prop, and a unit test taking expected values
+  from GEN-08.
+- Changed the error handling to read ApiError.message after reading
+  apiFetch, so the backend's message is shown to the user.
+- Replaced the placeholder error colour with the theme token text-burgundy
+  after checking globals.css.
+- Added a demo section to the design-system page following the existing
+  demo-file pattern, and fixed spacing with flex gap classes.
+- [Verified by: npm run lint / tsc --noEmit / npm test / npm run build
+  , and manual checks in the browser: GIF rejected, file over 5 MB rejected,
+   6th image rejected, valid file accepted.]
+- No secrets, .env contents or credentials were shared with the AI tool.
+================================================
