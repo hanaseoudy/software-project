@@ -15,6 +15,7 @@ import { PaginationDemo } from "./pagination-demo";
 import { EmptyStateDemo } from "./empty-state-demo";
 import { BookingStatusBadge } from "@/components/shared/booking-status-badge";
 import { BOOKING_STATUSES } from "@/lib/booking-status";
+import { ImageUploadDemo } from "./image-upload-demo";
 
 export const metadata: Metadata = {
   title: "Design system · Travel Planner",
@@ -141,6 +142,10 @@ export default function DesignSystemPage() {
             <BookingStatusBadge key={status} status={status} />
           ))}
         </div>
+      </Section>
+
+      <Section title="Image upload (GEN-08)">
+        <ImageUploadDemo />
       </Section>
 
       <Section title="Formatters">
