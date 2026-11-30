@@ -235,14 +235,45 @@ describe('HotelReservationsService (HTL-20 / HTL-22)', () => {
       expect(details.refund).toBeNull();
     });
 
-    it('looks the reservation up by id AND owner, and only among real reservations', async () => {
+    it('looks the reservation up by id AND owner, among held (HTL-18) and real reservations, never expired ones', async () => {
       bookingModel.findOne.mockReturnValue({ lean: () => execResult(null) });
       const id = new Types.ObjectId();
       await service.getMine(userId.toString(), id.toString(), NOW).catch(() => undefined);
       const filter = bookingModel.findOne.mock.calls[0][0];
       expect(filter._id).toEqual(id);
       expect(filter.user).toEqual(userId);
-      expect(filter.status.$in).toEqual(['CONFIRMED', 'COMPLETED', 'CANCELLED']);
+      expect(filter.status.$in).toEqual(['PENDING_PAYMENT', 'CONFIRMED', 'COMPLETED', 'CANCELLED']);
+      expect(filter.status.$in).not.toContain('EXPIRED');
+    });
+
+    it('HTL-18 / PAY-02: returns a held reservation with its status and holdExpiresAt for the checkout summary', async () => {
+      const holdExpiresAt = new Date('2026-11-10T09:40:00.000Z');
+      const held = booking({ status: 'PENDING_PAYMENT', bookingReference: undefined, policiesAcceptedAt: undefined, holdExpiresAt });
+      bookingModel.findOne.mockReturnValue({ lean: () => execResult(held) });
+      refunds.findByBooking.mockResolvedValue(null);
+      lookups();
+      const details = await service.getMine(userId.toString(), held._id.toString(), NOW);
+      expect(details).toMatchObject({
+        status: 'PENDING_PAYMENT',
+        holdExpiresAt: '2026-11-10T09:40:00.000Z',
+        bookingReference: null,
+        policiesAcceptedAt: null,
+        totalPrice: 660,
+        nights: 3,
+        adults: 3,
+        children: 1,
+      });
+      expect(details.rooms).toHaveLength(2);
+    });
+
+    it('HTL-18: holdExpiresAt is null once the reservation is no longer waiting for payment', async () => {
+      const paid = booking({ holdExpiresAt: new Date('2026-11-10T09:40:00.000Z') });
+      bookingModel.findOne.mockReturnValue({ lean: () => execResult(paid) });
+      refunds.findByBooking.mockResolvedValue(null);
+      lookups();
+      const details = await service.getMine(userId.toString(), paid._id.toString(), NOW);
+      expect(details.status).toBe('CONFIRMED');
+      expect(details.holdExpiresAt).toBeNull();
     });
 
     it('returns 404 for another guest\'s reservation or an unknown id', async () => {
