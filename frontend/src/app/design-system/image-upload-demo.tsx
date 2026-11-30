@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 
-import { ImageUpload } from "@/components/shared/image-upload"; // check the folder, see below
+import { ImageUpload } from "@/components/shared/image-upload";
 import { Button } from "@/components/ui/button";
 import { IMAGE_LIMITS } from "@/lib/image-validation";
-import { toApiError } from "@/lib/api/errors";
+import { ApiError } from "@/lib/api";
 
 export function ImageUploadDemo() {
   const [count, setCount] = useState(0);
@@ -15,7 +15,7 @@ export function ImageUploadDemo() {
   async function fakeUpload(file: File) {
     await new Promise((resolve) => setTimeout(resolve, 500));
     if (file.name.toLowerCase().includes("fail")) {
-      throw toApiError(400, { message: "The server rejected this image (demo)." });
+      throw new ApiError(400, "The server rejected this image (demo).");
     }
     setCount((c) => c + 1);
   }

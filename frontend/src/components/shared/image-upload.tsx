@@ -1,10 +1,9 @@
-// frontend/src/components/shared/ImageUpload.tsx
 "use client";
 
 import { useRef, useState, type ChangeEvent } from "react";
-import { Button } from "@/components/ui/button"; // assumed: your shadcn button from FND-1
+import { Button } from "@/components/ui/button";
 import { validateImageFiles } from "@/lib/image-validation";
-import { ApiError } from "@/lib/api/index";
+import { ApiError } from "@/lib/api";
 
 type Props = {
   maxFiles: number; // use IMAGE_LIMITS.post, etc.
@@ -68,7 +67,6 @@ export function ImageUpload({
 
   return (
     <div className="flex flex-col items-start gap-3">
-      {" "}
       <input
         ref={inputRef}
         type="file"
