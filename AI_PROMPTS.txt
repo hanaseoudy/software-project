@@ -1993,3 +1993,41 @@ backend enum); the whole frontend suite passes (149 tests), tsc and eslint are c
 Not checked against the running backend or in a browser, and npm run build cannot run
 in my environment (no access to Google Fonts), so it is left to CI.
 ================================================
+
+================================================
+Date: 2026-11-30
+Student: Kenzy Ellkany
+Tool: Claude Code (Claude Opus 5.5)
+Related Requirement: BON-02 (optional), GEN-03, GEN-04, GEN-05, ACC-10 (TASK-207, favourites page and Save button)
+
+Prompt (summary of the conversation):
+Sent the Jira description of the favourites task: /favourites (registered users) with my
+saved hotels and public itineraries and a way to remove one, plus the shared "Save" button
+for the hotel page and /explore/[id] (HTL-2 and ITN-10 will drop it in); endpoints
+GET /api/favourites, PUT and DELETE /api/favourites/:type/:id. Asked to follow the
+requirements and the description exactly.
+
+How the output was used:
+Checked the PDF (section 12, "favourites" bonus), GEN-03 and ACC-10 in the sheet, the
+favourites controller, DTO and service, and that the shared components are on develop.
+Added components/favourites/: API helpers and the shared SaveButton. The button saves with
+PUT; "Saved" asks for confirmation (GEN-03) and removes with DELETE; a guest is sent to
+/login and back (ACC-10); admins and moderators do not see it (the backend allows the USER
+role only). There is no "is this saved" endpoint, so without an initialSaved prop the
+button reads my favourites of that type page by page (GET /api/favourites?type=) to find
+its starting state. Added the /favourites page: one page of 10 loaded on the server, each
+item with its type, a link to /hotels/[id] or /explore/[id], hotel stars and rating or
+itinerary countries and start date, "No longer available" items (no details, still
+removable), "Remove" with the shared confirm dialog, the shared empty state, pagination,
+error state and session recovery. A rating of 0 is shown as "No reviews yet".
+
+Verification:
+23 new tests; the whole frontend suite, eslint, tsc and npm run build pass. Tested in a
+real browser (desktop and 375 px mobile) against the backend on a local test database,
+with a temporary preview page for the Save button that was not committed: Save (PUT 200)
+and the "Saved" state after a reload, the list with a hotel and a public itinerary, an
+itinerary made private shown as "No longer available", removing from the list and from the
+button after confirmation (DELETE 200), the empty state, a guest sent to /login and back,
+no button for an admin, and /favourites redirecting a guest to /login. The test data was
+deleted afterwards.
+================================================
