@@ -4,7 +4,7 @@ import { Types, mongo } from 'mongoose';
 import { ItinerariesService } from './itineraries.service';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
-import { ReorderItineraryDayDto } from './dto/reorder-itinerary-day.dto';
+import { ReorderItineraryDayRequestDto } from './dto/reorder-itinerary-day.dto';
 import { UpdateItineraryDto } from './dto/update-itinerary.dto';
 import { ItineraryVisibility } from './schemas/itinerary.schema';
  
@@ -184,11 +184,18 @@ describe('ITN-08 reorderDay', () => {
     await expect(reorder(rows[0]._id.toString(), value as number)).rejects.toMatchObject({ status: 400 });
     expect(parentModel.findOneAndUpdate).not.toHaveBeenCalled();
   });
-  it.each([{}, { newPosition: null }, { newPosition: '2' }, { newPosition: 0 }, { newPosition: -1 }, { newPosition: 1.5 }, { newPosition: 61 }])('validates the request DTO %j', async body => {
-    expect((await validate(plainToInstance(ReorderItineraryDayDto, body))).length).toBeGreaterThan(0);
+  it.each([undefined, null, '2', 0, -1, 1.5, 61])('rejects request DTO position %s', async newPosition => {
+    const body = { dayId: rows[0]._id.toString(), newPosition };
+    const errors = await validate(plainToInstance(ReorderItineraryDayRequestDto, body));
+    expect(errors.map(error => error.property)).toEqual(['newPosition']);
   });
-  it('accepts an integer DTO position', async () => {
-    expect(await validate(plainToInstance(ReorderItineraryDayDto, { newPosition: 2 }))).toEqual([]);
+  it.each([undefined, null, 'bad', 123])('rejects request DTO day ID %s', async dayId => {
+    const errors = await validate(plainToInstance(ReorderItineraryDayRequestDto, { dayId, newPosition: 2 }));
+    expect(errors.map(error => error.property)).toEqual(['dayId']);
+  });
+  it('accepts a MongoDB day ID and an integer DTO position', async () => {
+    const body = { dayId: rows[0]._id.toString(), newPosition: 2 };
+    expect(await validate(plainToInstance(ReorderItineraryDayRequestDto, body))).toEqual([]);
   });
   it('rejects positions beyond the current count', async () => {
     await expect(reorder(rows[0]._id.toString(), 5)).rejects.toMatchObject({ status: 400 });

@@ -1,0 +1,33 @@
+{
+  "info": {
+    "name": "Travel Booking Platform - Itineraries",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000/api" },
+    { "key": "itineraryId", "value": "" },
+    { "key": "dayId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Reorder itinerary day (ITN-08)",
+      "request": {
+        "description": "Sign in as the itinerary owner and use the resulting access_token cookie. Set itineraryId and dayId to IDs from that itinerary.",
+        "method": "PATCH",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"dayId\": \"{{dayId}}\",\n  \"newPosition\": 2\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/itineraries/{{itineraryId}}/days/reorder",
+          "host": ["{{baseUrl}}"],
+          "path": ["itineraries", "{{itineraryId}}", "days", "reorder"]
+        }
+      }
+    }
+  ]
+}
