@@ -284,6 +284,32 @@ describe("FLT-11: airline policies page", () => {
     expect(screen.getByLabelText(/^Tier 1: refund/)).not.toHaveAttribute("aria-invalid");
   });
 
+  it("shows a backend error under `rules` (a repeated threshold) above the buttons, not nowhere", async () => {
+    renderPage();
+    await screen.findByLabelText(/^Tier 1: days before departure/);
+    mockFetch.mockRejectedValueOnce(
+      new ApiError(400, "Validation failed", {
+        rules: ["Each cancellation tier must have a unique daysBeforeDeparture threshold"],
+      }),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Save cancellation policy" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Each cancellation tier must have a unique daysBeforeDeparture threshold",
+    );
+  });
+
+  it("shows a baggage error under an unknown key above the buttons", async () => {
+    renderPage();
+    await screen.findByLabelText(/^Price per extra bag/);
+    mockFetch.mockRejectedValueOnce(new ApiError(400, "Validation failed", { currency: ["Currency must be USD"] }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Save baggage policy" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Currency must be USD");
+  });
+
   it("does not send a policy twice while it is saving", async () => {
     renderPage();
     await screen.findByLabelText(/^Price per extra bag/);

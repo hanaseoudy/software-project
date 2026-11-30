@@ -89,6 +89,18 @@ export function toCancellationBody(tiers: TierValues[]) {
   };
 }
 
+/**
+ * Backend errors under a key that no field shows (for example `rules`, where ArrayUnique
+ * reports a repeated threshold) would otherwise be lost: they are returned as one message
+ * for the area above the buttons.
+ */
+export function unshownMessages(fieldErrors: FieldErrors, isShown: (key: string) => boolean): string | null {
+  const messages = Object.entries(fieldErrors)
+    .filter(([key]) => !isShown(key))
+    .flatMap(([, list]) => list);
+  return messages.length ? messages.join(" ") : null;
+}
+
 export function AirlinePolicies() {
   const { user, status } = useCurrentUser();
   if (status === "loading") return <LoadingState label="Loading your airline" />;
@@ -162,8 +174,10 @@ function BaggageCard({ airlineId, initial }: { airlineId: string; initial: Airli
       });
       toast.success("Baggage policy saved");
     } catch (error) {
-      if (isApiError(error) && Object.keys(error.fieldErrors).length > 0) setErrors(error.fieldErrors);
-      else setFormError(isApiError(error) ? error.message : "We couldn't save the baggage policy. Please try again.");
+      if (isApiError(error) && Object.keys(error.fieldErrors).length > 0) {
+        setErrors(error.fieldErrors);
+        setFormError(unshownMessages(error.fieldErrors, (key) => key in values));
+      } else setFormError(isApiError(error) ? error.message : "We couldn't save the baggage policy. Please try again.");
     } finally {
       setSaving(false);
     }
@@ -266,8 +280,15 @@ function CancellationCard({
       });
       toast.success("Cancellation policy saved");
     } catch (error) {
-      if (isApiError(error) && Object.keys(error.fieldErrors).length > 0) setErrors(error.fieldErrors);
-      else setFormError(isApiError(error) ? error.message : "We couldn't save the cancellation policy. Please try again.");
+      if (isApiError(error) && Object.keys(error.fieldErrors).length > 0) {
+        setErrors(error.fieldErrors);
+        setFormError(
+          unshownMessages(error.fieldErrors, (key) => {
+            const match = /^rules\.(\d+)\.(daysBeforeDeparture|refundPercent)$/.exec(key);
+            return match !== null && Number(match[1]) < tiers.length;
+          }),
+        );
+      } else setFormError(isApiError(error) ? error.message : "We couldn't save the cancellation policy. Please try again.");
     } finally {
       setSaving(false);
     }
