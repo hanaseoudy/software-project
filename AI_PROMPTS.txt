@@ -1993,3 +1993,36 @@ backend enum); the whole frontend suite passes (149 tests), tsc and eslint are c
 Not checked against the running backend or in a browser, and npm run build cannot run
 in my environment (no access to Google Fonts), so it is left to CI.
 ================================================
+
+================================================
+Date: 2026-11-30
+Student: Kenzy Ellkany
+Tool: Claude Code (Claude Opus 5.5)
+Related Requirement: ITN-01 (TASK-192, create itinerary page)
+
+Prompt (summary of the conversation):
+Sent the Jira description of the create itinerary page (/itineraries/new): title
+(required, max 100 characters), one or more countries from the predefined list, start
+date, private by default; endpoints POST /api/itineraries, GET /api/countries and
+GET /api/cities. Asked to check the dependencies, the requirement sheet and the project
+PDF and to build it exactly as described.
+
+How the output was used:
+Checked ITN-01 in the sheet and PDF sections 6.5, 8.8 and 9, the backend DTO and service,
+and that FND-1, FND-2, FND-3, FND-7, FND-10 and the countries endpoint are on develop.
+Added the page (server-rendered per request) and a client form that reuses the shared
+FormField, CountryPicker, Input, Button, Spinner and toast. Several countries are chosen
+with the shared single CountryPicker and an "Add country" button (removable tags, no
+duplicates), so the shared component was not changed. The form checks the required fields
+and the 100-character limit before sending (UX only) and shows the backend's field errors
+next to each field. Cities are not asked for: ITN-01 has no city on create (cities belong
+to days, ITN-05), so GET /api/cities is not used by this page. After creating, the user
+goes to /itineraries/[id]; Cancel goes back to /itineraries.
+
+Verification:
+9 new unit tests; the whole frontend suite, eslint, tsc and npm run build pass. Tested in
+a real browser (desktop and 375 px mobile) against the backend on a local test database:
+the countries load, empty submit shows the three messages, a real backend 400 is shown
+under the countries field, creating returns 201 with visibility PRIVATE and opens the new
+itinerary, and a guest is sent to /login. The test itineraries were deleted afterwards.
+================================================
