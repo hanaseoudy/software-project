@@ -23,13 +23,7 @@ const asRole = (role: "user" | "admin" | "moderator" | null, status = role ? "au
     user: role ? { id: "u1", firstName: "K", lastName: "E", email: "k@test.com", role, providerType: null, providerId: null, mustChangePassword: false, emailVerified: true } : null,
   } as unknown as ReturnType<typeof useCurrentUser>);
 
-const page = (ids: string[], p = 1, totalPages = 1) => ({
-  items: ids.map((id) => ({ type: "hotel", id, favouritedAt: "2026-11-30T10:00:00.000Z", available: true })),
-  total: ids.length,
-  page: p,
-  pageSize: 10,
-  totalPages,
-});
+const savedState = (favourite: boolean) => ({ type: "hotel", id: "h1", favourite });
 
 function renderButton(props: Partial<React.ComponentProps<typeof SaveButton>> = {}) {
   render(
@@ -46,19 +40,14 @@ beforeEach(() => {
 });
 
 describe("favourites API helpers (BON-02)", () => {
-  it("finds a saved item on a later page of my favourites", async () => {
-    mockFetch.mockImplementation(async (path: string) =>
-      path.endsWith("page=1") ? page(["a", "b"], 1, 2) : page(["h1"], 2, 2),
-    );
+  it("asks the backend once whether one item is saved", async () => {
+    mockFetch.mockResolvedValue({ type: "hotel", id: "h1", favourite: true });
     await expect(isFavourite("hotel", "h1")).resolves.toBe(true);
-    expect(mockFetch).toHaveBeenCalledWith("/favourites?type=hotel&page=1");
-    expect(mockFetch).toHaveBeenCalledWith("/favourites?type=hotel&page=2");
-  });
-
-  it("says not saved after the last page", async () => {
-    mockFetch.mockResolvedValue(page(["a"]));
-    await expect(isFavourite("itinerary", "x")).resolves.toBe(false);
     expect(mockFetch).toHaveBeenCalledTimes(1);
+    expect(mockFetch).toHaveBeenCalledWith("/favourites/hotel/h1");
+    mockFetch.mockResolvedValue({ type: "itinerary", id: "x", favourite: false });
+    await expect(isFavourite("itinerary", "x")).resolves.toBe(false);
+    expect(mockFetch).toHaveBeenLastCalledWith("/favourites/itinerary/x");
   });
 
   it("removing something that is not saved (404) is not an error", async () => {
@@ -72,7 +61,7 @@ describe("favourites API helpers (BON-02)", () => {
 describe("SaveButton (BON-02)", () => {
   it("BON-02: a user saves an item with PUT", async () => {
     mockFetch.mockImplementation(async (path: string, init?: { method?: string }) =>
-      init?.method === "PUT" ? { favourite: true, created: true } : page([]),
+      init?.method === "PUT" ? { favourite: true, created: true } : savedState(false),
     );
     const onChange = jest.fn();
     renderButton({ onChange });
@@ -88,9 +77,11 @@ describe("SaveButton (BON-02)", () => {
   });
 
   it("BON-02: shows 'Saved' when the item is already in my favourites", async () => {
-    mockFetch.mockResolvedValue(page(["h1"]));
+    mockFetch.mockResolvedValue(savedState(true));
     renderButton();
     expect(await screen.findByRole("button", { name: "Saved" })).toBeInTheDocument();
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    expect(mockFetch).toHaveBeenCalledWith("/favourites/hotel/h1");
   });
 
   it("GEN-03: removing asks for confirmation, then sends DELETE", async () => {
@@ -120,7 +111,7 @@ describe("SaveButton (BON-02)", () => {
   it("GEN-16: a failed save shows the backend message and stays unsaved", async () => {
     mockFetch.mockImplementation(async (path: string, init?: { method?: string }) => {
       if (init?.method === "PUT") throw new ApiError(404, "Hotel not found or not available");
-      return page([]);
+      return savedState(false);
     });
     renderButton();
     const button = await screen.findByRole("button", { name: "Save" });

@@ -2,6 +2,7 @@
 //   GET    /api/favourites?type=&page=     -> Paginated<FavouriteItem>, newest first, 10 per page
 //   PUT    /api/favourites/:type/:id       -> save (saving twice changes nothing)
 //   DELETE /api/favourites/:type/:id       -> remove (404 when it was not saved)
+//   GET    /api/favourites/:type/:id       -> { favourite: boolean } (the Save button's starting state)
 
 import { apiFetch, isApiError, type Paginated } from "@/lib/api";
 
@@ -54,18 +55,8 @@ export async function removeFavourite(type: FavouriteType, id: string): Promise<
   }
 }
 
-/** Safety stop in case the backend ever reports a wrong totalPages. */
-const MAX_PAGES = 50;
-
-/**
- * Whether this item is in my favourites. There is no single-item endpoint, so this reads
- * my favourites of that type page by page (newest first) until it finds the item.
- */
+/** Whether this item is in my favourites (GET /api/favourites/:type/:id: one request). */
 export async function isFavourite(type: FavouriteType, id: string): Promise<boolean> {
-  for (let page = 1; page <= MAX_PAGES; page++) {
-    const result = await apiFetch<FavouritesPage>(`/favourites?type=${type}&page=${page}`);
-    if (result.items.some((item) => item.id === id)) return true;
-    if (page >= result.totalPages) return false;
-  }
-  return false;
+  const result = await apiFetch<{ favourite: boolean }>(path(type, id));
+  return result.favourite === true;
 }

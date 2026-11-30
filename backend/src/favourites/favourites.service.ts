@@ -85,6 +85,20 @@ export class FavouritesService {
     return { type, id: String(id), favourite: false };
   }
 
+  /**
+   * Whether one hotel or itinerary is in the user's favourites (the Save button's
+   * starting state). One lookup, whether or not the item is still available.
+   */
+  async status(userId: string, typeParam: string, idParam: string) {
+    const { type, id } = this.parse(typeParam, idParam);
+    const found = await this.favouriteModel.exists({
+      user: new Types.ObjectId(userId),
+      itemType: type,
+      item: id,
+    });
+    return { type, id: String(id), favourite: !!found };
+  }
+
   /** The user's favourites, newest first, 10 per page (GEN-05). */
   async list(userId: string, query: FavouritesQueryDto) {
     const page = query.page ?? 1;

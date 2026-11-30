@@ -2299,3 +2299,31 @@ for the team leader.
 Verification:
 eslint, tsc and the favourites tests pass.
 ================================================
+
+================================================
+Date: 2026-12-01
+Student: Kenzy Ellkany
+Tool: Claude Code (Claude Opus 5.5)
+Related Requirement: BON-02 (review fix for TASK-207 / PR #198)
+
+Prompt (summary of the conversation):
+The review of PR #198 left one point open: the Save button read the user's favourites
+list page by page (up to 50 requests) to find its starting state, because there was no
+single-item check. Asked to fix it. PR #198 also had a merge conflict in AI_PROMPTS.txt
+after my other PRs were merged.
+
+How the output was used:
+Merged the latest develop into the branch; AI_PROMPTS.txt is develop's file unchanged with
+this task's entries after it (nothing removed). Added GET /api/favourites/:type/:id
+(registered users, same path as PUT and DELETE): one lookup of the caller's own favourite,
+answering { type, id, favourite }, with the same type and id validation, documented in
+Swagger. The Save button now uses it (one request) instead of reading the list.
+
+Verification:
+Backend: 3 new unit tests and a new e2e file (false before saving, true after PUT, false
+after DELETE, another user's favourite is not shown, 400 for an invalid type or id, 401
+without a session); lint, build and the unit and e2e suites pass (except the ITN-20
+quorum test that needs ITN20_MONGOD_PATH locally). Frontend: tests updated, eslint, tsc,
+the whole suite and npm run build pass. Real browser: each Save button made one GET and
+showed "Saved" after a reload. The temporary preview page and test data were removed.
+================================================
