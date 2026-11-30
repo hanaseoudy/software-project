@@ -2030,4 +2030,82 @@ test database with 12 notifications of all GEN-01 types: page 1 shows 10 newest 
 pagination, page 2 shows 2, "Mark as read" and "Mark all as read" return 200 and the count
 updates (backend count 0 afterwards), the empty state shows when there are none, and a
 guest is sent to /login. The test notifications were deleted afterwards.
+Related Requirement: ITN-01 (TASK-194, edit itinerary page)
+
+Prompt (summary of the conversation):
+Sent the Jira description of the edit itinerary page (/itineraries/[id]/edit, owner only):
+edit the title, countries and start date, where changing the start date shifts every
+day's date; endpoints PATCH /api/itineraries/:id, GET /api/countries and GET /api/cities.
+Asked to check the dependencies, the requirement sheet and the project PDF and to build
+it exactly as described.
+
+How the output was used:
+Checked ITN-01 in the sheet and PDF sections 6.5, 8.8 and 9, the backend update DTO and
+service, and that FND-1, FND-2, FND-3, FND-7, FND-10 and the countries endpoint are on
+develop. Day dates are not stored: the backend derives each one from the start date, so a
+new start date already shifts every day. Added the page, which loads the itinerary on the
+server with GET /api/itineraries/:id (needed to show the current values; the backend only
+returns the owner's itinerary), with the session recovery on 401, a not-found page on
+404/400 and a message on other errors, and a client form reusing FormField, CountryPicker,
+Input, Button, Spinner and the toast. The form sends only the changed fields with PATCH,
+is disabled until something changes, tells the user that the days follow the start date
+and on which date day 1 will be after the change, and shows the backend's field errors
+next to each field. GET /api/cities is not used: the itinerary itself has no city (cities
+belong to days, ITN-05). Built from develop with its own form, because the create page
+(TASK-192, PR #194) was not merged yet.
+
+Verification:
+12 new unit tests; the whole frontend suite, eslint, tsc and npm run build pass. Tested in
+a real browser (desktop and 375 px mobile) against the backend on a local test database
+with an itinerary of 3 days: the form is pre-filled, a real backend 400 is shown under the
+countries field, saving returns 200 and the 3 day dates move with the new start date,
+another user's itinerary and an invalid id show the not-found page, and a guest is sent
+to /login. The test data was deleted afterwards.
+================================================
+
+================================================
+Date: 2026-11-30
+Student: Kenzy Ellkany
+Tool: Claude Code (Claude Opus 5.5)
+Related Requirement: ITN-01 (review fix for TASK-194 / PR #195)
+
+Prompt (summary of the conversation):
+Sent the automatic review of PR #195, which asked for tests of the edit page's server-side
+error handling, and asked to do what is right for the requirements.
+
+How the output was used:
+Added page.test.tsx for /itineraries/[id]/edit with serverFetch mocked: the owner's
+itinerary shows the form; 401 renders the session recovery without re-throwing; 404 and
+400 show the not-found page; a 500 shows the message and "Back to my itineraries"; any
+other error shows a generic message. No page code changed.
+
+Verification:
+6 new tests; the whole frontend suite, eslint, tsc and npm run build pass.
+Related Requirement: ITN-01 (TASK-192, create itinerary page)
+
+Prompt (summary of the conversation):
+Sent the Jira description of the create itinerary page (/itineraries/new): title
+(required, max 100 characters), one or more countries from the predefined list, start
+date, private by default; endpoints POST /api/itineraries, GET /api/countries and
+GET /api/cities. Asked to check the dependencies, the requirement sheet and the project
+PDF and to build it exactly as described.
+
+How the output was used:
+Checked ITN-01 in the sheet and PDF sections 6.5, 8.8 and 9, the backend DTO and service,
+and that FND-1, FND-2, FND-3, FND-7, FND-10 and the countries endpoint are on develop.
+Added the page (server-rendered per request) and a client form that reuses the shared
+FormField, CountryPicker, Input, Button, Spinner and toast. Several countries are chosen
+with the shared single CountryPicker and an "Add country" button (removable tags, no
+duplicates), so the shared component was not changed. The form checks the required fields
+and the 100-character limit before sending (UX only) and shows the backend's field errors
+next to each field. Cities are not asked for: ITN-01 has no city on create (cities belong
+to days, ITN-05), so GET /api/cities is not used by this page. After creating, the user
+goes to /itineraries/[id]; Cancel goes back to /itineraries.
+
+Verification:
+9 new unit tests; the whole frontend suite, eslint, tsc and npm run build pass. Tested in
+a real browser (desktop and 375 px mobile) against the backend on a local test database:
+the countries load, empty submit shows the three messages, a real backend 400 is shown
+under the countries field, creating returns 201 with visibility PRIVATE and opens the new
+itinerary, and a guest is sent to /login. The test itineraries were deleted afterwards.
 ================================================
