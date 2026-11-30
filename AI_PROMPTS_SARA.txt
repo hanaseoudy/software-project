@@ -265,6 +265,24 @@ database refund was executed.
 ================================================
 Date: 2026-11-30
 Student: Sara Gomaa
+Tool: Copilot SDK in VS Code
+Related Requirement: GEN-11, GEN-17 (Jira task: TASK-141, planning ID FND-9)
+Prompt:
+Asked for a review of the shared booking status badge against the requirements
+and likely AI-review findings. Followed up to request a contrast test using the
+shared contrastRatio helper, then asked for a final recheck and cleanup. The
+React version range change was unrelated to the ticket; authorized restoring
+the exact 19.3.0 pin in both package files.
+
+How the output was used:
+- Fixed the badge test import casing and unknown-status rendering.
+- Added contrast assertions for the badge’s text/background token pairs.
+- The focused tests (16), lint, type-check, and production build passed before
+  the final whitespace and React pin cleanup.
+- Removed trailing whitespace and restored the exact React version pin.
+================================================
+Student: Sara Gomaa
+Date: 2026-11-30
 Tool: Claude (claude.ai)
 Related Requirement: GEN-08 (Jira task: TASK-140, planning ID FND-8)
 Prompt:
@@ -293,4 +311,3 @@ How the output was used:
   , and manual checks in the browser: GIF rejected, file over 5 MB rejected,
    6th image rejected, valid file accepted.]
 - No secrets, .env contents or credentials were shared with the AI tool.
-================================================
