@@ -49,8 +49,12 @@ beforeEach(() => {
 });
 
 describe("helpers", () => {
-  it("defaultRange is today and the next 13 days", () => {
-    expect(defaultRange(new Date("2030-01-01T10:00:00Z"))).toEqual({ startDate: "2030-01-01", endDate: "2030-01-14" });
+  it("defaultRange is today and the next 13 days, by the local date", () => {
+    expect(defaultRange(new Date(2030, 0, 1, 10, 0))).toEqual({ startDate: "2030-01-01", endDate: "2030-01-14" });
+    // Late in the evening and early in the morning keep the local day, whatever UTC says.
+    expect(defaultRange(new Date(2030, 0, 1, 23, 59)).startDate).toBe("2030-01-01");
+    expect(defaultRange(new Date(2030, 0, 1, 0, 1)).startDate).toBe("2030-01-01");
+    expect(defaultRange(new Date(2030, 0, 25, 12, 0)).endDate).toBe("2030-02-07");
   });
 
   it("validateRange needs both days and not an end before the start", () => {
@@ -157,6 +161,19 @@ describe("HTL-9 / HTL-08: hotel moderator home", () => {
     render(<HotelHome />);
 
     expect(await screen.findByText(/Not assigned to this hotel/)).toBeInTheDocument();
+    mockFetch.mockResolvedValueOnce(PAGE);
+    fireEvent.click(screen.getByRole("button", { name: /try again|retry/i }));
+
+    expect(await screen.findByText(/Room A101, Double/)).toBeInTheDocument();
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText(/Not assigned to this hotel/)).not.toBeInTheDocument();
+  });
+
+  it("shows a loading state while the rooms load", async () => {
+    mockFetch.mockReturnValue(new Promise(() => {}));
+    render(<HotelHome />);
+
+    expect(screen.getByText("Loading rooms")).toBeInTheDocument();
   });
 
   it("says so when no hotel is linked to the account, and sends no request", () => {
@@ -171,6 +188,7 @@ describe("HTL-9 / HTL-08: hotel moderator home", () => {
     mockUser.mockReturnValue({ ...MODERATOR, status: "loading", user: null } as never);
     render(<HotelHome />);
 
+    expect(screen.getByText("Loading your hotel")).toBeInTheDocument();
     expect(mockFetch).not.toHaveBeenCalled();
   });
 });

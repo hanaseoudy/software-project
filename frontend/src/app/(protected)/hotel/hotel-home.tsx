@@ -50,13 +50,16 @@ const LINKS = [
   { href: "/hotel/reviews", label: "Reviews" },
 ];
 
+/** A day as YYYY-MM-DD in the moderator's own time zone (not UTC, which can be another date). */
 function isoDay(date: Date): string {
-  return date.toISOString().slice(0, 10);
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${day}`;
 }
 
 /** The first range shown: today and the next 13 days. */
 export function defaultRange(now: Date = new Date()): { startDate: string; endDate: string } {
-  const end = new Date(now.getTime() + 13 * 24 * 60 * 60 * 1000);
+  const end = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 13);
   return { startDate: isoDay(now), endDate: isoDay(end) };
 }
 
