@@ -95,13 +95,13 @@ describe("ACC-13: forgot password page (ACC-07)", () => {
     expect(screen.queryByRole("heading", { name: "Check your email" })).not.toBeInTheDocument();
   });
 
-  it("shows other errors (for example too many requests) and keeps the form usable", async () => {
-    mockFetch.mockRejectedValueOnce(new ApiError(429, "Too many requests. Please wait a moment and try again."));
+  it("shows a server error (for example when the email could not be sent) and keeps the form usable", async () => {
+    mockFetch.mockRejectedValueOnce(new ApiError(500, "Something went wrong on our side. Please try again later."));
     render(<ForgotPasswordForm />);
 
     fillAndSubmit("nour@example.com");
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("Too many requests");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Something went wrong on our side");
     await waitFor(() => expect(screen.getByRole("button", { name: "Send reset link" })).toBeEnabled());
   });
 

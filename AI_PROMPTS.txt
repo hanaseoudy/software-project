@@ -2228,7 +2228,7 @@ backend's field errors show next to the email and other errors show above the bu
 
 Verification:
 9 new tests (validation, the request body, the same screen for any email, the fallback
-sentence, going back, field errors from the backend, 429 and unknown errors). The whole
+sentence, going back, field errors from the backend, a server error and unknown errors). The whole
 frontend suite (434), tsc and eslint pass. npm run build cannot run in my environment (no
 access to Google Fonts), so it is left to CI. Not yet checked in a browser.
 ================================================
