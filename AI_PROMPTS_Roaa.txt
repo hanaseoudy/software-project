@@ -215,3 +215,24 @@ query, updated the unit test to check it, and added an e2e test that creates roo
 Verification performed:
 Lint and build passed locally; unit and e2e tests run in CI (Node 24, local MongoDB).
 ================================================
+
+Date: 2026-11-30
+Student: Roaa Mahmoud
+Tool: Claude (Claude Code on claude.ai)
+Related Requirement: HTL-15 (Jira TASK-189), Admin: create hotel page
+Prompt:
+Milestone 2 is released. Check my Jira tasks, read the descriptions, make a branch
+for each task, build it, open a PR into develop and take screenshots.
+How the output was used:
+Claude built /admin/system/hotels/new: a form for name, address, country, city,
+star class, description and amenities that calls POST /api/hotels, shows backend
+field errors next to each field and shows a success card with a link to create the
+hotel moderator. It added Jest + React Testing Library tests for the limits, the
+exact request body and the error cases. Photos were left out because
+POST /api/hotels/:id/images is moderator-only in the backend. I will review the
+page and the screenshots before the pull request is merged.
+Verification performed:
+Frontend tests (10/10), lint and type-check passed locally. The production build
+could not run in the sandbox (Google Fonts blocked) and is checked by CI.
+Screenshots were taken against a mock API, not the real backend.
+================================================
