@@ -2242,3 +2242,32 @@ the form could be submitted again while it was saving; both are fixed. The whole
 suite (448), tsc and eslint pass. npm run build cannot run in my environment (no access to
 Google Fonts), so it is left to CI. Not yet checked in a browser.
 ================================================
+
+================================================
+Date: 2026-11-30
+Student: Mariam Mashoud
+Tool: Claude
+Related Requirement: FLT-05, FLT-06, FLT-30 (FLT-13 / TASK-172: edit flight page)
+
+Prompt (summary of the conversation):
+Jira task FLT-13 (frontend only): /airline/flights/[id] where an airline moderator edits the
+times, the cabin prices and the seat counts of a Scheduled flight (seats cannot go below
+booked + held) and cancels the flight with a confirmation (GEN-03). Uses GET /api/flights/:id,
+PATCH /api/flights/:id, PATCH /api/flights/:id/cabins/:cabinId and POST /api/flights/:id/cancel.
+
+How the output was used:
+Added the page under src/app/(protected)/airline/flights/[id]: a server page and a client
+component with three cards (times, one form per cabin, cancel flight). I read the backend
+first: GET returns departureLocalTime and arrivalLocalTime in each airport's zone, so the
+fields are filled with those and only the changed times are sent; the arrival-after-departure
+check compares UTC with the existing localToUtcMs helper of the create page. The cancel button
+uses the shared ConfirmDialog and sends { confirm: true }. A flight that is not Scheduled shows
+a message and no forms (FLT-30). The airports are shown but not edited here (the backend locks
+them once there are bookings and GET does not say if there are any).
+
+Verification:
+22 new tests (times in UTC, the booked + held boundary, the exact PATCH and POST bodies, only
+changed fields are sent, backend field errors, 409, the confirm dialog, a cancelled flight).
+The whole frontend suite, tsc and eslint pass. npm run build cannot run in my environment (no
+Google Fonts), so it is left to CI. Not yet checked in a browser.
+================================================
