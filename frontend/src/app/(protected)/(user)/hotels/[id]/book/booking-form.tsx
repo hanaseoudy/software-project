@@ -88,8 +88,13 @@ export function BookingForm({ hotelId, checkIn, checkOut, nights, rooms, initial
         method: "POST",
         json: toHoldBody(hotelId, checkIn, checkOut, rooms, selection),
       });
-      const reservationId = held._id ?? held.id;
-      router.push(`/checkout/hotel/${encodeURIComponent(String(reservationId))}/summary`);
+      const reservationId = held?._id ?? held?.id;
+      if (!reservationId) {
+        setFormError({ message: "Your rooms may be held, but we couldn't open the checkout. Check your hotel bookings.", taken: false });
+        setSaving(false);
+        return;
+      }
+      router.push(`/checkout/hotel/${encodeURIComponent(reservationId)}/summary`);
     } catch (error) {
       // The hold endpoint answers with one message (400, 403, 404 or 409), not field errors.
       if (isApiError(error) && error.status === 409) {

@@ -137,4 +137,12 @@ describe("BookingForm (HTL-16, HTL-18)", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Please verify your email before booking");
     expect(screen.queryByRole("button", { name: "Show the rooms that are free now" })).not.toBeInTheDocument();
   });
+
+  it("does not open /checkout/hotel/undefined when the response has no reservation id", async () => {
+    mockFetch.mockResolvedValueOnce({ status: "PENDING_PAYMENT" });
+    renderForm({ a: { adults: 1, children: 0 } });
+    submit();
+    expect(await screen.findByRole("alert")).toHaveTextContent("we couldn't open the checkout");
+    expect(push).not.toHaveBeenCalled();
+  });
 });

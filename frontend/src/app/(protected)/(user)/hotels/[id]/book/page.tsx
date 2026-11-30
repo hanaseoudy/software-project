@@ -112,13 +112,15 @@ export default async function BookHotelPage({
   const rooms = hotel.availableRooms ?? [];
   const nights = nightsBetween(checkIn, checkOut);
   const backHref = hotelPath(id, checkIn, checkOut);
+  // "Change dates" keeps the rooms already chosen in the URL.
+  const changeDatesHref = `/hotels/${encodeURIComponent(id)}/book${roomsParam ? `?${new URLSearchParams({ rooms: roomsParam })}` : ""}`;
 
   return (
     <Shell name={hotel.name} where={where}>
       <p className="text-sm">
         <span className="font-heading">{checkIn}</span> to <span className="font-heading">{checkOut}</span> ·{" "}
         {nights} {nights === 1 ? "night" : "nights"} ·{" "}
-        <Link className="underline" href={`/hotels/${encodeURIComponent(id)}/book`}>
+        <Link className="underline" href={changeDatesHref}>
           Change dates
         </Link>
       </p>
@@ -129,7 +131,7 @@ export default async function BookHotelPage({
           title="No rooms are free for these dates"
           message="Try other dates, or look at another hotel."
           action={
-            <Link href={`/hotels/${encodeURIComponent(id)}/book`} className={buttonVariants({ variant: "secondary" })}>
+            <Link href={changeDatesHref} className={buttonVariants({ variant: "secondary" })}>
               Choose other dates
             </Link>
           }

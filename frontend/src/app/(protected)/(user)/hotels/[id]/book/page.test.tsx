@@ -35,6 +35,7 @@ describe("/hotels/[id]/book page (HTL-3)", () => {
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Book Nile Palace");
     expect(screen.getByText(/2030-12-23/).closest("p")).toHaveTextContent("2030-12-20 to 2030-12-23 · 3 nights");
     expect(screen.getByRole("checkbox", { name: /Room 101/ })).toBeChecked();
+    expect(screen.getByRole("link", { name: "Change dates" })).toHaveAttribute("href", "/hotels/hotel-1/book?rooms=room-a");
   });
 
   it("asks for dates when the URL has none, without asking the backend for rooms", async () => {
