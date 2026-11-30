@@ -10,6 +10,11 @@
 // - Registered user: "Save" -> PUT /api/favourites/:type/:id. "Saved" -> asks for
 //   confirmation (GEN-03), then DELETE /api/favourites/:type/:id.
 //   Without `initialSaved` it finds out itself whether the item is already saved.
+//   Cost: there is no single-item "is it saved?" endpoint, so it reads the user's
+//   favourites of that type page by page (10 per request, newest first, at most 50
+//   requests) and stays disabled until it knows. That is one request for most users;
+//   pass `initialSaved` when the page already knows, to skip it. A single-item check on
+//   the backend would need the team leader's approval (no new endpoint added here).
 // - Guest: "Save" sends them to /login and back to this page (ACC-10).
 // - Admin or moderator: nothing is rendered (only registered users have favourites).
 
