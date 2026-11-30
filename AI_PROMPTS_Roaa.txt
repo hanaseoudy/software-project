@@ -219,6 +219,49 @@ Lint and build passed locally; unit and e2e tests run in CI (Node 24, local Mong
 Date: 2026-11-30
 Student: Roaa Mahmoud
 Tool: Claude (Claude Code on claude.ai)
+Related Requirement: HTL-15 (Jira TASK-189), Admin: create hotel page
+Prompt:
+Milestone 2 is released. Check my Jira tasks, read the descriptions, make a branch
+for each task, build it, open a PR into develop and take screenshots.
+How the output was used:
+Claude built /admin/system/hotels/new: a form for name, address, country, city,
+star class, description and amenities that calls POST /api/hotels, shows backend
+field errors next to each field and shows a success card with a link to create the
+hotel moderator. It added Jest + React Testing Library tests for the limits, the
+exact request body and the error cases. Photos were left out because
+POST /api/hotels/:id/images is moderator-only in the backend. I will review the
+page and the screenshots before the pull request is merged.
+Verification performed:
+Frontend tests (10/10), lint and type-check passed locally. The production build
+could not run in the sandbox (Google Fonts blocked) and is checked by CI.
+Screenshots were taken against a mock API, not the real backend.
+================================================
+
+Date: 2026-11-30
+Student: Roaa Mahmoud
+Tool: Claude (Claude Code on claude.ai)
+Related Requirement: HTL-12 (Jira TASK-186), HTL-03, HTL-04: create room page
+Prompt:
+Milestone 2 is released. Check my Jira tasks, read the descriptions, make a branch
+for each task, build it, open a PR into develop and take screenshots.
+How the output was used:
+Claude built /hotel/rooms/new in two steps: room details (POST /api/hotels/:id/rooms,
+for the moderator's own hotel) and then bookable date ranges (POST
+/api/hotels/:id/rooms/:roomId/availability, once per range). It checks the same limits
+as the backend DTOs, blocks ranges that overlap ones already added, and shows the
+backend's 400 field errors and 409 conflicts (duplicate room number, overlapping
+dates) next to the right field. It added Jest + React Testing Library tests for the
+rules, the exact requests and the error states. I will review the page and the
+screenshots before the pull request is merged.
+Verification performed:
+Frontend tests (18/18), lint and type-check passed locally. The production build is
+checked by CI (Google Fonts is blocked in the sandbox). Screenshots were taken against
+a mock API, not the real backend.
+================================================
+
+Date: 2026-11-30
+Student: Roaa Mahmoud
+Tool: Claude (Claude Code on claude.ai)
 Related Requirement: HTL-3 (Jira TASK-177), HTL-16, HTL-18: hotel booking form
 Prompt:
 Milestone 2 is released. Check my Jira tasks, read the descriptions, make a branch
