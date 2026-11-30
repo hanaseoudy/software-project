@@ -155,6 +155,8 @@ export class HotelReservationsService {
         user: new Types.ObjectId(userId), // another guest's reservation is a 404, not a 403
         status: {
           $in: [
+            // HTL-18 / PAY-02: the checkout summary shows the held (unpaid) reservation
+            HotelBookingStatus.PENDING_PAYMENT,
             HotelBookingStatus.CONFIRMED,
             HotelBookingStatus.COMPLETED,
             HotelBookingStatus.CANCELLED,
@@ -174,6 +176,11 @@ export class HotelReservationsService {
       ...summary,
       createdAt: (booking.createdAt ?? new Date(0)).toISOString(),
       policiesAcceptedAt: booking.policiesAcceptedAt?.toISOString() ?? null,
+      // HTL-18: end of the 10-minute hold, only while the reservation waits for payment
+      holdExpiresAt:
+        booking.status === HotelBookingStatus.PENDING_PAYMENT
+          ? (booking.holdExpiresAt?.toISOString() ?? null)
+          : null,
       refund,
     };
   }
