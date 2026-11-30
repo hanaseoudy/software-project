@@ -2242,3 +2242,34 @@ the form could be submitted again while it was saving; both are fixed. The whole
 suite (448), tsc and eslint pass. npm run build cannot run in my environment (no access to
 Google Fonts), so it is left to CI. Not yet checked in a browser.
 ================================================
+
+================================================
+Date: 2026-11-30
+Student: Mariam Mashoud
+Tool: Claude
+Related Requirement: FLT-27 (optional) (FLT-16 / TASK-175: change flight page)
+
+Prompt (summary of the conversation):
+Jira task FLT-16 (frontend only, bonus): /bookings/flights/[id]/change, where a user changes their
+booking to another flight with a price quote. Uses GET /api/flight-bookings/:id/change-quote,
+PATCH /api/flight-bookings/:id/change-flight and GET /api/flight-bookings/:id/changes/:changeId.
+
+How the output was used:
+Added the page under src/app/(protected)/(user)/bookings/flights/[id]/change. I read the backend
+first: the booking comes from GET /flight-bookings/:id, other flights come from GET /flights/search
+(one search per leg, with the leg's own airports, the booked party and the booked cabin), the quote
+says current, proposed, difference and an outcome, and the PATCH needs confirm true. The user picks
+a date, a flight per leg, checks the price, and confirms. A same or lower fare is applied at once.
+A higher fare needs a card payment of the difference with a clientSecret, and the shared
+StripeCardForm only pays whole bookings (POST /api/payments). Following CLAUDE.md (do not write a page
+copy of a shared piece) the page does not send a change that needs payment: it shows the amount and
+says so, and the PR asks the team leader how to proceed. GET /changes/:changeId is only needed after
+that payment, so it is not called yet.
+
+Verification:
+14 new tests (search query, the change input, a confirmed-only booking, 404, date check, search
+results filtered by cabin, no flights, a lower fare change with the exact PATCH body, the same fare,
+a higher fare sends nothing, quote 400, change 409, choosing another flight clears the quote). The
+whole frontend suite, tsc and eslint pass. npm run build cannot run in my environment (no Google
+Fonts), so it is left to CI. Not yet checked in a browser.
+================================================
