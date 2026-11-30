@@ -224,7 +224,7 @@ function RoomStep({ hotelId, onCreated }: { hotelId: string; onCreated: (room: C
           </div>
 
           {formError && (
-            <p role="alert" className="text-sm font-heading text-primary">
+            <p role="alert" className="text-sm font-heading text-main">
               {formError}
             </p>
           )}
@@ -327,7 +327,7 @@ function AvailabilityStep({ hotelId, room, onAnotherRoom }: { hotelId: string; r
               </FormField>
             </div>
             {formError && (
-              <p role="alert" className="text-sm font-heading text-primary">
+              <p role="alert" className="text-sm font-heading text-main">
                 {formError}
               </p>
             )}
