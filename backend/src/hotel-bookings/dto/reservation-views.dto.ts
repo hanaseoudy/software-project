@@ -113,8 +113,16 @@ export class ReservationSummaryDto {
   status!: string;
 }
 
-/** HTL-20: full details of one reservation. */
+/** HTL-20: full details of one reservation (HTL-18: also a held one, for the checkout summary). */
 export class ReservationDetailsDto extends ReservationSummaryDto {
+  @ApiProperty({
+    example: '2026-11-10T09:40:00.000Z',
+    nullable: true,
+    description:
+      'HTL-18: when the 10-minute hold ends. Only for a PENDING_PAYMENT reservation; null otherwise.',
+  })
+  holdExpiresAt!: string | null;
+
   @ApiProperty({ example: '2026-11-10T09:30:00.000Z' })
   createdAt!: string;
 
@@ -133,6 +141,15 @@ export class ReservationDetailsDto extends ReservationSummaryDto {
   })
   refund!: RefundResponseDto | null;
 }
+
+// The details can also be a held reservation (HTL-18), so its status has one more value than
+// the list's. Documented here because the field itself is declared on ReservationSummaryDto.
+ApiProperty({
+  enum: ['PENDING_PAYMENT', ...Object.values(ReservationViewStatus)],
+  example: 'CONFIRMED',
+  description:
+    'PENDING_PAYMENT: rooms held for 10 minutes, not paid yet (HTL-18). A Confirmed stay that has ended shows COMPLETED.',
+})(ReservationDetailsDto.prototype, 'status');
 
 export class ReservationCountsDto {
   @ApiProperty({ example: 2 })
