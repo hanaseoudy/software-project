@@ -2242,3 +2242,31 @@ the form could be submitted again while it was saving; both are fixed. The whole
 suite (448), tsc and eslint pass. npm run build cannot run in my environment (no access to
 Google Fonts), so it is left to CI. Not yet checked in a browser.
 ================================================
+
+================================================
+Date: 2026-11-30
+Student: Mariam Mashoud
+Tool: Claude
+Related Requirement: FLT-17, GEN-06 (FLT-2 / TASK-161: flight details page)
+
+Prompt (summary of the conversation):
+Jira task FLT-2 (frontend only): the public /flights/[id] page. It shows the airline, the
+flight number, the airports, the local departure and arrival times, the duration, each cabin
+with its price, seats left and baggage allowance, the airline's cancellation policy and a
+"Book" button. Uses GET /api/flights/:id. Guests who press Book go to login and come back.
+
+How the output was used:
+Added the page under src/app/(public)/flights/[id]: a server page (dynamic SSR, serverFetch,
+ApiError caught and not re-thrown, 404 and 400 go to the 404 page) and a presentational
+FlightDetails component. Times use the shared formatAirportDateTime with each airport's zone;
+the duration comes from the two UTC instants. Each cabin with seats left has a Book link to
+/flights/book?flight=<id>&cabin=<CABIN>; that page belongs to FLT-3 (another teammate) and its
+query is not decided yet, so the PR asks to confirm it. The guest return to the page after login
+is done by the (user) layout guard of /flights/book, not by this page.
+
+Verification:
+14 new tests (helpers, local times in each zone, cabins, Book links, sold out, tiers, no tiers,
+a cancelled flight, the page's 404 and error cases). The whole frontend suite, tsc and eslint
+pass. npm run build cannot run in my environment (no Google Fonts), so it is left to CI. Not
+yet checked in a browser.
+================================================
