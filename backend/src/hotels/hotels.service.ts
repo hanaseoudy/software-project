@@ -1295,6 +1295,10 @@ export class HotelsService {
       type: range.type,
       startDate: this.formatDay(range.startDate),
       endDate: this.formatDay(range.endDate),
+      // HTL-06: a block keeps its reason so the moderator can see why the dates are closed.
+      ...(range.type === AvailabilityType.BLOCKED
+        ? { reason: range.reason ?? '' }
+        : {}),
     };
   }
 
