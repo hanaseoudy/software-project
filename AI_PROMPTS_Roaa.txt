@@ -219,6 +219,169 @@ Lint and build passed locally; unit and e2e tests run in CI (Node 24, local Mong
 Date: 2026-11-30
 Student: Roaa Mahmoud
 Tool: Claude (Claude Code on claude.ai)
+Related Requirement: HTL-15 (Jira TASK-189), Admin: create hotel page
+Prompt:
+Milestone 2 is released. Check my Jira tasks, read the descriptions, make a branch
+for each task, build it, open a PR into develop and take screenshots.
+How the output was used:
+Claude built /admin/system/hotels/new: a form for name, address, country, city,
+star class, description and amenities that calls POST /api/hotels, shows backend
+field errors next to each field and shows a success card with a link to create the
+hotel moderator. It added Jest + React Testing Library tests for the limits, the
+exact request body and the error cases. Photos were left out because
+POST /api/hotels/:id/images is moderator-only in the backend. I will review the
+page and the screenshots before the pull request is merged.
+Verification performed:
+Frontend tests (10/10), lint and type-check passed locally. The production build
+could not run in the sandbox (Google Fonts blocked) and is checked by CI.
+Screenshots were taken against a mock API, not the real backend.
+================================================
+
+Date: 2026-11-30
+Student: Roaa Mahmoud
+Tool: Claude (Claude Code on claude.ai)
+Related Requirement: HTL-12 (Jira TASK-186), HTL-03, HTL-04: create room page
+Prompt:
+Milestone 2 is released. Check my Jira tasks, read the descriptions, make a branch
+for each task, build it, open a PR into develop and take screenshots.
+How the output was used:
+Claude built /hotel/rooms/new in two steps: room details (POST /api/hotels/:id/rooms,
+for the moderator's own hotel) and then bookable date ranges (POST
+/api/hotels/:id/rooms/:roomId/availability, once per range). It checks the same limits
+as the backend DTOs, blocks ranges that overlap ones already added, and shows the
+backend's 400 field errors and 409 conflicts (duplicate room number, overlapping
+dates) next to the right field. It added Jest + React Testing Library tests for the
+rules, the exact requests and the error states. I will review the page and the
+screenshots before the pull request is merged.
+Verification performed:
+Frontend tests (18/18), lint and type-check passed locally. The production build is
+checked by CI (Google Fonts is blocked in the sandbox). Screenshots were taken against
+a mock API, not the real backend.
+================================================
+
+Date: 2026-11-30
+Student: Roaa Mahmoud
+Tool: Claude (Claude Code on claude.ai)
+Related Requirement: HTL-3 (Jira TASK-177), HTL-16, HTL-18: hotel booking form
+Prompt:
+Milestone 2 is released. Check my Jira tasks, read the descriptions, make a branch
+for each task, build it, open a PR into develop and take screenshots.
+How the output was used:
+Claude built /hotels/[id]/book. The server page loads the rooms free for the dates in
+the URL (GET /api/hotels/:id?checkIn&checkOut), and the client form lets the user
+choose rooms and give each one adults and children (ages 0-17). It checks at least one
+adult per reservation, each room's maximum occupancy and the total (nights x price
+per room), then sends POST /api/hotel-bookings and opens the checkout summary. A 409
+(a room was taken) explains that nothing was held. Jest + React Testing Library tests
+cover the rules, the exact request and the page's loading, empty and error states.
+I will review the page and the screenshots before the pull request is merged.
+Verification performed:
+Frontend tests (25/25), lint and type-check passed locally. The production build is
+checked by CI (Google Fonts is blocked in the sandbox). Screenshots were taken against
+a mock API, not the real backend.
+================================================
+
+Date: 2026-11-30
+Student: Roaa Mahmoud
+Tool: Claude (Claude Code on claude.ai)
+Related Requirement: FND-11 (Jira TASK-147), GEN-09, GEN-10: shared Report button and admin Hide / Delete
+Prompt:
+Milestone 2 is released. Check my Jira tasks, read the descriptions, make a branch
+for each task, build it, open a PR into develop and take screenshots.
+How the output was used:
+Claude built two shared components in components/moderation: ReportButton (registered
+users report a post, comment, review or itinerary with a 1-500 character reason through
+POST /api/reports; a 409 shows it was already reported) and AdminContentActions (admins
+hide or delete the content through PATCH /api/admin/content/:type/:id/hide and DELETE
+/api/admin/content/:type/:id, each after the shared ConfirmDialog). It added a usage
+section to frontend/README.md and Jest + React Testing Library tests for the roles,
+the exact requests, the confirmation step and the 400 / 404 / 409 cases. I will review
+the components and the screenshots before the pull request is merged.
+Verification performed:
+Frontend tests (18/18), lint and type-check passed locally. The production build is
+checked by CI (Google Fonts is blocked in the sandbox). Screenshots were taken on a
+temporary demo page (not committed) against a mock API.
+================================================
+
+Date: 2026-11-30
+Student: Roaa Mahmoud
+Tool: Claude (Claude Code on claude.ai)
+Related Requirement: HTL-13 (Jira TASK-187); HTL-04, HTL-05, HTL-06, GEN-02, GEN-03, GEN-04
+Prompt:
+Build the hotel moderator's edit room page (/hotel/rooms/[roomId]): edit beds,
+maximum guests and price, add, edit and remove bookable date ranges, block dates,
+deactivate and delete the room, using the existing backend routes, with tests and
+screenshots.
+How the output was used:
+Claude wrote the server page (loads the room from GET /hotels/:id/rooms), the client
+editor, the validation rules and 27 Jest tests (rules, editor, page states). Remove,
+deactivate and delete ask for confirmation; backend 409 messages are shown as is.
+I will review the changes before the pull request is merged.
+Verification performed:
+Jest, ESLint and tsc passed locally; screenshots taken against a mock API. The
+production build needs Google Fonts and is checked by CI.
+================================================
+
+Date: 2026-11-30
+Student: Roaa Mahmoud
+Tool: Claude (Claude Code on claude.ai)
+Related Requirement: HTL-1 (Jira TASK-176); HTL-11, HTL-12, GEN-02, GEN-04, GEN-05
+Prompt:
+Build the public hotel search page (/hotels): city or country, check-in, check-out,
+guests and rooms (default 1), price and minimum-rating filters, sorting by price or
+rating, paginated results and a "No hotels found" empty state, using
+GET /api/hotels/search and the shared country and city pickers, with tests and
+screenshots.
+How the output was used:
+Claude wrote the server page (reads the search from the URL and calls the backend),
+the client search form, the results list and the search rules, with 19 Jest tests
+(rules, form, page states). Backend 400 errors are shown next to their fields.
+I will review the changes before the pull request is merged.
+Verification performed:
+Jest, ESLint and tsc passed locally; screenshots taken against a mock API. The
+production build needs Google Fonts and is checked by CI.
+================================================
+
+Date: 2026-11-30
+Student: Roaa Mahmoud
+Tool: Claude (Claude Code on claude.ai)
+Related Requirement: HTL-11 (Jira TASK-185); HTL-09, HTL-10, GEN-02, GEN-03
+Prompt:
+Build the hotel moderator's policies page (/hotel/policies): standard check-in and
+check-out times and cancellation tiers (unique days before check-in >= 0, refund
+0-100%), with add and remove rows, saved with PUT /api/hotels/:id/policies, with
+tests and screenshots.
+How the output was used:
+Claude wrote the server page (hotel id from /auth/me, current policies from
+GET /hotels/:id), the client form with per-row validation, a preview of the refund
+each guest would get (FLT-09 rule), and 21 Jest tests. Removing a saved tier asks
+first. I will review the changes before the pull request is merged.
+Verification performed:
+Jest, ESLint and tsc passed locally; screenshots taken against a mock API. The
+production build needs Google Fonts and is checked by CI.
+================================================
+
+Date: 2026-12-01
+Student: Roaa Mahmoud
+Tool: Claude (Claude Code on claude.ai)
+Related Requirement: HTL-13 (Jira TASK-187); HTL-06
+Prompt:
+Do what the PR #204 comments say: the team leader asked to fix the backend problem
+that the room list does not return the reason of blocked dates.
+How the output was used:
+Claude added an optional reason to the availability response (only on blocked
+ranges, empty when none was given), documented it in Swagger, updated the backend
+unit tests, and showed the reason on the room edit page with new Jest tests.
+I will review the changes before the pull request is merged.
+Verification performed:
+Backend nest build and lint passed; frontend Jest (46 tests), ESLint and tsc passed.
+Backend unit tests need Node 24 and are checked by CI.
+
+================================================
+
+Date: 2026-11-30
+Student: Roaa Mahmoud
+Tool: Claude (Claude Code on claude.ai)
 Related Requirement: HTL-16 (Jira TASK-190, bonus); HTL-26, GEN-02, GEN-04, GEN-05
 Prompt:
 Build the hotel moderator's reviews page (/hotel/reviews): read the hotel's reviews

@@ -2143,3 +2143,268 @@ empty state for a period without bookings, the backend message for an invalid da
 URL, the "No access" page for a normal user and the login redirect for a guest. The test
 admin, hotels and bookings were deleted afterwards.
 ================================================
+================================================
+Date: 2026-11-30
+Student: Kenzy Ellkany
+Tool: Claude Code (Claude Opus 5.5)
+Related Requirement: PAY-02, HTL-18, HTL-09, HTL-20 (TASK-178, hotel checkout summary and policy acceptance)
+
+Prompt (summary of the conversation):
+Sent the Jira description of HTL-4 (/checkout/hotel/[id]/summary): reservation summary
+(hotel, rooms, dates, guests, total) with check-in / check-out times, the hotel's
+cancellation policy with a required acceptance checkbox, a countdown from holdExpiresAt
+and, on expiry, a clear message and a way back to search; endpoints GET
+/api/hotel-bookings/:id, GET /api/bookings/:type/:id/policies, POST
+/api/bookings/:type/:id/accept-policies. Earlier I found that GET /api/hotel-bookings/:id
+returned 404 for a Pending Payment reservation and had no holdExpiresAt; the team leader
+approved the fix (return the owner's Pending Payment reservation and add holdExpiresAt),
+to be done with this task.
+
+How the output was used:
+Backend (approved change only): getMine also finds the owner's PENDING_PAYMENT
+reservation (never EXPIRED ones) and the details response has holdExpiresAt (only while
+the reservation waits for payment, otherwise null); Swagger documents the new field and
+the PENDING_PAYMENT status. The existing unit test that expected only CONFIRMED,
+COMPLETED and CANCELLED was updated to the approved behaviour; new unit tests and a new
+e2e test (held reservation with holdExpiresAt, confirmed with null, expired 404, another
+guest's 404, no session 401). Frontend: the summary page loads the reservation on the
+server and shows hotel, address, check-in / check-out dates with the hotel's times
+(HTL-09, from the policies endpoint), nights, guests, each room and the total; the shared
+HoldCountdown and PolicyAcceptance follow in a client component, and when the hold ends
+the policies are hidden and the expiry message links back to /hotels. A reservation that
+is not found (expired, not mine) explains it with a link back to search; a paid one is
+not offered for payment again; 401 shows the session recovery.
+
+Verification:
+Backend: lint, build, 1682 unit tests and the new e2e test pass; the full e2e suite passes
+except the ITN-20 quorum test, which needs ITN20_MONGOD_PATH locally (set in CI).
+Frontend: 10 new tests, the whole suite, eslint, tsc and npm run build pass. Tested in a
+real browser (desktop and 375 px mobile) against the backend on a local test database
+with real held reservations: summary and times, "Continue to payment" disabled until the
+box is ticked, accept-policies 201 with the timestamp stored and the pay page opened, the
+countdown running out (policies hidden, expiry message, back to /hotels), an expired
+reservation after a reload, a paid one, another user's reservation and a guest sent to
+/login. The test data was deleted afterwards.
+================================================
+
+================================================
+Date: 2026-11-30
+Student: Kenzy Ellkany
+Tool: Claude Code (Claude Opus 5.5)
+Related Requirement: HTL-09, PAY-02 (review fix for TASK-178 / PR #208)
+
+Prompt (summary of the conversation):
+Sent the automatic review of PR #208, which noted that when the policies request fails,
+the check-in and check-out times (HTL-09) disappear from the summary card without any
+message.
+
+How the output was used:
+The summary card now says that the times could not be loaded there and that they are
+listed with the hotel policies below (whose card shows its own error and "Try again").
+Added the check to the existing tests. No other change.
+
+Verification:
+The summary tests, the whole frontend suite (355), eslint, tsc and npm run build pass.
+================================================
+
+================================================
+Date: 2026-11-30
+Student: Mariam Mashoud
+Tool: Claude
+Related Requirement: ACC-07 (planning ID ACC-13 / TASK-158: forgot password page)
+
+Prompt (summary of the conversation):
+Jira task ACC-13 (frontend only, bonus): the /forgot-password page, where a guest enters an
+email and gets a reset link. Uses POST /api/auth/forgot-password. Depends on FND-1, FND-2,
+FND-3 and FND-7, which are all merged in develop. Build it with the shared FormField,
+Spinner and API client, in a branch of its own, with tests.
+
+How the output was used:
+Added the page under src/app/(auth)/forgot-password (a server page with the title and a
+client form). The form checks the email like ForgotPasswordDto does, sends it trimmed, and
+shows the backend's own answer on success without saying whether an account exists. The
+backend's field errors show next to the email and other errors show above the buttons.
+"Back to login" and "Use a different email" let the guest leave without losing the form.
+
+Verification:
+9 new tests (validation, the request body, the same screen for any email, the fallback
+sentence, going back, field errors from the backend, a server error and unknown errors). The whole
+frontend suite (434), tsc and eslint pass. npm run build cannot run in my environment (no
+access to Google Fonts), so it is left to CI. Not yet checked in a browser.
+================================================
+
+================================================
+Date: 2026-11-30
+Student: Mariam Mashoud
+Tool: Claude
+Related Requirement: FLT-03, FLT-04, FLT-02, GEN-06 (FLT-12 / TASK-171: create flight page)
+
+Prompt (summary of the conversation):
+Jira task FLT-12 (frontend only, "build first"): the /airline/flights/new page for airline
+moderators. Flight number, departure and arrival airport from the predefined list,
+departure and arrival date-times in each airport's local time, and cabins from Economy,
+Premium Economy, Business and First (each once) with seats, price, free bags and maximum kg
+per bag. Errors to show: same airports, arrival not after departure, past departure and a
+duplicate flight number that day. Two calls: POST /api/flights, then POST
+/api/flights/:id/cabins. Depends on FND-1, FND-2, FND-3, FND-7 and FND-10 (all merged).
+
+How the output was used:
+Added the page under src/app/(protected)/airline/flights/new: a server page and a client form
+that reuses AirportPicker, FormField, the feedback components and apiFetch. A small helper
+(local-time.ts) turns an airport-local time into UTC with Intl so the form can check
+"arrival after departure (compared in UTC)" and "departure in the past" before sending, as
+the backend does. The backend's messages for the flight (same airports, arrival, past
+departure, duplicate number) are shown next to their fields. If the flight is created but a
+cabin fails, the flight is kept and only the missing cabins are sent again. My first version
+also required at least one cabin; the automatic PR review pointed out that this is not in
+FLT-03 or FLT-04 (and CLAUDE.md says not to invent rules), so it was removed.
+
+Verification:
+23 new tests (the checks, the local-to-UTC helper, the request bodies, a flight without
+cabins, the duplicate number and past-departure errors, the field errors, a cabin that fails
+and is retried without creating the flight again, and a second submit while saving). Two
+tests caught real mistakes: the duplicate-number message was not matched to its field, and
+the form could be submitted again while it was saving; both are fixed. The whole frontend
+suite (448), tsc and eslint pass. npm run build cannot run in my environment (no access to
+Google Fonts), so it is left to CI. Not yet checked in a browser.
+================================================
+================================================
+Date: 2026-11-30
+Student: Kenzy Ellkany
+Tool: Claude Code (Claude Opus 5.5)
+Related Requirement: BON-02 (optional), GEN-03, GEN-04, GEN-05, ACC-10 (TASK-207, favourites page and Save button)
+
+Prompt (summary of the conversation):
+Sent the Jira description of the favourites task: /favourites (registered users) with my
+saved hotels and public itineraries and a way to remove one, plus the shared "Save" button
+for the hotel page and /explore/[id] (HTL-2 and ITN-10 will drop it in); endpoints
+GET /api/favourites, PUT and DELETE /api/favourites/:type/:id. Asked to follow the
+requirements and the description exactly.
+
+How the output was used:
+Checked the PDF (section 12, "favourites" bonus), GEN-03 and ACC-10 in the sheet, the
+favourites controller, DTO and service, and that the shared components are on develop.
+Added components/favourites/: API helpers and the shared SaveButton. The button saves with
+PUT; "Saved" asks for confirmation (GEN-03) and removes with DELETE; a guest is sent to
+/login and back (ACC-10); admins and moderators do not see it (the backend allows the USER
+role only). There is no "is this saved" endpoint, so without an initialSaved prop the
+button reads my favourites of that type page by page (GET /api/favourites?type=) to find
+its starting state. Added the /favourites page: one page of 10 loaded on the server, each
+item with its type, a link to /hotels/[id] or /explore/[id], hotel stars and rating or
+itinerary countries and start date, "No longer available" items (no details, still
+removable), "Remove" with the shared confirm dialog, the shared empty state, pagination,
+error state and session recovery. A rating of 0 is shown as "No reviews yet".
+
+Verification:
+23 new tests; the whole frontend suite, eslint, tsc and npm run build pass. Tested in a
+real browser (desktop and 375 px mobile) against the backend on a local test database,
+with a temporary preview page for the Save button that was not committed: Save (PUT 200)
+and the "Saved" state after a reload, the list with a hotel and a public itinerary, an
+itinerary made private shown as "No longer available", removing from the list and from the
+button after confirmation (DELETE 200), the empty state, a guest sent to /login and back,
+no button for an admin, and /favourites redirecting a guest to /login. The test data was
+deleted afterwards.
+================================================
+
+================================================
+Date: 2026-11-30
+Student: Kenzy Ellkany
+Tool: Claude Code (Claude Opus 5.5)
+Related Requirement: BON-02 (review fix for TASK-207 / PR #198)
+
+Prompt (summary of the conversation):
+The automatic review of PR #198 noted that the Save button reads the favourites list page
+by page to find its starting state, and asked to document this cost and to ask the team
+leader about a single-item check instead of adding an endpoint.
+
+How the output was used:
+Documented the cost and the initialSaved prop in the SaveButton usage comment. No code
+behaviour changed and no endpoint was added; the question about a single-item check is
+for the team leader.
+
+Verification:
+eslint, tsc and the favourites tests pass.
+================================================
+
+================================================
+Date: 2026-12-01
+Student: Kenzy Ellkany
+Tool: Claude Code (Claude Opus 5.5)
+Related Requirement: BON-02 (review fix for TASK-207 / PR #198)
+
+Prompt (summary of the conversation):
+The review of PR #198 left one point open: the Save button read the user's favourites
+list page by page (up to 50 requests) to find its starting state, because there was no
+single-item check. Asked to fix it. PR #198 also had a merge conflict in AI_PROMPTS.txt
+after my other PRs were merged.
+
+How the output was used:
+Merged the latest develop into the branch; AI_PROMPTS.txt is develop's file unchanged with
+this task's entries after it (nothing removed). Added GET /api/favourites/:type/:id
+(registered users, same path as PUT and DELETE): one lookup of the caller's own favourite,
+answering { type, id, favourite }, with the same type and id validation, documented in
+Swagger. The Save button now uses it (one request) instead of reading the list.
+
+Verification:
+Backend: 3 new unit tests and a new e2e file (false before saving, true after PUT, false
+after DELETE, another user's favourite is not shown, 400 for an invalid type or id, 401
+without a session); lint, build and the unit and e2e suites pass (except the ITN-20
+quorum test that needs ITN20_MONGOD_PATH locally). Frontend: tests updated, eslint, tsc,
+the whole suite and npm run build pass. Real browser: each Save button made one GET and
+showed "Saved" after a reload. The temporary preview page and test data were removed.
+================================================
+
+================================================
+Date: 2026-12-01
+Student: Kenzy Ellkany
+Tool: Claude Code (Claude Opus 5.5)
+Related Requirement: PAY-01, HTL-18 (also PAY-02, HTL-17, GEN-11) (TASK-179, hotel checkout payment)
+
+Prompt (summary of the conversation):
+Sent the Jira description of HTL-5 (/checkout/hotel/[id]/pay): Stripe Elements card form
+in test mode, blocked until the policies are accepted, retry on failure while the hold
+lasts; endpoints POST /api/payments, GET /api/payments/:id, POST /api/payments/:id/retry;
+shared <StripeCardForm /> and <HoldCountdown />. Asked to follow the description exactly.
+
+How the output was used:
+Checked PAY-01 and HTL-18 in the sheet and that the shared payment components, the payment
+endpoints and the HTL-4 change (GET /api/hotel-bookings/:id with holdExpiresAt and
+policiesAcceptedAt) are on develop. Added the page, which loads the reservation on the
+server: when the policies are not accepted it blocks payment and links to the summary page;
+otherwise it shows the hotel, dates, nights, rooms and total, then a client component with
+<HoldCountdown /> and <StripeCardForm /> (card errors with "Try again" while the hold
+lasts; the form is hidden when the hold ends, with the expiry message and a link back to
+/hotels). An already paid reservation links to its confirmation page, a cancelled one
+cannot be paid, a reservation that is not found explains it with a link back to search,
+and 401 shows the session recovery.
+
+Verification:
+8 new tests; the whole frontend suite, eslint, tsc and npm run build pass. Tested in a
+real browser (desktop and 375 px mobile) against the backend on a local test database with
+Stripe in test mode and the Stripe CLI forwarding the webhook: blocked before accepting the
+policies, "Pay USD 300.00" disabled until the card is complete, card 4000 0000 0000 0002
+declined with "Try again" (POST /retry 201), card 4242 4242 4242 4242 paid, both webhooks
+answered 200, the reservation became CONFIRMED with a booking reference and the
+confirmation page opened; the hold running out hides the form; a guest is sent to /login.
+The test data was deleted afterwards. No secrets were written to any file.
+================================================
+
+================================================
+Date: 2026-12-01
+Student: Kenzy Ellkany
+Tool: Claude Code (Claude Opus 5.5)
+Related Requirement: GEN-11, HTL-18 (review fix for TASK-179 / PR #221)
+
+Prompt (summary of the conversation):
+Sent the automatic review of PR #221: the "cannot be paid" message always said the
+reservation was cancelled, also for an EXPIRED one (GEN-11).
+
+How the output was used:
+The message now depends on the status: "It was cancelled…" for CANCELLED, and "Its
+10-minute hold ended…, so the rooms were released. Please search again…" for EXPIRED (or a
+reservation without a hold time). Added a test for the expired case and checked the
+cancelled text. No other change.
+
+Verification:
+The pay page tests (9), the whole frontend suite (476), eslint, tsc and npm run build pass.
+================================================
