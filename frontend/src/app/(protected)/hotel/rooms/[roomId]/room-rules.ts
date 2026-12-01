@@ -17,6 +17,8 @@ export interface DateRange {
   type?: string;
   startDate: string;
   endDate: string;
+  /** HTL-06: only on blocks; an empty string when no reason was given. */
+  reason?: string;
 }
 
 /** One room of GET /api/hotels/:id/rooms (HotelRoomListItemDto). */

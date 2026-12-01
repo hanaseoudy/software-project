@@ -27,7 +27,10 @@ const ROOM: HotelRoom = {
   currency: "USD",
   isActive: true,
   availabilityRanges: [{ id: "r1", type: "available", startDate: "2026-12-10", endDate: "2026-12-20" }],
-  blocks: [{ id: "b1", type: "blocked", startDate: "2027-01-03", endDate: "2027-01-05" }],
+  blocks: [
+    { id: "b1", type: "blocked", startDate: "2027-01-03", endDate: "2027-01-05", reason: "Maintenance" },
+    { id: "b0", type: "blocked", startDate: "2026-12-20", endDate: "2026-12-20", reason: "" },
+  ],
 };
 
 beforeEach(() => {
@@ -159,7 +162,7 @@ describe("EditRoom: bookable dates (HTL-04, HTL-05)", () => {
 
 describe("EditRoom: blocks (HTL-06)", () => {
   it("lists the blocks and blocks new dates with an optional reason", async () => {
-    mockFetch.mockResolvedValueOnce({ id: "b2", type: "blocked", startDate: "2027-03-01", endDate: "2027-03-02" });
+    mockFetch.mockResolvedValueOnce({ id: "b2", type: "blocked", startDate: "2027-03-01", endDate: "2027-03-02", reason: "Renovation" });
     renderPage();
     const blocks = screen.getByRole("list", { name: "Blocked date ranges" });
     expect(within(blocks).getByText("2027-01-03 to 2027-01-05")).toBeInTheDocument();
@@ -168,10 +171,18 @@ describe("EditRoom: blocks (HTL-06)", () => {
     fireEvent.change(screen.getByLabelText(/^Reason/), { target: { value: " Renovation " } });
     fireEvent.click(screen.getByRole("button", { name: "Block dates" }));
     expect(await within(blocks).findByText("2027-03-01 to 2027-03-02")).toBeInTheDocument();
+    expect(within(blocks).getByText("Reason: Renovation")).toBeInTheDocument();
     expect(mockFetch).toHaveBeenCalledWith(`${BASE}/blocks`, {
       method: "POST",
       json: { startDate: "2027-03-01", endDate: "2027-03-02", reason: "Renovation" },
     });
+  });
+
+  it("shows each block's reason from the backend, or that none was given", () => {
+    renderPage();
+    const items = within(screen.getByRole("list", { name: "Blocked date ranges" })).getAllByRole("listitem");
+    expect(items[0]).toHaveTextContent("2026-12-20 to 2026-12-20No reason given");
+    expect(items[1]).toHaveTextContent("2027-01-03 to 2027-01-05Reason: Maintenance");
   });
 
   it("shows the 409 when the dates overlap a reservation", async () => {

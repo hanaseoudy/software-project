@@ -457,8 +457,14 @@ function BlocksCard({ base, blocks, onChange }: { base: string; blocks: DateRang
         ) : (
           <ul className="flex flex-col gap-2" aria-label="Blocked date ranges">
             {sorted.map((b) => (
-              <li key={b.id} className="rounded-base border-2 border-border bg-secondary-background px-3 py-2 text-sm font-heading">
-                {b.startDate} to {b.endDate}
+              <li
+                key={b.id}
+                className="flex flex-col gap-1 rounded-base border-2 border-border bg-secondary-background px-3 py-2 text-sm"
+              >
+                <span className="font-heading">
+                  {b.startDate} to {b.endDate}
+                </span>
+                <span>{b.reason ? `Reason: ${b.reason}` : "No reason given"}</span>
               </li>
             ))}
           </ul>
