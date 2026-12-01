@@ -1,6 +1,6 @@
 "use client";
 
-// ACC-14 (ACC-07, optional): the person sets a new password with the token from the reset
+// ACC-07 (planning ID ACC-14): the person sets a new password with the token from the reset
 // email (?token=, read by the page).
 //   POST /api/auth/reset-password  { token, newPassword }  ->  200 { message }
 // The checks below mirror ResetPasswordWithTokenDto (UX only, GEN-13): at least 8

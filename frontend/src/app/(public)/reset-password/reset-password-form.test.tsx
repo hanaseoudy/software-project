@@ -53,7 +53,7 @@ describe("validatePassword (ACC-07 password rules)", () => {
   });
 });
 
-describe("ACC-14: reset password page", () => {
+describe("ACC-07: reset password page", () => {
   it("without a token it explains and links to /forgot-password, with no form", () => {
     render(<ResetPasswordForm token="" />);
 
@@ -109,6 +109,16 @@ describe("ACC-14: reset password page", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("This reset link is invalid or has expired");
     expect(screen.getByRole("link", { name: "Ask for a new link" })).toHaveAttribute("href", "/forgot-password");
     expect(screen.getByLabelText(/^New password/)).toHaveValue("NewPass123");
+  });
+
+  it("shows a plain message when the request fails for a reason that is not an API error", async () => {
+    mockFetch.mockRejectedValueOnce(new Error("network down"));
+    render(<ResetPasswordForm token="abc" />);
+    fill("NewPass123");
+
+    submit();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("We couldn't change the password. Please try again.");
   });
 
   it("GEN-02: shows the backend's password error next to the field", async () => {

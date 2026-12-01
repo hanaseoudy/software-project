@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import { ResetPasswordForm } from "./reset-password-form";
 
-// ACC-14 (ACC-07, optional): /reset-password?token=... Open from the link in the reset
+// ACC-07 (planning ID ACC-14): /reset-password?token=... Open from the link in the reset
 // email, so it is in (public) and works for guests and logged-in users alike. PDF §9:
 // dynamic SSR (the token is read per request) + a client form.
 export const dynamic = "force-dynamic";
