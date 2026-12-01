@@ -132,6 +132,13 @@ describe("PoliciesForm (HTL-09, HTL-10)", () => {
     expect(screen.getByText("Check-in time must be in HH:mm format (00:00 to 23:59)")).toBeInTheDocument();
   });
 
+  it("shows a backend field error that has no matching input as a message", async () => {
+    mockFetch.mockRejectedValueOnce(new ApiError(400, "Validation failed", { timezone: ["Timezone is not supported"] }));
+    renderForm();
+    fireEvent.click(screen.getByRole("button", { name: "Save policies" }));
+    expect(await screen.findByText("Timezone is not supported")).toBeInTheDocument();
+  });
+
   it("shows a 403 message when the hotel isn't the moderator's", async () => {
     mockFetch.mockRejectedValueOnce(new ApiError(403, "You can only manage your own hotel"));
     renderForm();

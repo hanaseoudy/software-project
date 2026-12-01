@@ -1,4 +1,4 @@
-import { describeTiers, toPoliciesBody, validatePolicies, type PoliciesValues, type TierRow } from "./policy-rules";
+import { describeTiers, hasShownFieldError, toPoliciesBody, validatePolicies, type PoliciesValues, type TierRow } from "./policy-rules";
 
 const row = (days: string, refund: string): TierRow => ({ key: `${days}-${refund}`, days, refund, saved: false });
 const values = (tiers: TierRow[], times = { checkInTime: "14:00", checkOutTime: "12:00" }): PoliciesValues => ({ ...times, tiers });
@@ -80,5 +80,15 @@ describe("describeTiers (FLT-09 selection rule)", () => {
       "Cancel 0 days before check-in: no refund (0%).",
     ]);
     expect(describeTiers([])).toEqual(["No tiers: cancellations get no refund (0%)."]);
+  });
+});
+
+describe("hasShownFieldError", () => {
+  it("knows which backend keys the form can show", () => {
+    expect(hasShownFieldError({ checkInTime: ["x"] })).toBe(true);
+    expect(hasShownFieldError({ "cancellationTiers.2.refundPercentage": ["x"] })).toBe(true);
+    expect(hasShownFieldError({ policies: ["x"] })).toBe(true);
+    expect(hasShownFieldError({ timezone: ["x"] })).toBe(false);
+    expect(hasShownFieldError({})).toBe(false);
   });
 });

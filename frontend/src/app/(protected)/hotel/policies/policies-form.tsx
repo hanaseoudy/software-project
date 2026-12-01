@@ -20,6 +20,7 @@ import {
   describeTiers,
   newRowKey,
   previewTiers,
+  hasShownFieldError,
   tierField,
   toPoliciesBody,
   validatePolicies,
@@ -66,8 +67,13 @@ export function PoliciesForm({ hotelId, initialPolicies }: Props) {
       setValues(valuesFromPolicies(saved));
       toast.success("Policies saved");
     } catch (error) {
-      if (isApiError(error) && Object.keys(error.fieldErrors).length > 0) setErrors(error.fieldErrors);
-      else setMessage(isApiError(error) ? error.message : "We couldn't save the policies. Please try again.");
+      if (isApiError(error) && Object.keys(error.fieldErrors).length > 0) {
+        setErrors(error.fieldErrors);
+        // A field error with no matching input would otherwise show nothing.
+        if (!hasShownFieldError(error.fieldErrors)) {
+          setMessage(Object.values(error.fieldErrors).flat().join(" ") || error.message);
+        }
+      } else setMessage(isApiError(error) ? error.message : "We couldn't save the policies. Please try again.");
     } finally {
       setSaving(false);
     }

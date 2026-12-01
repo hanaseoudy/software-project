@@ -69,6 +69,13 @@ describe("/hotel/policies page (HTL-11)", () => {
     expect(screen.getByText("Your hotel isn't available")).toBeInTheDocument();
   });
 
+  it("does not blame the hotel when /auth/me itself returns 404", async () => {
+    routes({ "/auth/me": new ApiError(404, "Not found") });
+    render(await HotelPoliciesPage());
+    expect(screen.queryByText("Your hotel isn't available")).not.toBeInTheDocument();
+    expect(screen.getByText("We couldn't load your policies")).toBeInTheDocument();
+  });
+
   it("shows other errors with the backend message", async () => {
     routes({ "/auth/me": ME, "/hotels/hotel-1": new ApiError(500, "Server error") });
     render(await HotelPoliciesPage());

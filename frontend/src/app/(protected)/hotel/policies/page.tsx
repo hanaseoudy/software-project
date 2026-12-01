@@ -24,13 +24,16 @@ export const metadata: Metadata = {
 export default async function HotelPoliciesPage() {
   let hotelId: string | null;
   let hotel: (HotelPolicies & { name: string }) | null = null;
+  // Only a 404 from the hotel request means the hotel is missing or inactive.
+  let loadingHotel = false;
   try {
     const me = await serverFetch<CurrentUser>("/auth/me");
     hotelId = me.providerType === "hotel" ? (me.providerId ?? null) : null;
+    loadingHotel = true;
     if (hotelId) hotel = await serverFetch<HotelPolicies & { name: string }>(`/hotels/${encodeURIComponent(hotelId)}`);
   } catch (error) {
     if (isUnauthorized(error)) return <SessionRecovery />;
-    const notFound = isApiError(error) && error.status === 404;
+    const notFound = loadingHotel && isApiError(error) && error.status === 404;
     return (
       <Shell>
         <ErrorState

@@ -138,3 +138,10 @@ export function previewTiers(rows: TierRow[]): CancellationTier[] {
   }
   return tiers;
 }
+
+const SHOWN_ERROR_KEY = /^(checkInTime|checkOutTime|cancellationTiers|policies|cancellationTiers\.\d+\.(daysBeforeCheckIn|refundPercentage))$/;
+
+/** True when at least one backend field error has a place on the form. */
+export function hasShownFieldError(errors: FieldErrors): boolean {
+  return Object.keys(errors).some((key) => SHOWN_ERROR_KEY.test(key));
+}
