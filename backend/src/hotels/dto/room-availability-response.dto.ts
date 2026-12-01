@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class RoomAvailabilityResponseDto {
   @ApiProperty({ example: '675f1b2c9d3e4a00aabbcc10' })
@@ -18,4 +18,11 @@ export class RoomAvailabilityResponseDto {
 
   @ApiProperty({ example: '2026-12-31' })
   endDate!: string;
+
+  @ApiPropertyOptional({
+    example: 'Maintenance',
+    description:
+      'HTL-06: why the dates are blocked. Only on blocked ranges; an empty string when no reason was given.',
+  })
+  reason?: string;
 }

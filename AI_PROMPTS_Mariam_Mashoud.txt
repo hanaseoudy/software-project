@@ -1,0 +1,328 @@
+AI usage log - Mariam Mashoud
+
+================================================
+Date: 2026-11-30
+Student: Mariam Mashoud
+Tool: Claude
+Related Requirement: ACC-07 (planning ID ACC-13 / TASK-158: forgot password page)
+
+Prompt (summary of the conversation):
+Jira task ACC-13 (frontend only, bonus): the /forgot-password page, where a guest enters an
+email and gets a reset link. Uses POST /api/auth/forgot-password. Depends on FND-1, FND-2,
+FND-3 and FND-7, which are all merged in develop. Build it with the shared FormField,
+Spinner and API client, in a branch of its own, with tests.
+
+How the output was used:
+Added the page under src/app/(auth)/forgot-password (a server page with the title and a
+client form). The form checks the email like ForgotPasswordDto does, sends it trimmed, and
+shows the backend's own answer on success without saying whether an account exists. The
+backend's field errors show next to the email and other errors show above the buttons.
+"Back to login" and "Use a different email" let the guest leave without losing the form.
+
+Verification:
+9 new tests (validation, the request body, the same screen for any email, the fallback
+sentence, going back, field errors from the backend, a server error and unknown errors). The whole
+frontend suite (434), tsc and eslint pass. npm run build cannot run in my environment (no
+access to Google Fonts), so it is left to CI. Not yet checked in a browser.
+================================================
+
+================================================
+Date: 2026-11-30
+Student: Mariam Mashoud
+Tool: Claude
+Related Requirement: FLT-01, GEN-08 (FLT-15 / TASK-174: admin create airline page)
+
+Prompt (summary of the conversation):
+Jira task FLT-15 (frontend only, "build first"): the /admin/system/airlines/new page where
+an admin creates an airline profile (name, code and a logo, JPG or PNG, max 5 MB) with
+POST /api/airlines and POST /api/airlines/:id/logo. Depends on FND-1, FND-2, FND-3, FND-7
+and FND-8 (all merged).
+
+How the output was used:
+Added the page under src/app/(protected)/admin/system/airlines/new, built like the admin hotel
+page (HTL-15): a server page and a client form with name (30 characters), code (2 to 3
+capital letters or digits) and an optional description (100 characters). The backend's field
+errors, and its 409 for a taken name or code, show next to the right field. After creating,
+the page offers "Create an airline moderator" and "Create another airline".
+While reading the backend I found that POST /api/airlines/:id/logo is only open to the
+airline's own moderator (@Roles MODERATOR and an ownership check), so an admin would always
+get 403. I did not add a logo button that cannot work and did not change the backend. The
+page says that the logo is added by the airline's moderator, as the hotel page does for
+photos, and the PR asks the team leader how to handle it.
+
+Verification:
+15 new tests (validation, the request body, success and the next step, creating another one,
+a taken name or code, backend field errors, other errors, a second submit while saving).
+The whole frontend suite, tsc and eslint pass. npm run build cannot run in my environment
+(no access to Google Fonts), so it is left to CI. Not yet checked in a browser.
+================================================
+
+================================================
+Date: 2026-11-30
+Student: Mariam Mashoud
+Tool: Claude
+Related Requirement: ACC-07 (planning ID ACC-14 / TASK-159: reset password page)
+
+Prompt (summary of the conversation):
+Jira task ACC-14 (frontend only, bonus): the /reset-password page. It reads ?token= from the
+reset email link and sets a new password with POST /api/auth/reset-password. Depends on FND-1,
+FND-2, FND-3 and FND-7 (all merged).
+
+How the output was used:
+Added the page in the (public) group, where the README puts /reset-password (people open it
+from an email link, also while logged in). The server page reads the token from searchParams
+and passes it to a client form with the new password and a confirmation field. The checks
+mirror ResetPasswordWithTokenDto (8 characters, a letter and a digit, 72 bytes counted in
+UTF-8). Backend field errors show next to the field; a wrong, used or expired link (400)
+shows above the buttons with a link to /forgot-password. Without a token the page explains
+and links to /forgot-password. On success it shows the backend message and a link to /login.
+A test found that jsdom has no TextEncoder, so the byte length is counted with a small
+function instead of changing the Jest config.
+
+Verification:
+13 new tests (password rules at the boundaries, bytes vs characters, the request body, a bad
+link, field errors, a missing token, a second submit while saving). The whole frontend suite,
+tsc and eslint pass. npm run build cannot run in my environment (no Google Fonts), so it is
+left to CI. Not yet checked in a browser.
+================================================
+
+================================================
+Date: 2026-12-01
+Student: Mariam Mashoud
+Tool: Claude
+Related Requirement: ACC-07 (review fix for TASK-159 / PR #212)
+
+Prompt (summary of the conversation):
+Asked Claude to apply every open review comment on PR #212. The code comments (tests named
+after ACC-07, token parsing and network-error tests) were already fixed in ef0ce72; the PR
+also had a merge conflict in AI_PROMPTS.txt, so the automatic review could not run.
+
+How the output was used:
+Merged the latest develop into the branch. AI_PROMPTS.txt keeps develop's entries unchanged
+with this task's entries after them (nothing removed). No code changed.
+
+Verification:
+Only AI_PROMPTS.txt conflicted; no source or test file changed in the merge.
+================================================
+
+================================================
+Date: 2026-11-30
+Student: Mariam Mashoud
+Tool: Claude
+Related Requirement: FLT-08, FLT-09 (FLT-11 / TASK-170: airline policies page)
+
+Prompt (summary of the conversation):
+Jira task FLT-11 (frontend only): the /airline/policies page for an airline moderator. Extra
+baggage: price per extra bag (> 0) and max extra bags per passenger (>= 0). Cancellation
+tiers: days-before-departure threshold (unique, >= 0) and refund % (0 to 100), with add and
+remove rows. Uses PUT /api/airlines/:id/baggage-policy, PUT /api/airlines/:id/cancellation-policy
+and the airline id from /auth/me (providerId).
+
+How the output was used:
+Added the page under src/app/(protected)/airline/policies: a server page and a client
+component with two cards that save separately. It reads the moderator's airline with
+GET /api/airlines/:id (the endpoint the backend has for one airline) to fill the forms.
+The client checks mirror SetBaggagePolicyDto and SetCancellationPolicyDto; backend errors,
+also nested ones like rules.1.refundPercent, show next to their fields. Saving no tiers is
+allowed because the backend and FLT-09 say that no tier means a 0% refund. Tier rows are
+removed locally and only saved with the Save button, so there is no separate confirm dialog.
+
+Verification:
+22 new tests (both validations at their boundaries, the loaded values, the exact PUT bodies,
+add and remove tiers, no tiers, duplicate days, backend field errors, 403, a second submit
+while saving, no airline linked). The whole frontend suite, tsc and eslint pass. npm run build
+cannot run in my environment (no Google Fonts), so it is left to CI. Not yet checked in a browser.
+================================================
+
+================================================
+Date: 2026-11-30
+Student: Mariam Mashoud
+Tool: Claude
+Related Requirement: FLT-05, FLT-06, FLT-30 (FLT-13 / TASK-172: edit flight page)
+
+Prompt (summary of the conversation):
+Jira task FLT-13 (frontend only): /airline/flights/[id] where an airline moderator edits the
+times, the cabin prices and the seat counts of a Scheduled flight (seats cannot go below
+booked + held) and cancels the flight with a confirmation (GEN-03). Uses GET /api/flights/:id,
+PATCH /api/flights/:id, PATCH /api/flights/:id/cabins/:cabinId and POST /api/flights/:id/cancel.
+
+How the output was used:
+Added the page under src/app/(protected)/airline/flights/[id]: a server page and a client
+component with three cards (times, one form per cabin, cancel flight). I read the backend
+first: GET returns departureLocalTime and arrivalLocalTime in each airport's zone, so the
+fields are filled with those and only the changed times are sent; the arrival-after-departure
+check compares UTC with the existing localToUtcMs helper of the create page. The cancel button
+uses the shared ConfirmDialog and sends { confirm: true }. A flight that is not Scheduled shows
+a message and no forms (FLT-30).
+After the automatic review I changed three things: the page now refetches after a save without
+clearing the flight, so unsaved edits in the other forms are kept (GEN-14); the "departure in the
+past" check runs only when the departure was changed; and the airports can be changed with two
+pickers (a changed airport is sent with its time, and the backend's 409 is shown when there is a
+booking).
+
+Verification:
+29 new tests (times in UTC, airports, keeping unsaved edits, the booked + held boundary, the exact PATCH and POST bodies, only
+changed fields are sent, backend field errors, 409, the confirm dialog, a cancelled flight).
+The whole frontend suite, tsc and eslint pass. npm run build cannot run in my environment (no
+Google Fonts), so it is left to CI. Not yet checked in a browser.
+================================================
+
+================================================
+Date: 2026-11-30
+Student: Mariam Mashoud
+Tool: Claude
+Related Requirement: FLT-17, GEN-06 (FLT-2 / TASK-161: flight details page)
+
+Prompt (summary of the conversation):
+Jira task FLT-2 (frontend only): the public /flights/[id] page. It shows the airline, the
+flight number, the airports, the local departure and arrival times, the duration, each cabin
+with its price, seats left and baggage allowance, the airline's cancellation policy and a
+"Book" button. Uses GET /api/flights/:id. Guests who press Book go to login and come back.
+
+How the output was used:
+Added the page under src/app/(public)/flights/[id]: a server page (dynamic SSR, serverFetch,
+ApiError caught and not re-thrown, 404 and 400 go to the 404 page) and a presentational
+FlightDetails component. Times use the shared formatAirportDateTime with each airport's zone;
+the duration comes from the two UTC instants. Each cabin with seats left has a Book link to
+/flights/book?flight=<id>&cabin=<CABIN>; that page belongs to FLT-3 (another teammate) and its
+query is not decided yet, so the PR asks to confirm it. The guest return to the page after login
+is done by the (user) layout guard of /flights/book, not by this page.
+
+Verification:
+14 new tests (helpers, local times in each zone, cabins, Book links, sold out, tiers, no tiers,
+a cancelled flight, the page's 404 and error cases). The whole frontend suite, tsc and eslint
+pass. npm run build cannot run in my environment (no Google Fonts), so it is left to CI. Not
+yet checked in a browser.
+================================================
+
+================================================
+Date: 2026-11-30
+Student: Mariam Mashoud
+Tool: Claude
+Related Requirement: FLT-29, ACC-11 (FLT-14 / TASK-173: flight bookings and passengers page)
+
+Prompt (summary of the conversation):
+Jira task FLT-14 (frontend only): /airline/flights/[id]/bookings for an airline moderator.
+Per flight: the bookings (reference, passenger names, cabin, seats, status Confirmed or
+Cancelled), the seats remaining per cabin and the passenger list with "Export CSV". Uses
+GET /api/flights/:id/bookings and GET /api/flights/:id/passengers/export.
+
+How the output was used:
+Added the page under src/app/(protected)/airline/flights/[id]/bookings: a server page and a
+client component. I read the backend first: the list answers { flightNumber, cabinsRemaining,
+bookings[{ bookingReference, cabinClass, status, passengers[{ firstName, lastName, seatNumber }] }] },
+and the export answers text/csv. The table uses the shared BookingStatusBadge. apiFetch returns
+the CSV as text, which the page saves as a file named like the backend's. The backend's 403 (another
+airline's flight) and 404 are shown with the shared error state and a retry.
+
+Verification:
+8 new tests (the data, seats per cabin, rows with names, seats and status, an empty state, 403, 404
+with a retry, the exact export request and the saved file, a failed export, the edit link). The whole
+frontend suite, tsc and eslint pass. npm run build cannot run in my environment (no Google Fonts), so
+it is left to CI. Not yet checked in a browser.
+================================================
+
+================================================
+Date: 2026-11-30
+Student: Mariam Mashoud
+Tool: Claude
+Related Requirement: FLT-27 (optional) (FLT-16 / TASK-175: change flight page)
+
+Prompt (summary of the conversation):
+Jira task FLT-16 (frontend only, bonus): /bookings/flights/[id]/change, where a user changes their
+booking to another flight with a price quote. Uses GET /api/flight-bookings/:id/change-quote,
+PATCH /api/flight-bookings/:id/change-flight and GET /api/flight-bookings/:id/changes/:changeId.
+
+How the output was used:
+Added the page under src/app/(protected)/(user)/bookings/flights/[id]/change. I read the backend
+first: the booking comes from GET /flight-bookings/:id, other flights come from GET /flights/search
+(one search per leg, with the leg's own airports, the booked party and the booked cabin), the quote
+says current, proposed, difference and an outcome, and the PATCH needs confirm true. The user picks
+a date, a flight per leg, checks the price, and confirms. A same or lower fare is applied at once.
+A higher fare needs a card payment of the difference with a clientSecret, and the shared
+StripeCardForm only pays whole bookings (POST /api/payments). Following CLAUDE.md (do not write a page
+copy of a shared piece) the page does not send a change that needs payment: it shows the amount and
+says so, and the PR asks the team leader how to proceed. GET /changes/:changeId is only needed after
+that payment, so it is not called yet.
+
+Verification:
+14 new tests (search query, the change input, a confirmed-only booking, 404, date check, search
+results filtered by cabin, no flights, a lower fare change with the exact PATCH body, the same fare,
+a higher fare sends nothing, quote 400, change 409, choosing another flight clears the quote). The
+whole frontend suite, tsc and eslint pass. npm run build cannot run in my environment (no Google
+Fonts), so it is left to CI. Not yet checked in a browser.
+================================================
+
+================================================
+Date: 2026-11-30
+Student: Mariam Mashoud
+Tool: Claude
+Related Requirement: HTL-08, ACC-04 (HTL-9 / TASK-183: hotel moderator home)
+
+Prompt (summary of the conversation):
+Jira task HTL-9 (frontend only): /hotel, the hotel moderator's home with each room's status for a
+chosen date range (Available, Booked with reservation reference, Blocked) and links to the profile,
+policies, rooms and reservations. Uses GET /api/hotels/:id/availability and the providerId of /auth/me.
+
+How the output was used:
+Added src/app/(protected)/hotel/{page.tsx, hotel-home.tsx, hotel-home.test.tsx}. I read the backend
+RoomStatusQueryDto and RoomStatusPageDto first (startDate and endDate in YYYY-MM-DD, 10 rooms per
+page, periods per room with a reservation reference for BOOKED). The hotel id comes from the
+current user (providerId), as in the create-room page. Days with no period are shown as "Not open for
+booking", not given a status the backend did not send.
+
+Verification:
+13 new tests (default range, range checks, links, request path and page, the three statuses and the
+reference, pending payment, field errors, pagination, empty, error, no hotel linked, loading). The
+new tests, tsc and eslint pass. npm run build cannot run in my environment (no Google Fonts), so it
+is left to CI. Not yet checked in a browser.
+================================================
+
+================================================
+Date: 2026-11-30
+Student: Mariam Mashoud
+Tool: Claude
+Related Requirement: HTL-01, GEN-08 (HTL-10 / TASK-184: hotel profile page)
+
+Prompt (summary of the conversation):
+Jira task HTL-10 (frontend only): /hotel/profile, where the hotel moderator edits the hotel's name,
+address, city and country, description, photos (up to 5, JPG/PNG, 5 MB each), star class and
+amenities. Uses GET and PATCH /api/hotels/:id, POST /api/hotels/:id/images, the countries and cities
+pickers and the providerId of /auth/me.
+
+How the output was used:
+Added src/app/(protected)/hotel/profile/{page.tsx, hotel-profile.tsx, hotel-profile.test.tsx}. I
+read the backend UpdateHotelDto (all fields optional, country and city are ids, images is the list
+of URLs, at most 5) and the upload route (field "images", one JPG/PNG up to 5 MB each). The form
+follows the admin create-hotel form and reuses the shared pickers, FormField, ConfirmDialog and
+ImageUpload. Photos change on their own (upload, remove with a confirmation), so the Save button does
+not send them, and an upload refreshes only the photo list, never the form being edited.
+
+Verification:
+15 new tests (client checks and limits, the PATCH body, load, save with the exact body, field errors,
+an error no field shows, 403, amenities, photo removal with confirmation, upload as form data,
+wrong file type, load error, no hotel linked). The whole frontend suite, tsc and eslint pass. npm run
+build cannot run in my environment (no Google Fonts), so it is left to CI. Not yet checked in a browser.
+================================================
+
+================================================
+Date: 2026-12-01
+Student: Mariam Mashoud
+Tool: Claude
+Related Requirement: none (log housekeeping for PRs #209, #211-#219)
+
+Prompt (summary of the conversation):
+All my open PRs had a merge conflict in the shared AI_PROMPTS.txt, because each one
+appended an entry at its end. Asked Claude to move my entries to a personal log, as
+CLAUDE.md section 8 prefers, so the PRs stop conflicting.
+
+How the output was used:
+Merged the latest develop into each PR branch and took develop's AI_PROMPTS.txt unchanged.
+Moved the entries these PRs had added to the shared log, word for word, into this file.
+The same file is committed on every branch, so merging the PRs in any order does not
+conflict. My entries that were already on develop stay in AI_PROMPTS.txt. No code changed.
+
+Verification:
+On each branch: AI_PROMPTS.txt is identical to develop's, no entry was lost, and the
+frontend type-check and tests were run before pushing.
+================================================

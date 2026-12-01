@@ -47,6 +47,7 @@ src/
   components/feedback/    GEN-16 (FND-7): Spinner, LoadingState, ErrorState, useToast / ToastProvider; GEN-04 (FND-5): EmptyState
   components/forms/       GEN-02/GEN-16 (FND-3): FormField, labelled controls with backend field errors
   components/dialogs/     GEN-03 (FND-4): ConfirmDialog for delete/cancel actions
+  components/moderation/  GEN-09/GEN-10 (FND-11): ReportButton, AdminContentActions (hide / delete)
   components/pagination/  GEN-05 (FND-6): Pagination, pageHref, parsePageParam
   components/reference-data/  GEN-12 (FND-10): AirportPicker, CountryPicker, CityPicker, CurrencyPicker
   components/payments/    <StripeCardForm /> (PAYC-1): shared Stripe card payment form
@@ -306,6 +307,39 @@ a meaningful remaining control.
 The `/design-system` preview demonstrates confirmation, pending, success and failure
 without a network call. Enable "Simulate a failed action" to see the error state.
 The dialog fits narrow screens, scrolls when tall and wraps long action labels.
+
+## Reporting and admin moderation (FND-11 / TASK-147)
+
+Drop these next to a post, comment, review or itinerary (blog, hotel reviews,
+itineraries). Both read the role from `useCurrentUser()` and render nothing for
+anyone else, so a page can always include them.
+
+```tsx
+import { AdminContentActions, ReportButton } from "@/components/moderation";
+
+<div className="flex flex-wrap gap-2">
+  {/* GEN-09: registered users (role "user") only; reason 1–500 characters, once per item */}
+  <ReportButton contentType="review" contentId={review.id} />
+
+  {/* GEN-10: admins only; each action asks for confirmation (GEN-03) */}
+  <AdminContentActions
+    contentType="review"
+    contentId={review.id}
+    hidden={review.isHidden}
+    onHidden={() => router.refresh()}
+    onDeleted={() => router.refresh()}
+  />
+</div>
+```
+
+- `contentType` is `"post" | "comment" | "review" | "itinerary"`, the backend's
+  `ReportContentType`.
+- `ReportButton` sends `POST /api/reports`. A `409` ("already reported") turns the
+  button into a disabled "Reported"; pass `alreadyReported` if the page knows it.
+- `AdminContentActions` sends `PATCH /api/admin/content/:type/:id/hide` or
+  `DELETE /api/admin/content/:type/:id`. On delete it removes itself; use `onDeleted`
+  to leave a detail page (e.g. `router.push("/blog")`) or refresh a list. Hidden
+  content stays visible to its author and admins, so the page decides what to show.
 
 ## Pagination (FND-6 / TASK-138)
 

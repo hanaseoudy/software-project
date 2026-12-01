@@ -56,6 +56,7 @@ describe('HotelsService.listRooms (BE-4: HTL-03, HTL-05, HTL-06)', () => {
     type: 'available' | 'blocked',
     start: string,
     end: string,
+    reason = '',
   ) => ({
     _id: new Types.ObjectId(),
     room: roomId,
@@ -63,6 +64,7 @@ describe('HotelsService.listRooms (BE-4: HTL-03, HTL-05, HTL-06)', () => {
     type,
     startDate: day(start),
     endDate: day(end),
+    reason,
   });
 
   const setup = (data: {
@@ -163,7 +165,7 @@ describe('HotelsService.listRooms (BE-4: HTL-03, HTL-05, HTL-06)', () => {
     const a = makeRoom('A101');
     const b = makeRoom('B202', false);
     const aRange = range(a._id, 'available', '2026-12-01', '2026-12-31');
-    const aBlock = range(a._id, 'blocked', '2026-12-10', '2026-12-12');
+    const aBlock = range(a._id, 'blocked', '2026-12-10', '2026-12-12', 'Maintenance');
     const bRange = range(b._id, 'available', '2027-01-01', '2027-01-15');
     setup({ rooms: [a, b], ranges: [aRange, aBlock, bRange] });
 
@@ -198,6 +200,7 @@ describe('HotelsService.listRooms (BE-4: HTL-03, HTL-05, HTL-06)', () => {
             type: 'blocked',
             startDate: '2026-12-10',
             endDate: '2026-12-12',
+            reason: 'Maintenance',
           },
         ],
       },
@@ -213,5 +216,19 @@ describe('HotelsService.listRooms (BE-4: HTL-03, HTL-05, HTL-06)', () => {
     expect(availabilityModel.find).toHaveBeenCalledWith({
       room: { $in: [a._id, b._id] },
     });
+  });
+
+  it('HTL-06: returns each block\'s reason (empty when none was given), and no reason on bookable ranges', async () => {
+    const a = makeRoom('A101');
+    const open = range(a._id, 'available', '2026-12-01', '2026-12-31');
+    const withReason = range(a._id, 'blocked', '2026-12-05', '2026-12-06', 'Renovation');
+    const noReason = range(a._id, 'blocked', '2026-12-20', '2026-12-20');
+    setup({ rooms: [a], ranges: [open, withReason, noReason] });
+
+    const result = await service.listRooms(hotelId.toString(), 1, moderator);
+    const [item] = result.items;
+
+    expect(item.blocks.map((block) => block.reason)).toEqual(['Renovation', '']);
+    expect(item.availabilityRanges[0]).not.toHaveProperty('reason');
   });
 });
