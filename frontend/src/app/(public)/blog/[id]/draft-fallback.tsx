@@ -1,0 +1,50 @@
+"use client";
+
+// GEN-10 / BLG-04: the static page only knows published, visible posts, so a 404 there can
+// still be the logged-in author's own draft. This asks once with the login cookie; the
+// author sees the draft (read only), everyone else a "not found" message.
+// Hidden posts and other people's drafts stay 404 (the backend decides).
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+
+import { useCurrentUser } from "@/components/auth";
+import { LoadingState } from "@/components/feedback";
+import { buttonVariants } from "@/components/ui/button";
+import { apiFetch } from "@/lib/api";
+
+import { PostArticle } from "./post-article";
+import type { BlogPost } from "./post-api";
+
+export function DraftFallback({ id }: { id: string }) {
+  const { status } = useCurrentUser();
+  const [result, setResult] = useState<{ state: "loading" } | { state: "draft"; post: BlogPost } | { state: "missing" }>({ state: "loading" });
+
+  useEffect(() => {
+    if (status === "loading") return;
+    let active = true;
+    if (status !== "authenticated") {
+      Promise.resolve().then(() => active && setResult({ state: "missing" }));
+    } else {
+      apiFetch<BlogPost>(`/posts/${encodeURIComponent(id)}`, { authRedirect: false }).then(
+        (post) => active && setResult(post.status === "draft" ? { state: "draft", post } : { state: "missing" }),
+        () => active && setResult({ state: "missing" }),
+      );
+    }
+    return () => {
+      active = false;
+    };
+  }, [id, status]);
+
+  if (result.state === "loading") return <LoadingState label="Loading the post…" />;
+  if (result.state === "draft") return <PostArticle post={result.post} />;
+  return (
+    <div role="status" className="flex flex-col items-start gap-3 rounded-base border-2 border-border bg-secondary-background p-5 text-foreground shadow-shadow">
+      <h1 className="font-display text-2xl">Post not found</h1>
+      <p className="text-sm">This post does not exist, was removed, or is not published.</p>
+      <Link href="/blog" className={buttonVariants()}>
+        Back to the blog
+      </Link>
+    </div>
+  );
+}

@@ -2408,3 +2408,42 @@ cancelled text. No other change.
 Verification:
 The pay page tests (9), the whole frontend suite (476), eslint, tsc and npm run build pass.
 ================================================
+================================================
+Date: 2026-12-01
+Student: Kenzy Ellkany
+Tool: Claude Code (Claude Opus 5.5)
+Related Requirement: BLG-02, BLG-05, BLG-06, BLG-07, GEN-09 (also ACC-10, GEN-10) (TASK-218, blog post page)
+
+Prompt (summary of the conversation):
+Sent the Jira description of BLG-3 (/blog/[id], guests and users): title, author (link),
+date, body, tags, images, like count, comments oldest first; logged-in users like / unlike
+once, comment (non-empty, max 500), edit or delete their own comments, report the post or
+a comment once; guests pressing like / comment / report go to login and come back; ISR /
+static for the post and client components for likes and comments. Asked to check every
+dependency first. GET /api/posts/:id did not say whether the logged-in user had liked the
+post (searched the whole backend, every branch and open PR); I was asked to add it.
+
+How the output was used:
+Backend: GET /api/posts/:id also returns likedByMe (one lookup of the caller's own like;
+always false for guests), documented in Swagger. Two existing BE-6 e2e assertions that
+list the exact response fields now include likedByMe (no other change to them); new unit
+tests and a new e2e test. Frontend: the page is statically generated and cached for a
+minute (ISR, a cookie-free fetch built from the API client's backend URL and error
+handling); the article shows title, author link, date, tags (tag links), images and body;
+a client part reloads the post with the login cookie for likedByMe and the newest likes and
+comments, with Like / Unlike, the shared ReportButton for the post and others' comments,
+add / edit / delete (shared ConfirmDialog) for my own comments with field errors, the
+shared EmptyState, and "log in" buttons for guests (back to the post, ACC-10). A 404 from
+the static page checks once in the browser whether it is the logged-in author's own draft
+(GEN-10: hidden posts and other people's drafts stay "not found").
+
+Verification:
+Backend: lint, build, unit tests and the e2e suite pass (except the ITN-20 quorum test that
+needs ITN20_MONGOD_PATH locally). Frontend: 20 new tests, the whole suite, eslint, tsc and
+npm run build pass (the route builds as SSG/ISR). Real browser on the production build:
+first visit MISS and second HIT (cached), guest Like / Report / Comment go to /login and
+back, like 201 and "Unlike" after a reload (likedByMe), unlike 200, comment add 201 /
+edit 200 / delete 204 after confirmation (on a replica-set test database), post and
+comment reports 201, a guest sees "not found" on a draft and its author sees it, mobile
+375 px without horizontal scroll. Test data removed afterwards.
+================================================
