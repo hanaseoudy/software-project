@@ -301,4 +301,44 @@ Verification performed:
 Frontend tests (18/18), lint and type-check passed locally. The production build is
 checked by CI (Google Fonts is blocked in the sandbox). Screenshots were taken on a
 temporary demo page (not committed) against a mock API.
-================================================
+Related Requirement: HTL-13 (Jira TASK-187); HTL-04, HTL-05, HTL-06, GEN-02, GEN-03, GEN-04
+Prompt:
+Build the hotel moderator's edit room page (/hotel/rooms/[roomId]): edit beds,
+maximum guests and price, add, edit and remove bookable date ranges, block dates,
+deactivate and delete the room, using the existing backend routes, with tests and
+screenshots.
+How the output was used:
+Claude wrote the server page (loads the room from GET /hotels/:id/rooms), the client
+editor, the validation rules and 27 Jest tests (rules, editor, page states). Remove,
+deactivate and delete ask for confirmation; backend 409 messages are shown as is.
+Related Requirement: HTL-1 (Jira TASK-176); HTL-11, HTL-12, GEN-02, GEN-04, GEN-05
+Prompt:
+Build the public hotel search page (/hotels): city or country, check-in, check-out,
+guests and rooms (default 1), price and minimum-rating filters, sorting by price or
+rating, paginated results and a "No hotels found" empty state, using
+GET /api/hotels/search and the shared country and city pickers, with tests and
+screenshots.
+How the output was used:
+Claude wrote the server page (reads the search from the URL and calls the backend),
+the client search form, the results list and the search rules, with 19 Jest tests
+(rules, form, page states). Backend 400 errors are shown next to their fields.
+I will review the changes before the pull request is merged.
+Verification performed:
+Jest, ESLint and tsc passed locally; screenshots taken against a mock API. The
+production build needs Google Fonts and is checked by CI.
+
+Date: 2026-12-01
+Student: Roaa Mahmoud
+Tool: Claude (Claude Code on claude.ai)
+Related Requirement: HTL-13 (Jira TASK-187); HTL-06
+Prompt:
+Do what the PR #204 comments say: the team leader asked to fix the backend problem
+that the room list does not return the reason of blocked dates.
+How the output was used:
+Claude added an optional reason to the availability response (only on blocked
+ranges, empty when none was given), documented it in Swagger, updated the backend
+unit tests, and showed the reason on the room edit page with new Jest tests.
+I will review the changes before the pull request is merged.
+Verification performed:
+Backend nest build and lint passed; frontend Jest (46 tests), ESLint and tsc passed.
+Backend unit tests need Node 24 and are checked by CI.

@@ -224,3 +224,18 @@ What AI helped with:
 What I did:
 - Pasted and reviewed the code, ran the admin tests (11 suites, 93 tests passed) and npm run build
 - Tested in Postman: 401 not logged in, 200 hotels and airlines lists, 400 invalid page, empty page past the end, /api/hotels/:id still works, 403 for a normal user; checked both endpoints in Swagger
+
+==================================================
+TASK-149 (ACC-2: ACC-04, ACC-05, ACC-10) - Login page
+==================================================
+Tool: Claude
+Prompt: Help me build the /login page (frontend): email and password, three distinct messages (invalid email or password, account suspended, 15-minute lockout after 5 failures), go to the role's home page or back to the blocked action (returnTo), and send accounts that must change their password to /change-password first.
+What AI helped with:
+- Read the requirements, the frontend README and the shared code (apiFetch, FormField, Card, RouteGuard, homeFor, safeReturnTo) and the backend login endpoint (401 / 403 / 423 answers)
+- login-form.tsx: client checks that mirror LoginDto, the three failure messages with their own titles, backend field errors under the fields, password cleared after a failed try, double submit blocked
+- Redirect after login: /change-password first when mustChangePassword, otherwise a safe local returnTo (ACC-10) or the role's home page; a full page load so the auth context starts from the new session
+- page.tsx (static page + client form) and 18 tests in login-form.test.tsx
+- Changed the suspended message after testing so it no longer repeated "Account suspended" twice
+What I did:
+- Pasted and reviewed the code; ran the tests (18 passed), tsc, lint and npm run build (passed, /login is static)
+- Tested in the browser with the backend running: empty and invalid fields, wrong password, suspended account (suspended and reactivated a test user in Postman), lockout after 5 failures, returnTo to /notifications, user to /, admin to /admin/system, moderator with a reset password to /change-password, and the mobile (375px) view
