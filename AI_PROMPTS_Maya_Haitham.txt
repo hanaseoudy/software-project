@@ -715,3 +715,22 @@ code. Added: e2e cases in backend/test/app.e2e-spec.ts and backend/src/common/gu
 No production code changed. Lint is clean for these files and they type-check. Unit and e2e tests could not run
 locally (stale local node_modules for Jest; no local MongoDB); they are verified by CI on the PR.
 ================================================
+
+
+================================================
+Date: 2026-12-01
+Student: Maya Haitham
+Tool: Claude Code
+Related Requirement: HTL-6 (HTL-17)
+
+Prompt:
+Build TASK-180 [HTL-6], the hotel booking confirmation page /hotel-bookings/[id]/confirmation (Dynamic SSR):
+booking reference and reservation details from GET /api/hotel-bookings/:id, waiting briefly for the Stripe
+webhook, no e-ticket, with tests, three review passes and a PR into develop.
+
+How the output was used:
+Code and tests generated with Claude Code and checked against HTL-17, HTL-18, GEN-11, PAY-01 and the backend in three passes.
+I decided: an expired hold (the backend answers 404) shares one honest 'not available' state with unknown ids.
+Ran locally: npm run lint, npx tsc --noEmit, npm test (76 suites, 716 tests) and npm run build, all passing.
+Not run: the page against a running backend and Stripe (no server or database was started).
+================================================
