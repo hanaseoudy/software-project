@@ -284,6 +284,23 @@ a mock API, not the real backend.
 Date: 2026-11-30
 Student: Roaa Mahmoud
 Tool: Claude (Claude Code on claude.ai)
+Related Requirement: FND-11 (Jira TASK-147), GEN-09, GEN-10: shared Report button and admin Hide / Delete
+Prompt:
+Milestone 2 is released. Check my Jira tasks, read the descriptions, make a branch
+for each task, build it, open a PR into develop and take screenshots.
+How the output was used:
+Claude built two shared components in components/moderation: ReportButton (registered
+users report a post, comment, review or itinerary with a 1-500 character reason through
+POST /api/reports; a 409 shows it was already reported) and AdminContentActions (admins
+hide or delete the content through PATCH /api/admin/content/:type/:id/hide and DELETE
+/api/admin/content/:type/:id, each after the shared ConfirmDialog). It added a usage
+section to frontend/README.md and Jest + React Testing Library tests for the roles,
+the exact requests, the confirmation step and the 400 / 404 / 409 cases. I will review
+the components and the screenshots before the pull request is merged.
+Verification performed:
+Frontend tests (18/18), lint and type-check passed locally. The production build is
+checked by CI (Google Fonts is blocked in the sandbox). Screenshots were taken on a
+temporary demo page (not committed) against a mock API.
 Related Requirement: HTL-13 (Jira TASK-187); HTL-04, HTL-05, HTL-06, GEN-02, GEN-03, GEN-04
 Prompt:
 Build the hotel moderator's edit room page (/hotel/rooms/[roomId]): edit beds,
