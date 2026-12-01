@@ -715,3 +715,22 @@ code. Added: e2e cases in backend/test/app.e2e-spec.ts and backend/src/common/gu
 No production code changed. Lint is clean for these files and they type-check. Unit and e2e tests could not run
 locally (stale local node_modules for Jest; no local MongoDB); they are verified by CI on the PR.
 ================================================
+
+
+================================================
+Date: 2026-12-01
+Student: Maya Haitham
+Tool: Claude Code
+Related Requirement: FLT-7 (FLT-25, ACC-11, GEN-05)
+
+Prompt:
+Build TASK-166 [FLT-7], the My flight bookings page /bookings/flights (Dynamic SSR): tabs Upcoming, Past and
+Cancelled from GET /api/flight-bookings, cards with reference, flight, date, passengers, cabin and status that open
+the details, page size 10, empty/loading/error states, with tests, three review passes and a PR into develop.
+
+How the output was used:
+Code and tests generated with Claude Code and checked against FLT-25, ACC-11, GEN-05 and the backend in three passes.
+I decided: totalPages is derived from total and pageSize (the backend sends none); cards link to /bookings/flights/[id].
+Ran locally: npm run lint, npx tsc --noEmit, npm test (77 suites, 731 tests) and npm run build, all passing.
+Not run: the page against a running backend (no server or database was started); no e2e tests were written.
+================================================
