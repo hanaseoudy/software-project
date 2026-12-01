@@ -98,6 +98,47 @@ describe("apiFetch: requests (ACC-19, GEN-13)", () => {
   });
 });
 
+describe("apiFetch: file downloads with responseType 'blob' (FLT-23 e-ticket)", () => {
+  // "%PDF" followed by bytes that are not valid UTF-8: reading them as text would change them.
+  const PDF_BYTES = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0xff, 0x00, 0xe2, 0x80]);
+  const pdf = (status = 200) =>
+    new Response(PDF_BYTES, { status, headers: { "Content-Type": "application/pdf" } });
+
+  it("returns the body byte-for-byte as a Blob and sends cookies", async () => {
+    mockBackend({ "/api/flight-bookings/b1/e-ticket": [pdf()] });
+
+    const blob = await apiFetch<Blob>("/flight-bookings/b1/e-ticket", { responseType: "blob" });
+
+    expect(blob).toBeInstanceOf(Blob);
+    expect(blob.type).toBe("application/pdf");
+    expect(new Uint8Array(await blob.arrayBuffer())).toEqual(PDF_BYTES);
+    expect(calls[0].init.credentials).toBe("include");
+  });
+
+  it("still turns a failed download into ApiError with the backend message", async () => {
+    mockBackend({
+      "/api/flight-bookings/b1/e-ticket": [json(409, { statusCode: 409, message: "Booking is not confirmed yet" })],
+    });
+
+    await expect(apiFetch("/flight-bookings/b1/e-ticket", { responseType: "blob" })).rejects.toMatchObject({
+      status: 409,
+      message: "Booking is not confirmed yet",
+    });
+  });
+
+  it("refreshes the session once on a 401 and returns the file from the retry", async () => {
+    mockBackend({
+      "/api/flight-bookings/b1/e-ticket": [json(401, {}), pdf()],
+      "/api/auth/refresh": [json(200, {})],
+    });
+
+    const blob = await apiFetch<Blob>("/flight-bookings/b1/e-ticket", { responseType: "blob" });
+
+    expect(new Uint8Array(await blob.arrayBuffer())).toEqual(PDF_BYTES);
+    expect(refreshCalls()).toBe(1);
+  });
+});
+
 describe("apiFetch: one error shape (GEN-02, GEN-16)", () => {
   it("turns a validation error into ApiError with field errors, including nested paths", async () => {
     mockBackend({

@@ -19,6 +19,8 @@
 //   await apiFetch(`/hotels/${id}/images`, { method: "POST", body: formData });
 //   // Checking for a session without redirecting guests to /login:
 //   const me = await apiFetch<Me>("/auth/me", { authRedirect: false });
+//   // Downloading a file (a PDF): the body comes back as a Blob, errors are still ApiError:
+//   const pdf = await apiFetch<Blob>(`/flight-bookings/${id}/e-ticket`, { responseType: "blob" });
 
 import { ApiError, NETWORK_ERROR_STATUS, readBody, toApiError } from "./errors";
 import { buildInit, toApiPath, type ApiRequestInit } from "./request";
@@ -30,6 +32,12 @@ export type ApiFetchInit = ApiRequestInit & {
    * false: only throw ApiError 401. Use it for "is anyone logged in?" checks on public pages.
    */
   authRedirect?: boolean;
+  /**
+   * "json" (default): the parsed JSON (or text) body.
+   * "blob": the raw body of a successful response as a Blob, for file downloads such as a PDF.
+   * Failed responses are ApiError in both cases.
+   */
+  responseType?: "json" | "blob";
 };
 
 export const REFRESH_PATH = "/api/auth/refresh";
@@ -112,7 +120,7 @@ export async function apiFetch<T = unknown>(path: string, init: ApiFetchInit = {
     throw new Error("apiFetch runs in the browser only. In Server Components use serverFetch from @/lib/api/server.");
   }
 
-  const { authRedirect = true, ...requestInit } = init;
+  const { authRedirect = true, responseType = "json", ...requestInit } = init;
   const url = toApiPath(path);
   const request = buildInit(requestInit);
   const generationAtStart = sessionGeneration;
@@ -129,6 +137,8 @@ export async function apiFetch<T = unknown>(path: string, init: ApiFetchInit = {
       throw toApiError(401, body);
     }
   }
+
+  if (response.ok && responseType === "blob") return (await response.blob()) as T;
 
   const body = await readBody(response);
   if (!response.ok) throw toApiError(response.status, body);
