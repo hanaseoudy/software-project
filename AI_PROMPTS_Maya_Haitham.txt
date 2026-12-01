@@ -715,3 +715,22 @@ code. Added: e2e cases in backend/test/app.e2e-spec.ts and backend/src/common/gu
 No production code changed. Lint is clean for these files and they type-check. Unit and e2e tests could not run
 locally (stale local node_modules for Jest; no local MongoDB); they are verified by CI on the PR.
 ================================================
+
+
+================================================
+Date: 2026-12-01
+Student: Maya Haitham
+Tool: Claude Code
+Related Requirement: HTL-7 (HTL-20, ACC-11, GEN-05)
+
+Prompt:
+Build TASK-181 [HTL-7], the My hotel bookings page /bookings/hotels (Dynamic SSR): tabs Upcoming, Past and
+Cancelled from GET /api/hotel-bookings, cards with reference, hotel, rooms, dates, guests, total and status that
+open the details, page size 10, empty/loading/error states, with tests, three review passes and a PR into develop.
+
+How the output was used:
+Code and tests generated with Claude Code and checked against HTL-20, ACC-11, GEN-05 and the backend in three passes.
+Cards link to /bookings/hotels/[id] (the route map's details page, not built yet), as decided for FLT-7.
+Ran locally: npm run lint, npx tsc --noEmit, npm test (77 suites, 731 tests) and npm run build, all passing.
+Not run: the page against a running backend (no server or database was started); no e2e tests were written.
+================================================
