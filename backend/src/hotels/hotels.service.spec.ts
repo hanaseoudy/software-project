@@ -1506,6 +1506,7 @@ describe('HotelsService', () => {
             type: 'blocked',
             startDate: '2026-12-10',
             endDate: '2026-12-15',
+            reason: 'Maintenance',
           }),
         );
       });
@@ -1516,6 +1517,12 @@ describe('HotelsService', () => {
         expect(availabilityModel.create).toHaveBeenCalledWith(
           expect.objectContaining({ reason: '' }),
         );
+      });
+
+      it('HTL-06: returns an empty reason when none is given', async () => {
+        setup();
+        const result = await call({ startDate: '2026-12-10', endDate: '2026-12-10' });
+        expect(result.reason).toBe('');
       });
  
       it('looks for Confirmed or Pending Payment stays that overlap the blocked days', async () => {
