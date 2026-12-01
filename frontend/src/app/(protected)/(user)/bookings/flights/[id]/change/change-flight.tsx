@@ -6,16 +6,20 @@
 //   GET   /api/flights/search                           other flights of a leg's route on a date
 //   GET   /api/flight-bookings/:id/change-quote         { current, proposed, difference, outcome }
 //   PATCH /api/flight-bookings/:id/change-flight        { confirm: true, outboundFlightId?, returnFlightId? }
-// A same or lower fare is applied at once (a lower fare is refunded). A higher fare needs a card
-// payment of the difference with the clientSecret the backend sends; the shared card form
-// (<StripeCardForm />) only pays whole bookings, so this page does not send that request and tells
-// the user instead. The backend stays the authority (GEN-13).
+//   GET   /api/flight-bookings/:id/changes/:changeId    status of a change waiting for its payment
+// A same or lower fare is applied at once (a lower fare is refunded). A higher fare holds the new
+// seats for 10 minutes and returns a Stripe clientSecret for the difference: the page shows the
+// shared hold countdown and card form (<StripePresetPaymentForm />), then follows the change until
+// the backend (the verified Stripe webhook) says COMPLETED, EXPIRED or FAILED. The backend stays
+// the authority (GEN-13).
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { ErrorState, LoadingState, Spinner, useToast } from "@/components/feedback";
 import { FormField } from "@/components/forms";
+import { HoldCountdown } from "@/components/payments/hold-countdown";
+import { StripePresetPaymentForm } from "@/components/payments/stripe-card-form";
 import { BookingStatusBadge } from "@/components/shared/booking-status-badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -76,10 +80,29 @@ export interface Quote {
 }
 
 interface ChangeResult {
+  changeId?: string;
   status: string;
   difference: number;
+  currency?: string;
   warning?: string;
+  failureReason?: string;
   refund?: { amount: number; currency: string; status: string } | null;
+}
+
+/** PATCH change-flight for a higher fare: the new seats are held until the difference is paid. */
+export interface PendingChange extends ChangeResult {
+  changeId: string;
+  status: "PENDING_PAYMENT";
+  clientSecret: string;
+  amountDue: number;
+  expiresAt: string;
+}
+
+/** How often and how long to ask GET .../changes/:changeId after Stripe accepted the card. */
+export const CHANGE_POLLING = { intervalMs: 2000, timeoutMs: 60_000 };
+
+function isPending(result: ChangeResult): result is PendingChange {
+  return result.status === "PENDING_PAYMENT" && typeof (result as PendingChange).clientSecret === "string";
 }
 
 type Segment = "OUTBOUND" | "RETURN";
@@ -175,6 +198,7 @@ function Changer({ booking, bookingId }: { booking: BookingData; bookingId: stri
   const [changing, setChanging] = useState(false);
   const [changeError, setChangeError] = useState<string | null>(null);
   const [result, setResult] = useState<ChangeResult | null>(null);
+  const [pending, setPending] = useState<PendingChange | null>(null);
 
   function choose(segment: Segment, flightId: string | undefined) {
     setChosen((current) => {
@@ -203,7 +227,7 @@ function Changer({ booking, bookingId }: { booking: BookingData; bookingId: stri
   }
 
   async function confirm() {
-    if (changing || !quote || quote.outcome === "PAY_DIFFERENCE") return;
+    if (changing || !quote) return;
     setChanging(true);
     setChangeError(null);
     try {
@@ -211,6 +235,10 @@ function Changer({ booking, bookingId }: { booking: BookingData; bookingId: stri
         method: "PATCH",
         json: { confirm: true, ...changeInput(chosen) },
       });
+      if (isPending(done)) {
+        setPending(done);
+        return;
+      }
       toast.success("Flight changed");
       setResult(done);
     } catch (cause) {
@@ -218,6 +246,23 @@ function Changer({ booking, bookingId }: { booking: BookingData; bookingId: stri
     } finally {
       setChanging(false);
     }
+  }
+
+  if (pending && !result) {
+    return (
+      <PayDifference
+        bookingId={bookingId}
+        change={pending}
+        onRestart={() => {
+          setPending(null);
+          setQuote(null);
+        }}
+        onCompleted={(done) => {
+          toast.success("Flight changed");
+          setResult(done);
+        }}
+      />
+    );
   }
 
   if (result) {
@@ -228,7 +273,9 @@ function Changer({ booking, bookingId }: { booking: BookingData; bookingId: stri
           <CardDescription>
             {result.refund
               ? `The lower fare is refunded: ${formatMoney(result.refund.amount, result.refund.currency)} (${result.refund.status}).`
-              : "There is nothing more to pay."}
+              : pending
+                ? `You paid the fare difference of ${formatMoney(pending.amountDue, pending.currency ?? quote?.currency ?? "USD")}.`
+                : "There is nothing more to pay."}
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
@@ -290,31 +337,139 @@ function Changer({ booking, bookingId }: { booking: BookingData; bookingId: stri
                   `You get ${formatMoney(-quote.difference, quote.currency)} back.`}
                 {quote.outcome === "NO_PAYMENT" && "The fare is the same: nothing to pay or to get back."}
               </p>
-              {quote.outcome === "PAY_DIFFERENCE" ? (
-                <p role="status" className="text-sm">
-                  This flight costs more. Paying the difference by card is not available on this page yet, so the
-                  change is not sent. Choose a flight with the same or a lower fare.
-                </p>
-              ) : (
-                <div className="flex flex-col gap-3">
-                  {changeError && (
-                    <p role="alert" className="text-sm font-heading text-main">
-                      {changeError}
-                    </p>
-                  )}
-                  <div>
-                    <Button type="button" disabled={changing} onClick={confirm}>
-                      {changing && <Spinner />}
-                      Confirm the change
-                    </Button>
-                  </div>
+              <div className="flex flex-col gap-3">
+                {quote.outcome === "PAY_DIFFERENCE" && (
+                  <p className="text-sm">
+                    When you continue, the new seats are held for 10 minutes while you pay the difference by card. Your
+                    booking changes only after the payment.
+                  </p>
+                )}
+                {changeError && (
+                  <p role="alert" className="text-sm font-heading text-main">
+                    {changeError}
+                  </p>
+                )}
+                <div>
+                  <Button type="button" disabled={changing} onClick={confirm}>
+                    {changing && <Spinner />}
+                    {quote.outcome === "PAY_DIFFERENCE" ? "Continue to payment" : "Confirm the change"}
+                  </Button>
                 </div>
-              )}
+              </div>
             </div>
           )}
         </CardContent>
       </Card>
     </>
+  );
+}
+
+type PayStep = "pay" | "confirming" | "slow" | "ended" | "failed" | "holdOver";
+
+/** FLT-27 higher fare: pay the difference, then follow the change until the backend applies it. */
+function PayDifference({
+  bookingId,
+  change,
+  onCompleted,
+  onRestart,
+}: {
+  bookingId: string;
+  change: PendingChange;
+  onCompleted: (result: ChangeResult) => void;
+  /** Back to choosing a flight, after the change ended without being applied. */
+  onRestart: () => void;
+}) {
+  const [step, setStep] = useState<PayStep>("pay");
+  const [message, setMessage] = useState<string | null>(null);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
+  const follow = useCallback(async () => {
+    setStep("confirming");
+    const path = `/flight-bookings/${encodeURIComponent(bookingId)}/changes/${encodeURIComponent(change.changeId)}`;
+    const deadline = Date.now() + CHANGE_POLLING.timeoutMs;
+    try {
+      for (;;) {
+        const current = await apiFetch<ChangeResult>(path);
+        if (!mounted.current) return;
+        if (current.status === "COMPLETED") return onCompleted(current);
+        if (current.status === "EXPIRED" || current.status === "FAILED") {
+          setMessage(current.failureReason ?? null);
+          return setStep(current.status === "EXPIRED" ? "ended" : "failed");
+        }
+        if (Date.now() >= deadline) return setStep("slow");
+        await new Promise((resolve) => setTimeout(resolve, CHANGE_POLLING.intervalMs));
+        if (!mounted.current) return;
+      }
+    } catch (cause) {
+      if (!mounted.current) return;
+      setMessage(isApiError(cause) ? cause.message : "We couldn't check the change. Please try again.");
+      setStep("slow");
+    }
+  }, [bookingId, change.changeId, onCompleted]);
+
+  const currency = change.currency ?? "USD";
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="font-display text-xl">Pay the fare difference</CardTitle>
+        <CardDescription>
+          The new flight costs {formatMoney(change.amountDue, currency)} more. Your booking stays as it is until the
+          payment is confirmed.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">
+        {step === "pay" && (
+          <>
+            <HoldCountdown holdExpiresAt={change.expiresAt} bookingType="flight" onExpire={() => setStep("holdOver")} />
+            <StripePresetPaymentForm
+              clientSecret={change.clientSecret}
+              amount={change.amountDue}
+              currency={currency}
+              onPaid={() => void follow()}
+            />
+          </>
+        )}
+        {step === "confirming" && (
+          <p role="status" className="flex items-center gap-2">
+            <Spinner />
+            Confirming your payment and changing the flight…
+          </p>
+        )}
+        {step === "slow" && (
+          <div className="flex flex-col gap-3">
+            <p role="status">
+              {message ??
+                "Stripe accepted your card, but we haven't received the confirmation yet. You will not be charged twice."}
+            </p>
+            <div>
+              <Button type="button" variant="secondary" onClick={() => void follow()}>
+                Check again
+              </Button>
+            </div>
+          </div>
+        )}
+        {(step === "holdOver" || step === "ended" || step === "failed") && (
+          <div className="flex flex-col gap-3">
+            <p role="alert" className="font-heading text-main">
+              {step === "holdOver"
+                ? "The 10 minutes to pay have ended, so the new seats were released. Your booking was not changed."
+                : `Your booking was not changed${message ? ` (${message})` : ""}. Any amount taken from your card is refunded.`}
+            </p>
+            <div>
+              <Button type="button" variant="secondary" onClick={onRestart}>
+                Choose a flight again
+              </Button>
+            </div>
+          </div>
+        )}
+      </CardContent>
+    </Card>
   );
 }
 

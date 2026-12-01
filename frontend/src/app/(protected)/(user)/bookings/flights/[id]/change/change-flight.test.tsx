@@ -3,7 +3,32 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { ToastProvider } from "@/components/feedback";
 import { ApiError, apiFetch } from "@/lib/api";
 
-import { changeInput, ChangeFlight, searchQuery, type BookingData, type SearchFlight } from "./change-flight";
+import { CHANGE_POLLING, changeInput, ChangeFlight, searchQuery, type BookingData, type SearchFlight } from "./change-flight";
+
+// The shared payment pieces have their own tests; here they only report what they were given.
+jest.mock("@/components/payments/stripe-card-form", () => ({
+  StripePresetPaymentForm: (props: { clientSecret: string; amount: number; currency: string; onPaid: () => void }) => (
+    <div data-testid="card-form" data-secret={props.clientSecret} data-amount={`${props.currency} ${props.amount}`}>
+      <button type="button" onClick={props.onPaid}>
+        Stripe accepts the card
+      </button>
+    </div>
+  ),
+}));
+jest.mock("@/components/payments/hold-countdown", () => ({
+  HoldCountdown: (props: { holdExpiresAt: string; onExpire?: () => void }) => (
+    <div data-testid="countdown" data-expires={props.holdExpiresAt}>
+      <button type="button" onClick={props.onExpire}>
+        Hold runs out
+      </button>
+    </div>
+  ),
+}));
+
+beforeAll(() => {
+  CHANGE_POLLING.intervalMs = 1;
+  CHANGE_POLLING.timeoutMs = 200;
+});
 
 jest.mock("@/lib/api", () => {
   const actual = jest.requireActual("@/lib/api");
@@ -67,6 +92,31 @@ async function renderPage(booking: BookingData = BOOKING) {
     </ToastProvider>,
   );
   await screen.findByRole("heading", { name: "Change your flight" });
+}
+
+const HIGHER_QUOTE = { currency: "USD", current: { amount: 1000 }, proposed: { amount: 1130 }, difference: 130, outcome: "PAY_DIFFERENCE" };
+const PENDING = {
+  changeId: "change-1",
+  bookingId: "booking-1",
+  status: "PENDING_PAYMENT",
+  difference: 130,
+  currency: "USD",
+  amountDue: 130,
+  clientSecret: "pi_change_secret",
+  expiresAt: "2030-12-01T10:10:00.000Z",
+};
+
+/** Chooses a dearer flight, checks the price and continues to the payment step. */
+async function higherFareToPayment() {
+  await renderPage();
+  await findAndChoose();
+  queue.push(HIGHER_QUOTE);
+  fireEvent.click(screen.getByRole("button", { name: "Check the new price" }));
+  expect(await screen.findByText("You would pay USD 130.00 more.")).toBeInTheDocument();
+  expect(screen.getByText(/the new seats are held for 10 minutes/)).toBeInTheDocument();
+  queue.push(PENDING);
+  fireEvent.click(screen.getByRole("button", { name: "Continue to payment" }));
+  await screen.findByTestId("card-form");
 }
 
 async function findAndChoose() {
@@ -198,17 +248,69 @@ describe("FLT-16: change flight page (FLT-27)", () => {
     expect(screen.getByRole("button", { name: "Confirm the change" })).toBeInTheDocument();
   });
 
-  it("a higher fare: shows what to pay but sends no change request", async () => {
+  it("FLT-27 higher fare: holds the change and shows the countdown and the card form for the difference", async () => {
+    await higherFareToPayment();
+
+    expect(mockFetch).toHaveBeenLastCalledWith("/flight-bookings/booking-1/change-flight", {
+      method: "PATCH",
+      json: { confirm: true, outboundFlightId: "flight-2" },
+    });
+    expect(screen.getByText("Pay the fare difference")).toBeInTheDocument();
+    expect(screen.getByText(/costs USD 130.00 more/)).toBeInTheDocument();
+    expect(screen.getByTestId("card-form")).toHaveAttribute("data-secret", "pi_change_secret");
+    expect(screen.getByTestId("card-form")).toHaveAttribute("data-amount", "USD 130");
+    expect(screen.getByTestId("countdown")).toHaveAttribute("data-expires", "2030-12-01T10:10:00.000Z");
+    expect(screen.queryByText("Your flight was changed")).not.toBeInTheDocument();
+  });
+
+  it("FLT-27 higher fare: after Stripe accepts the card it follows the change until COMPLETED", async () => {
+    await higherFareToPayment();
+    queue.push({ ...PENDING, clientSecret: undefined }, { ...PENDING, clientSecret: undefined, status: "COMPLETED" });
+
+    fireEvent.click(screen.getByRole("button", { name: "Stripe accepts the card" }));
+
+    expect(await screen.findByText("Your flight was changed")).toBeInTheDocument();
+    expect(screen.getByText("You paid the fare difference of USD 130.00.")).toBeInTheDocument();
+    expect(mockFetch).toHaveBeenLastCalledWith("/flight-bookings/booking-1/changes/change-1");
+    expect(mockFetch.mock.calls.filter((call) => call[0] === "/flight-bookings/booking-1/changes/change-1")).toHaveLength(2);
+  });
+
+  it("FLT-27 higher fare: a FAILED change says the booking was not changed and offers to choose again", async () => {
+    await higherFareToPayment();
+    queue.push({ ...PENDING, clientSecret: undefined, status: "FAILED", failureReason: "Paid after the hold ended" });
+
+    fireEvent.click(screen.getByRole("button", { name: "Stripe accepts the card" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Your booking was not changed (Paid after the hold ended). Any amount taken from your card is refunded.",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Choose a flight again" }));
+    expect(screen.getByRole("button", { name: "Find outbound flights" })).toBeInTheDocument();
+    expect(screen.queryByText("You would pay USD 130.00 more.")).not.toBeInTheDocument();
+  });
+
+  it("FLT-27 higher fare: when the 10-minute hold runs out the card form is removed", async () => {
+    await higherFareToPayment();
+
+    fireEvent.click(screen.getByRole("button", { name: "Hold runs out" }));
+
+    expect(screen.queryByTestId("card-form")).not.toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("The 10 minutes to pay have ended, so the new seats were released.");
+    expect(screen.getByRole("button", { name: "Choose a flight again" })).toBeInTheDocument();
+  });
+
+  it("FLT-27 higher fare: shows the backend's 409 when a change is already waiting for payment", async () => {
     await renderPage();
     await findAndChoose();
-    queue.push({ currency: "USD", current: { amount: 1000 }, proposed: { amount: 1130 }, difference: 130, outcome: "PAY_DIFFERENCE" });
-
+    queue.push(HIGHER_QUOTE);
     fireEvent.click(screen.getByRole("button", { name: "Check the new price" }));
+    await screen.findByText("You would pay USD 130.00 more.");
+    queue.push(new ApiError(409, "This booking already has a change waiting for payment"));
 
-    expect(await screen.findByText("You would pay USD 130.00 more.")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Confirm the change" })).not.toBeInTheDocument();
-    expect(screen.getByText(/Paying the difference by card is not available on this page yet/)).toBeInTheDocument();
-    expect(mockFetch.mock.calls.some((call) => (call[1] as { method?: string } | undefined)?.method === "PATCH")).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Continue to payment" }));
+
+    expect(await screen.findByText("This booking already has a change waiting for payment")).toBeInTheDocument();
+    expect(screen.queryByTestId("card-form")).not.toBeInTheDocument();
   });
 
   it("shows the backend's message when the quote is refused", async () => {
