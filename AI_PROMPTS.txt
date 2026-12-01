@@ -2242,34 +2242,143 @@ the form could be submitted again while it was saving; both are fixed. The whole
 suite (448), tsc and eslint pass. npm run build cannot run in my environment (no access to
 Google Fonts), so it is left to CI. Not yet checked in a browser.
 ================================================
+================================================
+Date: 2026-11-30
+Student: Kenzy Ellkany
+Tool: Claude Code (Claude Opus 5.5)
+Related Requirement: BON-02 (optional), GEN-03, GEN-04, GEN-05, ACC-10 (TASK-207, favourites page and Save button)
+
+Prompt (summary of the conversation):
+Sent the Jira description of the favourites task: /favourites (registered users) with my
+saved hotels and public itineraries and a way to remove one, plus the shared "Save" button
+for the hotel page and /explore/[id] (HTL-2 and ITN-10 will drop it in); endpoints
+GET /api/favourites, PUT and DELETE /api/favourites/:type/:id. Asked to follow the
+requirements and the description exactly.
+
+How the output was used:
+Checked the PDF (section 12, "favourites" bonus), GEN-03 and ACC-10 in the sheet, the
+favourites controller, DTO and service, and that the shared components are on develop.
+Added components/favourites/: API helpers and the shared SaveButton. The button saves with
+PUT; "Saved" asks for confirmation (GEN-03) and removes with DELETE; a guest is sent to
+/login and back (ACC-10); admins and moderators do not see it (the backend allows the USER
+role only). There is no "is this saved" endpoint, so without an initialSaved prop the
+button reads my favourites of that type page by page (GET /api/favourites?type=) to find
+its starting state. Added the /favourites page: one page of 10 loaded on the server, each
+item with its type, a link to /hotels/[id] or /explore/[id], hotel stars and rating or
+itinerary countries and start date, "No longer available" items (no details, still
+removable), "Remove" with the shared confirm dialog, the shared empty state, pagination,
+error state and session recovery. A rating of 0 is shown as "No reviews yet".
+
+Verification:
+23 new tests; the whole frontend suite, eslint, tsc and npm run build pass. Tested in a
+real browser (desktop and 375 px mobile) against the backend on a local test database,
+with a temporary preview page for the Save button that was not committed: Save (PUT 200)
+and the "Saved" state after a reload, the list with a hotel and a public itinerary, an
+itinerary made private shown as "No longer available", removing from the list and from the
+button after confirmation (DELETE 200), the empty state, a guest sent to /login and back,
+no button for an admin, and /favourites redirecting a guest to /login. The test data was
+deleted afterwards.
+================================================
 
 ================================================
 Date: 2026-11-30
-Student: Mariam Mashoud
-Tool: Claude
-Related Requirement: FLT-01, GEN-08 (FLT-15 / TASK-174: admin create airline page)
+Student: Kenzy Ellkany
+Tool: Claude Code (Claude Opus 5.5)
+Related Requirement: BON-02 (review fix for TASK-207 / PR #198)
 
 Prompt (summary of the conversation):
-Jira task FLT-15 (frontend only, "build first"): the /admin/system/airlines/new page where
-an admin creates an airline profile (name, code and a logo, JPG or PNG, max 5 MB) with
-POST /api/airlines and POST /api/airlines/:id/logo. Depends on FND-1, FND-2, FND-3, FND-7
-and FND-8 (all merged).
+The automatic review of PR #198 noted that the Save button reads the favourites list page
+by page to find its starting state, and asked to document this cost and to ask the team
+leader about a single-item check instead of adding an endpoint.
 
 How the output was used:
-Added the page under src/app/(protected)/admin/system/airlines/new, built like the admin hotel
-page (HTL-15): a server page and a client form with name (30 characters), code (2 to 3
-capital letters or digits) and an optional description (100 characters). The backend's field
-errors, and its 409 for a taken name or code, show next to the right field. After creating,
-the page offers "Create an airline moderator" and "Create another airline".
-While reading the backend I found that POST /api/airlines/:id/logo is only open to the
-airline's own moderator (@Roles MODERATOR and an ownership check), so an admin would always
-get 403. I did not add a logo button that cannot work and did not change the backend. The
-page says that the logo is added by the airline's moderator, as the hotel page does for
-photos, and the PR asks the team leader how to handle it.
+Documented the cost and the initialSaved prop in the SaveButton usage comment. No code
+behaviour changed and no endpoint was added; the question about a single-item check is
+for the team leader.
 
 Verification:
-15 new tests (validation, the request body, success and the next step, creating another one,
-a taken name or code, backend field errors, other errors, a second submit while saving).
-The whole frontend suite, tsc and eslint pass. npm run build cannot run in my environment
-(no access to Google Fonts), so it is left to CI. Not yet checked in a browser.
+eslint, tsc and the favourites tests pass.
+================================================
+
+================================================
+Date: 2026-12-01
+Student: Kenzy Ellkany
+Tool: Claude Code (Claude Opus 5.5)
+Related Requirement: BON-02 (review fix for TASK-207 / PR #198)
+
+Prompt (summary of the conversation):
+The review of PR #198 left one point open: the Save button read the user's favourites
+list page by page (up to 50 requests) to find its starting state, because there was no
+single-item check. Asked to fix it. PR #198 also had a merge conflict in AI_PROMPTS.txt
+after my other PRs were merged.
+
+How the output was used:
+Merged the latest develop into the branch; AI_PROMPTS.txt is develop's file unchanged with
+this task's entries after it (nothing removed). Added GET /api/favourites/:type/:id
+(registered users, same path as PUT and DELETE): one lookup of the caller's own favourite,
+answering { type, id, favourite }, with the same type and id validation, documented in
+Swagger. The Save button now uses it (one request) instead of reading the list.
+
+Verification:
+Backend: 3 new unit tests and a new e2e file (false before saving, true after PUT, false
+after DELETE, another user's favourite is not shown, 400 for an invalid type or id, 401
+without a session); lint, build and the unit and e2e suites pass (except the ITN-20
+quorum test that needs ITN20_MONGOD_PATH locally). Frontend: tests updated, eslint, tsc,
+the whole suite and npm run build pass. Real browser: each Save button made one GET and
+showed "Saved" after a reload. The temporary preview page and test data were removed.
+================================================
+
+================================================
+Date: 2026-12-01
+Student: Kenzy Ellkany
+Tool: Claude Code (Claude Opus 5.5)
+Related Requirement: PAY-01, HTL-18 (also PAY-02, HTL-17, GEN-11) (TASK-179, hotel checkout payment)
+
+Prompt (summary of the conversation):
+Sent the Jira description of HTL-5 (/checkout/hotel/[id]/pay): Stripe Elements card form
+in test mode, blocked until the policies are accepted, retry on failure while the hold
+lasts; endpoints POST /api/payments, GET /api/payments/:id, POST /api/payments/:id/retry;
+shared <StripeCardForm /> and <HoldCountdown />. Asked to follow the description exactly.
+
+How the output was used:
+Checked PAY-01 and HTL-18 in the sheet and that the shared payment components, the payment
+endpoints and the HTL-4 change (GET /api/hotel-bookings/:id with holdExpiresAt and
+policiesAcceptedAt) are on develop. Added the page, which loads the reservation on the
+server: when the policies are not accepted it blocks payment and links to the summary page;
+otherwise it shows the hotel, dates, nights, rooms and total, then a client component with
+<HoldCountdown /> and <StripeCardForm /> (card errors with "Try again" while the hold
+lasts; the form is hidden when the hold ends, with the expiry message and a link back to
+/hotels). An already paid reservation links to its confirmation page, a cancelled one
+cannot be paid, a reservation that is not found explains it with a link back to search,
+and 401 shows the session recovery.
+
+Verification:
+8 new tests; the whole frontend suite, eslint, tsc and npm run build pass. Tested in a
+real browser (desktop and 375 px mobile) against the backend on a local test database with
+Stripe in test mode and the Stripe CLI forwarding the webhook: blocked before accepting the
+policies, "Pay USD 300.00" disabled until the card is complete, card 4000 0000 0000 0002
+declined with "Try again" (POST /retry 201), card 4242 4242 4242 4242 paid, both webhooks
+answered 200, the reservation became CONFIRMED with a booking reference and the
+confirmation page opened; the hold running out hides the form; a guest is sent to /login.
+The test data was deleted afterwards. No secrets were written to any file.
+================================================
+
+================================================
+Date: 2026-12-01
+Student: Kenzy Ellkany
+Tool: Claude Code (Claude Opus 5.5)
+Related Requirement: GEN-11, HTL-18 (review fix for TASK-179 / PR #221)
+
+Prompt (summary of the conversation):
+Sent the automatic review of PR #221: the "cannot be paid" message always said the
+reservation was cancelled, also for an EXPIRED one (GEN-11).
+
+How the output was used:
+The message now depends on the status: "It was cancelled…" for CANCELLED, and "Its
+10-minute hold ended…, so the rooms were released. Please search again…" for EXPIRED (or a
+reservation without a hold time). Added a test for the expired case and checked the
+cancelled text. No other change.
+
+Verification:
+The pay page tests (9), the whole frontend suite (476), eslint, tsc and npm run build pass.
 ================================================
