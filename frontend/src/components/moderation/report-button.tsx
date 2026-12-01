@@ -123,7 +123,7 @@ export function ReportButton({ contentType, contentId, alreadyReported = false, 
                 Reason <span className="font-base">(required)</span>
               </label>
               <p className="text-sm">
-                {reason.trim().length}/{REPORT_REASON_MAX_LENGTH} characters
+                {reason.length}/{REPORT_REASON_MAX_LENGTH} characters
               </p>
               <textarea
                 id={fieldId}

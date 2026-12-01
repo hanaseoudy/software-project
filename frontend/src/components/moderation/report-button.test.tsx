@@ -86,6 +86,13 @@ describe("ReportButton (GEN-09)", () => {
     expect(within(dialog).getByText("500/500 characters")).toBeInTheDocument();
   });
 
+  it("counts spaces in the character counter, like the 500-character limit does", async () => {
+    renderButton();
+    const dialog = await openDialog();
+    typeReason(dialog, "  spam  ");
+    expect(within(dialog).getByText("8/500 characters")).toBeInTheDocument();
+  });
+
   it("treats 409 as already reported (once per item)", async () => {
     mockFetch.mockRejectedValueOnce(new ApiError(409, "You have already reported this item"));
     renderButton();
