@@ -1,6 +1,6 @@
 "use client";
 
-// ACC-13 (ACC-07, optional): the guest enters an email and asks for a reset link.
+// ACC-07 (planning ID ACC-13): the guest enters an email and asks for a reset link.
 //   POST /api/auth/forgot-password  { email }  ->  200 { message }
 // The backend gives the same answer for every valid email, registered or not, so this
 // page shows that answer as it is and never says whether an account exists.

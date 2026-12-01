@@ -2211,7 +2211,7 @@ The summary tests, the whole frontend suite (355), eslint, tsc and npm run build
 Date: 2026-11-30
 Student: Mariam Mashoud
 Tool: Claude
-Related Requirement: ACC-07 (optional) (ACC-13 / TASK-158: forgot password page)
+Related Requirement: ACC-07 (planning ID ACC-13 / TASK-158: forgot password page)
 
 Prompt (summary of the conversation):
 Jira task ACC-13 (frontend only, bonus): the /forgot-password page, where a guest enters an

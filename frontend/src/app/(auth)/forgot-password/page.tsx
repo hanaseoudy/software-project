@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import { ForgotPasswordForm } from "./forgot-password-form";
 
-// ACC-13 (ACC-07, optional): /forgot-password. Guests only: the (auth) layout's RouteGuard
+// ACC-07 (planning ID ACC-13): /forgot-password. Guests only: the (auth) layout's RouteGuard
 // sends a logged-in user away. PDF §9: static page + a client form.
 export const metadata: Metadata = {
   title: "Forgot your password?",

@@ -22,7 +22,7 @@ function fillAndSubmit(email: string) {
   fireEvent.click(screen.getByRole("button", { name: "Send reset link" }));
 }
 
-describe("ACC-13: forgot password page (ACC-07)", () => {
+describe("ACC-07: forgot password page", () => {
   it("validateEmail asks for a valid email", () => {
     expect(validateEmail("")).toEqual({ email: ["Enter your email address."] });
     expect(validateEmail("   ")).toEqual({ email: ["Enter your email address."] });
