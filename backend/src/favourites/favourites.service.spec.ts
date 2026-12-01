@@ -57,6 +57,7 @@ function setup(
     itineraryExists?: boolean;
     upserted?: number;
     deleted?: number;
+    saved?: boolean;
   } = {},
 ) {
   const favouriteModel = {
@@ -64,6 +65,7 @@ function setup(
       .fn()
       .mockResolvedValue({ upsertedCount: opts.upserted ?? 1 }),
     deleteOne: jest.fn().mockResolvedValue({ deletedCount: opts.deleted ?? 1 }),
+    exists: jest.fn().mockResolvedValue(opts.saved ? { _id: new Types.ObjectId() } : null),
     find: jest.fn(() => leanQuery(opts.favourites ?? [])),
     countDocuments: jest
       .fn()
@@ -321,5 +323,34 @@ describe('FavouritesService.list', () => {
     });
     await t.service.list(user, { page: 1 });
     expect(t.itineraryModel.find).not.toHaveBeenCalled();
+  });
+});
+
+describe('FavouritesService.status', () => {
+  it('BON-02: says a saved item is a favourite, with one lookup scoped to the user', async () => {
+    const t = setup({ saved: true });
+    const result = await t.service.status(user, 'hotel', hotelId.toString());
+
+    expect(result).toEqual({ type: 'hotel', id: hotelId.toString(), favourite: true });
+    expect(t.favouriteModel.exists).toHaveBeenCalledTimes(1);
+    expect(t.favouriteModel.exists).toHaveBeenCalledWith({
+      user: userId,
+      itemType: 'hotel',
+      item: hotelId,
+    });
+    expect(t.favouriteModel.find).not.toHaveBeenCalled();
+  });
+
+  it('BON-02: says an item that is not saved is not a favourite', async () => {
+    const t = setup({ saved: false });
+    const result = await t.service.status(user, 'itinerary', itineraryId.toString());
+    expect(result).toEqual({ type: 'itinerary', id: itineraryId.toString(), favourite: false });
+  });
+
+  it('rejects an invalid type or id without querying', async () => {
+    const t = setup();
+    await expect(t.service.status(user, 'flight', hotelId.toString())).rejects.toThrow();
+    await expect(t.service.status(user, 'hotel', 'abc')).rejects.toThrow();
+    expect(t.favouriteModel.exists).not.toHaveBeenCalled();
   });
 });
