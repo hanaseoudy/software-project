@@ -84,6 +84,15 @@ describe("ReplyForm (HTL-26)", () => {
     expect(await screen.findByText("Review not found")).toBeInTheDocument();
   });
 
+  it("offers Reload only for a 409, whatever the message says", async () => {
+    mockFetch.mockRejectedValueOnce(new ApiError(500, "Reload failed on the server"));
+    renderForm();
+    type("Thanks");
+    fireEvent.click(screen.getByRole("button", { name: "Post reply" }));
+    expect(await screen.findByText("Reload failed on the server")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Reload" })).not.toBeInTheDocument();
+  });
+
   it("can be cancelled", () => {
     renderForm();
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));

@@ -28,6 +28,8 @@ export function ReplyForm({ reviewId, reviewerName }: Props) {
   const [text, setText] = useState("");
   const [errors, setErrors] = useState<FieldErrors>({});
   const [message, setMessage] = useState<string | null>(null);
+  // 409: the review already has a reply, so offer to reload and show it.
+  const [alreadyReplied, setAlreadyReplied] = useState(false);
   const [saving, setSaving] = useState(false);
   const [reply, setReply] = useState<ReviewReply | null>(null);
 
@@ -47,6 +49,7 @@ export function ReplyForm({ reviewId, reviewerName }: Props) {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setMessage(null);
+    setAlreadyReplied(false);
     const problem = validateReply(text);
     setErrors(problem ? { text: [problem] } : {});
     if (problem) return;
@@ -63,6 +66,7 @@ export function ReplyForm({ reviewId, reviewerName }: Props) {
         setErrors(error.fieldErrors);
       } else if (isApiError(error) && error.status === 409) {
         setMessage(`${error.message}. Reload the page to see it.`);
+        setAlreadyReplied(true);
       } else {
         setMessage(isApiError(error) ? error.message : "We couldn't post the reply. Please try again.");
       }
@@ -100,7 +104,7 @@ export function ReplyForm({ reviewId, reviewerName }: Props) {
       {message && (
         <p role="alert" className="flex flex-wrap items-center gap-2 text-sm font-heading text-main">
           {message}
-          {message.includes("Reload") && (
+          {alreadyReplied && (
             <button type="button" className="underline underline-offset-2" onClick={() => router.refresh()}>
               Reload
             </button>
@@ -121,6 +125,7 @@ export function ReplyForm({ reviewId, reviewerName }: Props) {
             setOpen(false);
             setErrors({});
             setMessage(null);
+            setAlreadyReplied(false);
           }}
         >
           Cancel
