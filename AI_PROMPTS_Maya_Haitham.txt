@@ -715,3 +715,21 @@ code. Added: e2e cases in backend/test/app.e2e-spec.ts and backend/src/common/gu
 No production code changed. Lint is clean for these files and they type-check. Unit and e2e tests could not run
 locally (stale local node_modules for Jest; no local MongoDB); they are verified by CI on the PR.
 ================================================
+ 
+================================================
+Date: 2026-12-03
+Student: Maya Haitham
+Tool: Claude Code
+Related Requirement: BLG-5 (BLG-01, BLG-08, BLG-10, GEN-08)
+ 
+Prompt:
+Build BLG-5 (TASK-199), the /blog/new page with one shared post form for /blog/new and the later edit page:
+title, body, up to 5 tags, up to 5 JPG/PNG images, Save draft or Publish, POST /api/posts then each image to
+POST /api/posts/:id/images, with partial-failure retry, tests, a three-pass review and the PR into develop.
+ 
+How the output was used:
+The form, page and tests were generated with Claude Code and reviewed against BLG-01, BLG-08, BLG-10, GEN-08 and the backend DTOs.
+Changed: frontend/src/components/blog (shared form, rules, API calls, tests) and frontend/src/app/(protected)/(user)/blog/new.
+Ran: npm run lint, npm run build, npx tsc --noEmit and npm test (79 suites, 740 tests passed), all passing.
+Not run: the page in a browser against a running backend (no backend or database was started).
+================================================
