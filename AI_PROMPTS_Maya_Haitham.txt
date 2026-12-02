@@ -715,3 +715,21 @@ code. Added: e2e cases in backend/test/app.e2e-spec.ts and backend/src/common/gu
 No production code changed. Lint is clean for these files and they type-check. Unit and e2e tests could not run
 locally (stale local node_modules for Jest; no local MongoDB); they are verified by CI on the PR.
 ================================================
+ 
+================================================
+Date: 2026-12-02
+Student: Maya Haitham
+Tool: Claude Code
+Related Requirement: BLG-1 (BLG-02, BLG-09, BLG-08, GEN-04, GEN-05)
+ 
+Prompt:
+Build BLG-1 (TASK-198), the /blog page: a Dynamic SSR list of published posts with keyword search, tag filter
+and pagination from GET /api/posts and GET /api/tags, with empty, loading and error states and tests; review it
+in three passes and open the PR into develop.
+ 
+How the output was used:
+The page and tests were generated with Claude Code and reviewed against BLG-02, BLG-08, BLG-09, the ticket and the backend DTOs.
+Only frontend/src/app/(public)/blog changed (new page, components and tests; the folder's .gitkeep removed).
+Ran: npm run lint, npx tsc --noEmit, npm test (78 suites, 744 tests passed) and npm run build, all passing.
+Not run: the page in a browser against a running backend (no backend or database was started).
+================================================
