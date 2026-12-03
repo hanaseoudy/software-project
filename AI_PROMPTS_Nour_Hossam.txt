@@ -239,3 +239,18 @@ What AI helped with:
 What I did:
 - Pasted and reviewed the code; ran the tests (18 passed), tsc, lint and npm run build (passed, /login is static)
 - Tested in the browser with the backend running: empty and invalid fields, wrong password, suspended account (suspended and reactivated a test user in Postman), lockout after 5 failures, returnTo to /notifications, user to /, admin to /admin/system, moderator with a reset password to /change-password, and the mobile (375px) view
+
+==================================================
+TASK-150 (ACC-3: ACC-07a, ACC-13) - Forced password change page
+==================================================
+Tool: Claude
+Prompt: Help me build the /change-password page (frontend): shown after login when a temporary password is in use, and the user can't reach other pages until a valid new password is set.
+What AI helped with:
+- Read ACC-07a / ACC-13, the backend PATCH /api/auth/change-password (400 field errors for a wrong current password or reusing it) and the shared auth code
+- change-password-form.tsx: forced view ("Set a new password", Temporary password) when mustChangePassword is true, normal view otherwise; client checks that mirror ChangePasswordDto (8+ characters, a letter and a digit, at most 72 bytes, different from the current one) plus a confirm field; backend field errors under the fields; after saving, reloads the account, shows a toast and goes to a safe returnTo or the role's home page
+- RouteGuard change (agreed with Hana): an account with mustChangePassword is sent to /change-password?returnTo=<page> from every other protected page
+- 12 page tests and 3 RouteGuard tests
+What I did:
+- Asked Hana before changing the shared RouteGuard; pasted and reviewed the code; ran the tests (20 passed), tsc, lint and npm run build
+- Tested in the browser: forced view after an admin password reset, empty form, password rules and mismatch, wrong temporary password, success with returnTo, the normal view for a user, the guard sending /notifications back to /change-password, and the mobile (375px) view
+- Found that the test account hotel.mod1 has no moderator assignment in the database (providerType and providerId are null), so the hotel pages say "No access" for it; this is test data, not this page
