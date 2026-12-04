@@ -239,6 +239,50 @@ What AI helped with:
 What I did:
 - Pasted and reviewed the code; ran the tests (18 passed), tsc, lint and npm run build (passed, /login is static)
 - Tested in the browser with the backend running: empty and invalid fields, wrong password, suspended account (suspended and reactivated a test user in Postman), lockout after 5 failures, returnTo to /notifications, user to /, admin to /admin/system, moderator with a reset password to /change-password, and the mobile (375px) view
+
+==================================================
+TASK-150 (ACC-3: ACC-07a, ACC-13) - Forced password change page
+==================================================
+Tool: Claude
+Prompt: Help me build the /change-password page (frontend): shown after login when a temporary password is in use, and the user can't reach other pages until a valid new password is set.
+What AI helped with:
+- Read ACC-07a / ACC-13, the backend PATCH /api/auth/change-password (400 field errors for a wrong current password or reusing it) and the shared auth code
+- change-password-form.tsx: forced view ("Set a new password", Temporary password) when mustChangePassword is true, normal view otherwise; client checks that mirror ChangePasswordDto (8+ characters, a letter and a digit, at most 72 bytes, different from the current one) plus a confirm field; backend field errors under the fields; after saving, reloads the account, shows a toast and goes to a safe returnTo or the role's home page
+- RouteGuard change (agreed with Hana): an account with mustChangePassword is sent to /change-password?returnTo=<page> from every other protected page
+- 12 page tests and 3 RouteGuard tests
+What I did:
+- Asked Hana before changing the shared RouteGuard; pasted and reviewed the code; ran the tests (20 passed), tsc, lint and npm run build
+- Tested in the browser: forced view after an admin password reset, empty form, password rules and mismatch, wrong temporary password, success with returnTo, the normal view for a user, the guard sending /notifications back to /change-password, and the mobile (375px) view
+- Found that the test account hotel.mod1 has no moderator assignment in the database (providerType and providerId are null), so the hotel pages say "No access" for it; this is test data, not this page
+
+==================================================
+TASK-148 (ACC-1: ACC-01, ACC-18) - Register page
+==================================================
+Date: 2026-12-03
+Tool: Claude
+Prompt: Help me build the /register page (frontend): first name, last name, email, password and a mandatory terms-and-privacy checkbox, with inline errors for an invalid or already registered email, the password rules (8+ characters, a letter and a digit) and missing consent, and no admin option (ACC-18).
+What AI helped with:
+- Read the requirements (ACC-01, ACC-18), the backend register endpoint (RegisterDto, 400 field errors, 409 "Email is already registered") and the shared frontend code (apiFetch, FormField, Card, Button)
+- register-form.tsx: client checks that mirror RegisterDto (including the 72-byte limit), backend 400/409 field errors shown under the right field, a form-level message for other errors, and a success view that links to /login (registering does not log the user in)
+- page.tsx (static page + client form) and 13 tests in register-form.test.tsx
+What I did:
+- Pasted and reviewed the code; ran the tests (13 passed), tsc and lint (passed)
+- Tested in the browser with the backend running: empty form, invalid email, short password without a digit, unticked consent, an existing email (409), a new test email (account created), and the mobile (375px) view
+
+==================================================
+TASK-156 (ACC-11) - 403 and 404 pages
+==================================================
+Date: 2026-12-03
+Tool: Claude
+Prompt: Help me build friendly "not allowed" (403) and "not found" (404) pages for bookings or itineraries that aren't yours.
+What AI helped with:
+- Read ACC-11, the frontend README (error pages are not-found.tsx and forbidden.tsx at the root of src/app) and the Next.js docs for forbidden()
+- Found that forbidden() needs experimental.authInterrupts in next.config.ts; asked Hana before changing the shared config and she approved
+- not-found.tsx and forbidden.tsx using the shared ErrorState, the one-line config change, and 2 tests in error-pages.test.tsx
+What I did:
+- Pasted and reviewed the code; ran the tests (2 passed), tsc and lint (passed)
+- Tested in the browser on desktop and mobile (375px): an unknown URL shows the 404 page, and a temporary test page that called forbidden() showed the 403 page (deleted afterwards, not committed)
+
 ==================================================
 TASK-151 (ACC-4: ACC-06, ACC-09, ACC-19) - Account page
 ==================================================

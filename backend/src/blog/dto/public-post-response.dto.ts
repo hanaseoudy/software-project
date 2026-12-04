@@ -82,6 +82,12 @@ export class PublicPostDetailDto {
   @ApiProperty({ example: 3 })
   likesCount!: number;
 
+  @ApiProperty({
+    example: false,
+    description: 'BLG-06: whether the logged-in user has liked this post (Like or Unlike). Always false for guests.',
+  })
+  likedByMe!: boolean;
+
   @ApiProperty({ type: [PublicCommentDto], description: 'Visible comments, oldest first' })
   comments!: PublicCommentDto[];
 
