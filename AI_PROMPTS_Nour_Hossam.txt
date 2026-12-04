@@ -268,3 +268,17 @@ What AI helped with:
 What I did:
 - Pasted and reviewed the code; ran the tests (13 passed), tsc and lint (passed)
 - Tested in the browser with the backend running: empty form, invalid email, short password without a digit, unticked consent, an existing email (409), a new test email (account created), and the mobile (375px) view
+
+==================================================
+TASK-156 (ACC-11) - 403 and 404 pages
+==================================================
+Date: 2026-12-03
+Tool: Claude
+Prompt: Help me build friendly "not allowed" (403) and "not found" (404) pages for bookings or itineraries that aren't yours.
+What AI helped with:
+- Read ACC-11, the frontend README (error pages are not-found.tsx and forbidden.tsx at the root of src/app) and the Next.js docs for forbidden()
+- Found that forbidden() needs experimental.authInterrupts in next.config.ts; asked Hana before changing the shared config and she approved
+- not-found.tsx and forbidden.tsx using the shared ErrorState, the one-line config change, and 2 tests in error-pages.test.tsx
+What I did:
+- Pasted and reviewed the code; ran the tests (2 passed), tsc and lint (passed)
+- Tested in the browser on desktop and mobile (375px): an unknown URL shows the 404 page, and a temporary test page that called forbidden() showed the 403 page (deleted afterwards, not committed)

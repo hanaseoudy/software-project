@@ -40,6 +40,9 @@ const nextConfig: NextConfig = {
     // Verified locally on FND-1; on Vercel, external rewrites are handled by the
     // platform, so check uploads again on the first preview deployment.
     proxyClientMaxBodySize: "30mb",
+    // ACC-11: lets pages call forbidden() from next/navigation to show src/app/forbidden.tsx (403),
+    // the same way notFound() shows not-found.tsx.
+    authInterrupts: true,
   },
 };
 
