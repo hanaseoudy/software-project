@@ -296,3 +296,17 @@ What AI helped with:
 What I did:
 - Pasted and reviewed the code; ran the tests (14 passed), tsc and lint (passed)
 - Tested in the browser with the backend running: empty names and a 3-digit phone (errors, nothing saved), saving a phone with spaces and a new currency, removing the phone and reloading, logging out, and the mobile (375px) view
+
+==================================================
+TASK-202 (GEN-2: ACC-04, GEN-14) - Admin home page
+==================================================
+Date: 2026-12-03
+Tool: Claude
+Prompt: Help me build the admin home page (/admin/system) with links to accounts, moderators, providers, bookings, reports, audit log and create airline / hotel; admins land here after login.
+What AI helped with:
+- Read the task, the frontend README route map (/admin/system/...) and the existing admin layout (RouteGuard role admin) and homeFor (admins already go to /admin/system after login)
+- page.tsx: server-rendered page that greets the admin by first name from /auth/me (session recovery on 401; the links still show on other errors) and 9 link cards in 3 groups (Accounts, Providers, Activity), including the existing Analytics page
+- 4 tests in page.test.tsx (every link and its route, the groups, 401, other errors)
+What I did:
+- Pasted and reviewed the code; ran the tests (4 passed), tsc and lint (passed)
+- Tested in the browser as the admin: landed on /admin/system after login, checked the greeting and the links (Analytics opens; the other pages are later tasks), and the mobile (375px) view
