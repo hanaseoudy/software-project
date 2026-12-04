@@ -282,3 +282,17 @@ What AI helped with:
 What I did:
 - Pasted and reviewed the code; ran the tests (2 passed), tsc and lint (passed)
 - Tested in the browser on desktop and mobile (375px): an unknown URL shows the 404 page, and a temporary test page that called forbidden() showed the 403 page (deleted afterwards, not committed)
+
+==================================================
+TASK-151 (ACC-4: ACC-06, ACC-09, ACC-19) - Account page
+==================================================
+Date: 2026-12-03
+Tool: Claude
+Prompt: Help me build the /account page (frontend): log out (ACC-06), and edit first name, last name, phone number and preferred currency, saving only if every field passes validation, with field-level errors (GEN-02).
+What AI helped with:
+- Read ACC-06, ACC-09, ACC-19, the backend GET/PATCH /users/me (UpdateProfileDto: names not empty, phone 7 to 15 digits that may start with +, null removes it, currency from the supported list) and the shared frontend code (serverFetch, SessionRecovery, FormField, CurrencyPicker, useCurrentUser().logout, toasts)
+- page.tsx (server-rendered, loads GET /users/me, session recovery on 401, an error with "Try again" otherwise), account-form.tsx (client checks that mirror UpdateProfileDto, backend 400 field errors under the right field, emptied phone sent as null, success toast and navbar refresh) and logout-section.tsx (shared logout with an error and retry)
+- 14 tests in page.test.tsx, account-form.test.tsx and logout-section.test.tsx
+What I did:
+- Pasted and reviewed the code; ran the tests (14 passed), tsc and lint (passed)
+- Tested in the browser with the backend running: empty names and a 3-digit phone (errors, nothing saved), saving a phone with spaces and a new currency, removing the phone and reloading, logging out, and the mobile (375px) view
