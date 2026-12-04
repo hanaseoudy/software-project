@@ -2447,3 +2447,10 @@ edit 200 / delete 204 after confirmation (on a replica-set test database), post 
 comment reports 201, a guest sees "not found" on a draft and its author sees it, mobile
 375 px without horizontal scroll. Test data removed afterwards.
 ================================================
+================================================
+Date: 2026-12-04
+Student: Kenzy Ellkany
+Tool: Claude Code (Claude Opus 5.5)
+Related Requirement: BLG-06, BLG-07, GEN-10 (TASK-218, blog post page, review fix)
+Prompt (summary of the conversation): Forwarded the PR #222 review: reset PostInteractions and DraftFallback when the logged-in user changes (so one user's like state or private draft is never shown to another), add regression tests for switching accounts, verify against the real backend and run the e2e tests.
+How the output was used: The AI wrapped both components in a small wrapper keyed by the current user id (viewerKey), so a new account or a logout gets a fresh component and late answers for the old user are ignored. It added 5 tests (like state, late answer, comment edit box, draft after switching account, draft after logout) and checked that 4 of them fail on the old code. I checked the change, ran frontend lint, type-check, all tests and build, backend lint, unit and e2e tests (only the known ITN-20 quorum test failed locally, it needs ITN20_MONGOD_PATH), and tested account switching in a real browser against the local backend.

@@ -14,9 +14,16 @@ import { buttonVariants } from "@/components/ui/button";
 import { apiFetch } from "@/lib/api";
 
 import { PostArticle } from "./post-article";
-import type { BlogPost } from "./post-api";
+import { viewerKey, type BlogPost } from "./post-api";
 
+// Keyed by the viewer: when the account changes, the old result (maybe the previous user's
+// draft) is thrown away and the check runs again for the new viewer.
 export function DraftFallback({ id }: { id: string }) {
+  const { user, status } = useCurrentUser();
+  return <ViewerDraftFallback key={viewerKey(status, user?.id)} id={id} />;
+}
+
+function ViewerDraftFallback({ id }: { id: string }) {
   const { status } = useCurrentUser();
   const [result, setResult] = useState<{ state: "loading" } | { state: "draft"; post: BlogPost } | { state: "missing" }>({ state: "loading" });
 

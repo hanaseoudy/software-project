@@ -275,3 +275,91 @@ describe("Comments (BLG-05, BLG-07, GEN-09)", () => {
     expect(await screen.findByRole("heading", { name: "No comments yet" })).toBeInTheDocument();
   });
 });
+
+describe("Switching accounts on the same tab (no private state carried over)", () => {
+  const OTHER = { ...ME, id: "u2", firstName: "Sara", lastName: "M", email: "s@test.com" };
+  const as = (user: typeof ME | null) =>
+    mockUser.mockReturnValue({ status: user ? "authenticated" : "guest", user } as unknown as ReturnType<typeof useCurrentUser>);
+  // GET /posts/p1 answers for whoever is logged in now (the cookie decides on the real backend)
+  function answerPerUser(perUser: Record<string, () => Promise<unknown>>) {
+    const base = mockFetch.getMockImplementation()!;
+    mockFetch.mockImplementation(async (path: string, init?: unknown) => {
+      const current = mockUser.mock.results.at(-1)?.value as { user: { id: string } | null };
+      if (path === "/posts/p1" && !(init as { method?: string } | undefined)?.method) return perUser[current.user?.id ?? "guest"]() as never;
+      return base(path, init as never);
+    });
+  }
+  const page = (ui: React.ReactElement) => <ToastProvider>{ui}</ToastProvider>;
+
+  it("BLG-06: user B does not see user A's Unlike; the post is loaded again for B", async () => {
+    answerPerUser({ u1: async () => ({ ...POST, likedByMe: true }), u2: async () => ({ ...POST, likedByMe: false }) });
+    as(ME);
+    const { rerender } = render(page(<PostInteractions initial={POST} />));
+    expect(await screen.findByRole("button", { name: "Unlike" })).toBeInTheDocument();
+
+    as(OTHER);
+    rerender(page(<PostInteractions initial={POST} />));
+    expect(await screen.findByRole("button", { name: "Like" })).toHaveAttribute("aria-pressed", "false");
+    expect(screen.queryByRole("button", { name: "Unlike" })).not.toBeInTheDocument();
+    expect(mockFetch.mock.calls.filter(([path, init]) => path === "/posts/p1" && !init?.method)).toHaveLength(2);
+  });
+
+  it("BLG-06: a late answer for user A is ignored after user B logs in", async () => {
+    let answerA!: (post: BlogPost) => void;
+    answerPerUser({ u1: () => new Promise((resolve) => (answerA = resolve)), u2: async () => ({ ...POST, likedByMe: false }) });
+    as(ME);
+    const { rerender } = render(page(<PostInteractions initial={POST} />));
+    as(OTHER);
+    rerender(page(<PostInteractions initial={POST} />));
+    expect(await screen.findByRole("button", { name: "Like" })).toBeEnabled();
+
+    await act(async () => answerA({ ...POST, likedByMe: true, likesCount: 99 }));
+    expect(screen.getByRole("button", { name: "Like" })).toBeInTheDocument();
+    expect(screen.queryByText("99 likes")).not.toBeInTheDocument();
+  });
+
+  it("BLG-07: user A's comment edit box closes and user B gets no Edit / Delete on A's comment", async () => {
+    as(ME);
+    const { rerender } = render(page(<PostInteractions initial={POST} />));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Like" })).toBeEnabled());
+    fireEvent.click(within(commentItems()[1]).getByRole("button", { name: "Edit" }));
+    expect(screen.getByLabelText(/^Edit your comment/)).toBeInTheDocument();
+
+    as(OTHER);
+    rerender(page(<PostInteractions initial={POST} />));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Like" })).toBeEnabled());
+    expect(screen.queryByLabelText(/^Edit your comment/)).not.toBeInTheDocument();
+    expect(within(commentItems()[1]).queryByRole("button", { name: "Edit" })).not.toBeInTheDocument();
+    expect(within(commentItems()[1]).queryByRole("button", { name: "Delete" })).not.toBeInTheDocument();
+  });
+
+  it("GEN-10: user A's draft disappears when user B logs in (B gets 404 -> not found)", async () => {
+    answerPerUser({
+      u1: async () => ({ ...POST, status: "draft" }),
+      u2: async () => {
+        throw new ApiError(404, "Post not found");
+      },
+    });
+    as(ME);
+    const { rerender } = render(<DraftFallback id="p1" />);
+    expect(await screen.findByText("Draft: only you can see this post")).toBeInTheDocument();
+
+    as(OTHER);
+    rerender(<DraftFallback id="p1" />);
+    expect(await screen.findByRole("heading", { name: "Post not found" })).toBeInTheDocument();
+    expect(screen.queryByText("Three days in Luxor")).not.toBeInTheDocument();
+    expect(screen.queryByText("Draft: only you can see this post")).not.toBeInTheDocument();
+  });
+
+  it("GEN-10: user A's draft disappears after logout (guest)", async () => {
+    answerPerUser({ u1: async () => ({ ...POST, status: "draft" }) });
+    as(ME);
+    const { rerender } = render(<DraftFallback id="p1" />);
+    expect(await screen.findByText("Draft: only you can see this post")).toBeInTheDocument();
+
+    as(null);
+    rerender(<DraftFallback id="p1" />);
+    expect(await screen.findByRole("heading", { name: "Post not found" })).toBeInTheDocument();
+    expect(screen.queryByText("Three days in Luxor")).not.toBeInTheDocument();
+  });
+});

@@ -17,14 +17,21 @@ import { apiFetch, isApiError } from "@/lib/api";
 
 import { Comments } from "./comments";
 import { GuestAction } from "./guest-action";
-import type { BlogPost, PostComment } from "./post-api";
+import { viewerKey, type BlogPost, type PostComment } from "./post-api";
 
 interface LikeResult {
   liked: boolean;
   likesCount: number;
 }
 
+// A different viewer (logout, or another account logging in on the same tab) gets a fresh
+// copy with empty state, so one user's like state and comments are never shown to another.
 export function PostInteractions({ initial }: { initial: BlogPost }) {
+  const { user, status } = useCurrentUser();
+  return <ViewerInteractions key={viewerKey(status, user?.id)} initial={initial} />;
+}
+
+function ViewerInteractions({ initial }: { initial: BlogPost }) {
   const { user, status } = useCurrentUser();
   const toast = useToast();
   const loggedIn = status === "authenticated" && !!user;

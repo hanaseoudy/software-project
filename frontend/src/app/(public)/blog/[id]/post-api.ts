@@ -69,3 +69,8 @@ export function formatPostDate(value: string): string {
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? "" : date.toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" });
 }
+
+/** Identifies who is viewing (one user id, a guest, or still loading), to reset per-user state when it changes. */
+export function viewerKey(status: string, userId: string | undefined): string {
+  return status === "authenticated" && userId ? `user:${userId}` : status;
+}
