@@ -1082,3 +1082,29 @@ after (known ES-module problem). Frontend tsc, eslint, all 95 Jest suites
 (895 tests) and npm run build passed. The e2e tests were not run (they need a
 database).
 ================================================
+
+Date: 2026-12-05
+Student: Hana Seoudy
+Tool: Claude (Claude Code)
+Related Requirement: FLT-12 (a, b), FLT-22 (FLT-1 / TASK-160)
+
+Prompt:
+"review the code" before pushing, then "do your recommendation" for the two
+limits Claude found: (1) an outbound flight chosen on another results page
+was only checked for at least one free seat; (2) the departure date cannot be
+before the user's own today, even when the departure airport is still on
+the previous day.
+
+How the output was used:
+(1) Fixed: an outbound choice read with GET /api/flights/:id now needs a seat
+for every adult and child (infants take no seat); otherwise the choice is
+dropped and the user chooses again before entering passengers.
+(2) Left as it is (rare, never books anything wrong, same as hotel search).
+The review found no other code mistakes; my earlier report understated the
+number of new frontend tests (74, not 70). I reviewed the diff.
+
+Verification:
+New page test passes; putting back the old "at least 1 seat" check made it
+fail. Frontend tsc, eslint, all 95 Jest suites (896 tests) and npm run build
+passed.
+================================================
