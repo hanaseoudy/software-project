@@ -309,4 +309,18 @@ What AI helped with:
 - 4 tests in page.test.tsx (every link and its route, the groups, 401, other errors)
 What I did:
 - Pasted and reviewed the code; ran the tests (4 passed), tsc and lint (passed)
-- Tested in the browser as the admin: landed on /admin/system after login, checked the greeting and the links (Analytics opens; the other pages are later tasks), and the mobile (375px) view
+- Tested in the browser as the admin: landed on /admin/system after login, checked the greeting and the links (Analytics opens; the other pages are later tasks), and the mobile (375px) viewcd ..
+==================================================
+TASK-155 (ACC-10: ACC-17) - Admin: all bookings list
+==================================================
+Date: 2026-12-05
+Tool: Claude
+Prompt: Help me build the admin all-bookings page (/admin/system/bookings): a read-only, paginated list of flight and hotel bookings (reference, user, provider, dates, amount, status) with filters by type, status and date range, using GET /api/admin/bookings.
+What AI helped with:
+- Read ACC-17, ListBookingsQueryDto (type, status, from/to = the day the booking was made, UTC) and the response shape, plus the shared pagination, BookingStatusBadge and formatMoney
+- page.tsx: server-rendered read-only list (type and reference, user, airline or hotel, travel dates, amount, status badge, booked-on day) with empty, error, 400 and 401 states
+- booking-filters.tsx (type, status, booked from / to in the URL, back to page 1, end date not before start date) and booking-types.ts (URL and backend paths, UTC day formatting)
+- 14 tests in page.test.tsx and booking-types.test.ts
+What I did:
+- Downloaded and copied the files, reviewed the code; ran the tests (14 passed), tsc and lint (passed)
+- Tested in the browser as the admin: all bookings, the hotel filter, hotel + confirmed (empty state), an end date before the start date, page 2, and the mobile (375px) view
