@@ -301,6 +301,11 @@ Verification performed:
 Frontend tests (18/18), lint and type-check passed locally. The production build is
 checked by CI (Google Fonts is blocked in the sandbox). Screenshots were taken on a
 temporary demo page (not committed) against a mock API.
+================================================
+
+Date: 2026-11-30
+Student: Roaa Mahmoud
+Tool: Claude (Claude Code on claude.ai)
 Related Requirement: HTL-13 (Jira TASK-187); HTL-04, HTL-05, HTL-06, GEN-02, GEN-03, GEN-04
 Prompt:
 Build the hotel moderator's edit room page (/hotel/rooms/[roomId]): edit beds,
@@ -311,6 +316,15 @@ How the output was used:
 Claude wrote the server page (loads the room from GET /hotels/:id/rooms), the client
 editor, the validation rules and 27 Jest tests (rules, editor, page states). Remove,
 deactivate and delete ask for confirmation; backend 409 messages are shown as is.
+I will review the changes before the pull request is merged.
+Verification performed:
+Jest, ESLint and tsc passed locally; screenshots taken against a mock API. The
+production build needs Google Fonts and is checked by CI.
+================================================
+
+Date: 2026-11-30
+Student: Roaa Mahmoud
+Tool: Claude (Claude Code on claude.ai)
 Related Requirement: HTL-1 (Jira TASK-176); HTL-11, HTL-12, GEN-02, GEN-04, GEN-05
 Prompt:
 Build the public hotel search page (/hotels): city or country, check-in, check-out,
@@ -326,6 +340,26 @@ I will review the changes before the pull request is merged.
 Verification performed:
 Jest, ESLint and tsc passed locally; screenshots taken against a mock API. The
 production build needs Google Fonts and is checked by CI.
+================================================
+
+Date: 2026-11-30
+Student: Roaa Mahmoud
+Tool: Claude (Claude Code on claude.ai)
+Related Requirement: HTL-11 (Jira TASK-185); HTL-09, HTL-10, GEN-02, GEN-03
+Prompt:
+Build the hotel moderator's policies page (/hotel/policies): standard check-in and
+check-out times and cancellation tiers (unique days before check-in >= 0, refund
+0-100%), with add and remove rows, saved with PUT /api/hotels/:id/policies, with
+tests and screenshots.
+How the output was used:
+Claude wrote the server page (hotel id from /auth/me, current policies from
+GET /hotels/:id), the client form with per-row validation, a preview of the refund
+each guest would get (FLT-09 rule), and 21 Jest tests. Removing a saved tier asks
+first. I will review the changes before the pull request is merged.
+Verification performed:
+Jest, ESLint and tsc passed locally; screenshots taken against a mock API. The
+production build needs Google Fonts and is checked by CI.
+================================================
 
 Date: 2026-12-01
 Student: Roaa Mahmoud
@@ -342,3 +376,58 @@ I will review the changes before the pull request is merged.
 Verification performed:
 Backend nest build and lint passed; frontend Jest (46 tests), ESLint and tsc passed.
 Backend unit tests need Node 24 and are checked by CI.
+
+================================================
+
+Date: 2026-11-30
+Student: Roaa Mahmoud
+Tool: Claude (Claude Code on claude.ai)
+Related Requirement: HTL-16 (Jira TASK-190, bonus); HTL-26, GEN-02, GEN-04, GEN-05
+Prompt:
+Build the hotel moderator's reviews page (/hotel/reviews): read the hotel's reviews
+with GET /api/hotels/:id/reviews and reply to them with POST /api/reviews/:id/reply,
+with tests and screenshots.
+How the output was used:
+Claude wrote the server page (hotel id from /auth/me, one page of 10 reviews, average
+rating, pagination, empty and error states), the client reply form (1 to 1000
+characters, one reply per review, 409 shown with a reload link) and 15 Jest tests.
+I will review the changes before the pull request is merged.
+Verification performed:
+Jest, ESLint and tsc passed locally; screenshots taken against a mock API. The
+production build needs Google Fonts and is checked by CI.
+================================================
+
+Date: 2026-12-04
+Student: Roaa Mahmoud
+Tool: Claude (Claude Code on claude.ai)
+Related Requirement: HTL-2 (Jira TASK-211); HTL-02, HTL-15, HTL-24, GEN-04, GEN-05, GEN-09, GEN-10, ACC-10
+Prompt:
+Start on my next tasks. Build the public hotel details page (/hotels/[id]): profile, photos,
+amenities, check-in and check-out times, cancellation policy, rating, reviews (newest first,
+paginated), free rooms for chosen dates with total stay price, choose one or more rooms to book,
+Save button, and Report / Hide / Delete on reviews, using the existing backend routes.
+How the output was used:
+Claude wrote the server page, the date form, the room picker, the review actions wrapper, the
+URL helpers and 34 Jest tests (data, dates, rooms, reviews, pagination, guest/user/moderator
+booking, errors). The Book link goes to the booking page built in HTL-3 and guests go to login
+first. I will review the changes before the pull request is merged.
+Verification performed:
+Jest, ESLint and tsc passed locally. The production build needs Google Fonts and is checked by CI.
+================================================
+
+Date: 2026-12-04
+Student: Roaa Mahmoud
+Tool: Claude (Claude Code on claude.ai)
+Related Requirement: HTL-14 (Jira TASK-188); HTL-22, ACC-11, GEN-04, GEN-05, GEN-11
+Prompt:
+Start on my next tasks. Build the hotel moderator reservations page (/hotel/reservations):
+guest, dates and status of the hotel reservations, filter by status, 10 per page, using the
+existing GET /api/hotels/:id/reservations.
+How the output was used:
+Claude wrote the server page, the types and URL helpers, and 16 Jest tests (data, empty,
+filter, pagination, no hotel, 401, 403, 404, 400). The status shows with the shared booking
+status badge and the total with formatMoney. I will review the changes before the pull request
+is merged.
+Verification performed:
+Jest, ESLint and tsc passed locally. The production build needs Google Fonts and is checked by CI.
+================================================
