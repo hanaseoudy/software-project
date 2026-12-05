@@ -169,6 +169,28 @@ describe("/flights page (FLT-11, FLT-12, FLT-15, GEN-04, GEN-05, GEN-06)", () =>
     expect(linkHref("Choose Economy on return flight MS902 and continue")).toContain("flight=f1&cabin=ECONOMY&return=r1");
   });
 
+  it("drops an outbound choice on another page whose cabin no longer has a seat for every adult and child", async () => {
+    mockServerFetch.mockImplementation(async (path: string) => {
+      if (path === "/flights/f1") {
+        return {
+          _id: "f1",
+          flightNumber: "MS901",
+          status: "SCHEDULED",
+          departureAirport: CAI,
+          arrivalAirport: DXB,
+          departureTime: "2026-12-10T08:00:00.000Z",
+          arrivalTime: "2026-12-10T11:00:00.000Z",
+          // 2 adults + 1 child need 3 seats (the infant needs none); only 2 are left.
+          cabins: [{ cabinId: "c", cabinClass: "ECONOMY", totalSeats: 50, seatsRemaining: 2, price: 200, freeBags: 1, maxBagWeightKg: 23 }],
+        } as never;
+      }
+      return { outbound: pageOf([flight("f11", "MS111")], 11, 2), return: pageOf([back("r1", "MS902")]) } as never;
+    });
+    await renderPage({ ...ROUND, children: "1", page: "2", out: "f1", cabin: "ECONOMY" });
+    expect(screen.getByRole("status")).toHaveTextContent("Step 1: choose an outbound flight and cabin.");
+    expect(screen.queryByRole("link", { name: /and continue/ })).not.toBeInTheDocument();
+  });
+
   it("ignores an outbound choice that can no longer be booked", async () => {
     mockServerFetch.mockImplementation(async (path: string) => {
       if (path === "/flights/gone") throw new ApiError(404, "Flight not found");

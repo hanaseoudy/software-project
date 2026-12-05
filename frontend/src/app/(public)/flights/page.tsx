@@ -16,6 +16,7 @@ import {
   valuesFromParams,
   type ChosenOutbound,
   type FlightSearchResponse,
+  type FlightSearchValues,
 } from "./search-params";
 
 // FLT-1 (FLT-11, FLT-12 a/c, FLT-15, FLT-30, GEN-04, GEN-05, GEN-06): /flights, open to guests
@@ -36,10 +37,17 @@ type SearchParams = Record<string, string | string[] | undefined>;
 
 /**
  * Round trip: the outbound flight and cabin in ?out=&cabin=. It is usually on the outbound page
- * shown; otherwise it is read with GET /api/flights/:id. A choice that is gone (not Scheduled,
- * no such cabin, not found) is ignored, so the user simply chooses again.
+ * shown (the search lists only cabins with enough seats for the party); otherwise it is read
+ * with GET /api/flights/:id and its cabin must still have a seat for every adult and child
+ * (infants take no seat, FLT-12 b). A choice that is gone (not Scheduled, no such cabin, too few
+ * seats, not found) is ignored, so the user chooses again before entering any passenger.
  */
-async function resolveChoice(data: FlightSearchResponse, out?: string, cabin?: string): Promise<ChosenOutbound | undefined> {
+async function resolveChoice(
+  data: FlightSearchResponse,
+  values: FlightSearchValues,
+  out?: string,
+  cabin?: string,
+): Promise<ChosenOutbound | undefined> {
   if (!data.return || !out || !cabin) return undefined;
   const listed = data.outbound.items.find((flight) => flight._id === out);
   if (listed) {
@@ -47,9 +55,11 @@ async function resolveChoice(data: FlightSearchResponse, out?: string, cabin?: s
       ? { flightId: out, flightNumber: listed.flightNumber, arrivalTime: listed.arrivalTime, cabinClass: cabin }
       : undefined;
   }
+  const seatsNeeded = Number(values.adults) + Number(values.children);
   try {
     const flight = await serverFetch<FlightDetailsData>(`/flights/${encodeURIComponent(out)}`);
-    const ok = flight.status === "SCHEDULED" && flight.cabins.some((c) => c.cabinClass === cabin && c.seatsRemaining > 0);
+    const ok =
+      flight.status === "SCHEDULED" && flight.cabins.some((c) => c.cabinClass === cabin && c.seatsRemaining >= seatsNeeded);
     return ok ? { flightId: out, flightNumber: flight.flightNumber, arrivalTime: flight.arrivalTime, cabinClass: cabin } : undefined;
   } catch {
     return undefined;
@@ -72,7 +82,7 @@ export default async function FlightSearchPage({ searchParams }: { searchParams:
   if (hasSearch(params)) {
     try {
       data = await serverFetch<FlightSearchResponse>(`/flights/search?${backendQuery(values, pages)}`);
-      choice = await resolveChoice(data, out, cabin);
+      choice = await resolveChoice(data, values, out, cabin);
     } catch (error) {
       if (isApiError(error) && error.status === 400) {
         if (Object.keys(error.fieldErrors).length > 0) fieldErrors = error.fieldErrors;
