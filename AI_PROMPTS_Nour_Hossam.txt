@@ -310,3 +310,17 @@ What AI helped with:
 What I did:
 - Pasted and reviewed the code; ran the tests (4 passed), tsc and lint (passed)
 - Tested in the browser as the admin: landed on /admin/system after login, checked the greeting and the links (Analytics opens; the other pages are later tasks), and the mobile (375px) view
+==================================================
+TASK-154 (ACC-9: ACC-15) - Admin: providers list (deactivate / reactivate)
+==================================================
+Date: 2026-12-05
+Tool: Claude
+Prompt: Help me build the admin providers page (/admin/system/providers): hotels and airlines with their status, and deactivate or reactivate with confirmation, using GET /api/airlines, GET /api/hotels and PATCH /api/admin/providers/:type/:id/deactivate|reactivate.
+What AI helped with:
+- Read ACC-15 and the provider endpoints (200 with isActive, 404 not found, 409 already deactivated / already active) and my BE-5 admin lists (sorted by name, 10 per page)
+- page.tsx: server-rendered with an Airlines / Hotels tab in the URL (?type=), shared pagination, Active / Deactivated badges, empty, error and 401 states, and a "Create an airline / hotel" link
+- provider-actions.tsx: deactivate and reactivate, each after the shared ConfirmDialog explaining what happens (listings hidden, confirmed bookings stay valid, moderators notified), then a toast and a list refresh; a 409 keeps the dialog open with the message
+- provider-types.ts (URL and backend paths) and 13 tests
+What I did:
+- Downloaded and copied the files, reviewed the code; ran the tests (13 passed), tsc and lint (passed)
+- Tested in the browser as the admin: deactivated and reactivated an airline (the airline moderator got the "deactivated" in-app notification and gets "No access" on this admin page), the hotel tab, and the mobile (375px) view; reactivated the test hotel afterwards
