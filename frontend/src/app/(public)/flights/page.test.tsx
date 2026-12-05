@@ -35,7 +35,26 @@ function flight(id: string, number: string, overrides: Partial<FlightSearchFligh
   };
 }
 
+/** One page of a list, as GET /api/flights/search returns it with page / returnPage. */
+const pageOf = (items: FlightSearchFlight[], total = items.length, page = 1) => ({
+  items,
+  total,
+  page,
+  pageSize: 10,
+  totalPages: Math.ceil(total / 10),
+});
+
+const back = (id: string, number: string, overrides: Partial<FlightSearchFlight> = {}) =>
+  flight(id, number, {
+    departureAirport: DXB,
+    arrivalAirport: CAI,
+    departureTime: "2026-12-15T08:00:00.000Z",
+    arrivalTime: "2026-12-15T11:00:00.000Z",
+    ...overrides,
+  });
+
 const ONE_WAY = { departureAirport: "CAI", arrivalAirport: "DXB", departureDate: "2026-12-10", adults: "2", infants: "1" };
+const ROUND = { ...ONE_WAY, returnDate: "2026-12-15" };
 
 async function renderPage(params: Record<string, string> = ONE_WAY) {
   render(await FlightSearchPage({ searchParams: Promise.resolve(params) }));
@@ -53,12 +72,12 @@ describe("/flights page (FLT-11, FLT-12, FLT-15, GEN-04, GEN-05, GEN-06)", () =>
     expect(mockServerFetch).not.toHaveBeenCalled();
   });
 
-  it("searches on the server and lists flights in each airport's local time with a way to select a cabin", async () => {
-    mockServerFetch.mockResolvedValue({ outbound: [flight("f1", "MS901")] });
-    await renderPage({ ...ONE_WAY, cabinClass: "", sortBy: "price", sortOrder: "asc" });
+  it("searches on the server for page 1 and lists flights in local times with a way to select a cabin", async () => {
+    mockServerFetch.mockResolvedValue({ outbound: pageOf([flight("f1", "MS901")]) });
+    await renderPage({ ...ONE_WAY, sortBy: "price", sortOrder: "asc" });
 
     expect(mockServerFetch).toHaveBeenCalledWith(
-      "/flights/search?departureAirport=CAI&arrivalAirport=DXB&departureDate=2026-12-10&adults=2&children=0&infants=1&sortBy=price&sortOrder=asc",
+      "/flights/search?departureAirport=CAI&arrivalAirport=DXB&departureDate=2026-12-10&adults=2&children=0&infants=1&sortBy=price&sortOrder=asc&page=1",
     );
     expect(screen.getByRole("heading", { name: "CAI to DXB" })).toBeInTheDocument();
     expect(screen.getByText(/2 adults, 1 infant/)).toBeInTheDocument();
@@ -74,37 +93,35 @@ describe("/flights page (FLT-11, FLT-12, FLT-15, GEN-04, GEN-05, GEN-06)", () =>
   });
 
   it("GEN-04: says no flights were found in friendly words", async () => {
-    mockServerFetch.mockResolvedValue({ outbound: [] });
+    mockServerFetch.mockResolvedValue({ outbound: pageOf([]) });
     await renderPage();
     expect(screen.getByRole("heading", { name: "No flights found" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /Select/ })).not.toBeInTheDocument();
   });
 
-  it("GEN-05: shows 10 flights a page and the page links keep the search", async () => {
-    mockServerFetch.mockResolvedValue({ outbound: Array.from({ length: 12 }, (_, i) => flight(`f${i + 1}`, `MS${100 + i + 1}`)) });
+  it("GEN-05: asks the backend for the URL's page and links the other pages with the same search", async () => {
+    mockServerFetch.mockResolvedValue({ outbound: pageOf([flight("f11", "MS111"), flight("f12", "MS112")], 12, 2) });
     await renderPage({ ...ONE_WAY, page: "2" });
-    const list = screen.getByRole("list", { name: "Flights" });
-    expect(within(list).getAllByRole("article").map((a) => within(a).getByRole("heading").textContent)).toEqual([
-      "EgyptAir MS111",
-      "EgyptAir MS112",
-    ]);
+    expect(mockServerFetch).toHaveBeenCalledWith(expect.stringMatching(/&page=2$/));
+    expect(screen.getByRole("heading", { name: /Flights \(12 flights\)/ })).toBeInTheDocument();
     const nav = screen.getByRole("navigation", { name: "Flights pages" });
     const previous = within(nav).getByRole("link", { name: "Previous page" }).getAttribute("href")!;
     expect(previous).toContain("departureAirport=CAI");
     expect(previous).not.toContain("page=");
   });
 
-  it("FLT-12(a): a round trip shows outbound and return side by side; the return needs an outbound choice first", async () => {
-    const back = flight("r1", "MS902", {
-      departureAirport: DXB,
-      arrivalAirport: CAI,
-      departureTime: "2026-12-15T08:00:00.000Z",
-      arrivalTime: "2026-12-15T11:00:00.000Z",
-    });
-    mockServerFetch.mockResolvedValue({ outbound: [flight("f1", "MS901")], return: [back] });
-    const params = { ...ONE_WAY, returnDate: "2026-12-15" };
-    await renderPage(params);
+  it("GEN-05: a page past the end offers the first page", async () => {
+    mockServerFetch.mockResolvedValue({ outbound: pageOf([], 12, 5) });
+    await renderPage({ ...ONE_WAY, page: "5" });
+    expect(screen.getByText("There are no flights on this page. Go back to the first page.")).toBeInTheDocument();
+    expect(linkHref("First page")).not.toContain("page=");
+  });
 
+  it("FLT-12(a): a round trip asks for both pages and shows outbound and return side by side", async () => {
+    mockServerFetch.mockResolvedValue({ outbound: pageOf([flight("f1", "MS901")]), return: pageOf([back("r1", "MS902")]) });
+    await renderPage({ ...ROUND, returnPage: "2" });
+
+    expect(mockServerFetch).toHaveBeenCalledWith(expect.stringMatching(/&page=1&returnPage=2$/));
     expect(screen.getByRole("heading", { name: /Outbound flights/ })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /Return flights/ })).toBeInTheDocument();
     expect(within(screen.getByRole("list", { name: "Return flights" })).getAllByText("Choose your outbound flight first.")).toHaveLength(2);
@@ -113,19 +130,15 @@ describe("/flights page (FLT-11, FLT-12, FLT-15, GEN-04, GEN-05, GEN-06)", () =>
     expect(choose.get("out")).toBe("f1");
     expect(choose.get("cabin")).toBe("ECONOMY");
     expect(choose.get("returnDate")).toBe("2026-12-15");
+    expect(choose.get("returnPage")).toBe("2");
   });
 
   it("FLT-12(a): after the outbound choice, a return flight in the same cabin goes to booking with both flights", async () => {
-    const back = flight("r1", "MS902", {
-      departureAirport: DXB,
-      arrivalAirport: CAI,
-      departureTime: "2026-12-15T08:00:00.000Z",
-      arrivalTime: "2026-12-15T11:00:00.000Z",
-    });
-    const tooEarly = flight("r2", "MS904", { departureAirport: DXB, arrivalAirport: CAI, departureTime: "2026-12-10T10:00:00.000Z" });
-    mockServerFetch.mockResolvedValue({ outbound: [flight("f1", "MS901")], return: [back, tooEarly] });
-    await renderPage({ ...ONE_WAY, returnDate: "2026-12-15", out: "f1", cabin: "ECONOMY" });
+    const tooEarly = back("r2", "MS904", { departureTime: "2026-12-10T10:00:00.000Z" });
+    mockServerFetch.mockResolvedValue({ outbound: pageOf([flight("f1", "MS901")]), return: pageOf([back("r1", "MS902"), tooEarly]) });
+    await renderPage({ ...ROUND, out: "f1", cabin: "ECONOMY" });
 
+    expect(mockServerFetch).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("status")).toHaveTextContent("Outbound chosen: flight MS901, Economy.");
     expect(screen.getByText("Chosen")).toBeInTheDocument();
     expect(linkHref("Choose Economy on return flight MS902 and continue")).toBe(
@@ -135,9 +148,33 @@ describe("/flights page (FLT-11, FLT-12, FLT-15, GEN-04, GEN-05, GEN-06)", () =>
     expect(screen.getByText("Leaves before your outbound flight lands.")).toBeInTheDocument();
   });
 
-  it("ignores an outbound choice that is no longer in the results", async () => {
-    mockServerFetch.mockResolvedValue({ outbound: [flight("f1", "MS901")], return: [] });
-    await renderPage({ ...ONE_WAY, returnDate: "2026-12-15", out: "gone", cabin: "ECONOMY" });
+  it("keeps an outbound choice that is on another outbound page by reading that flight", async () => {
+    mockServerFetch.mockImplementation(async (path: string) => {
+      if (path === "/flights/f1") {
+        return {
+          _id: "f1",
+          flightNumber: "MS901",
+          status: "SCHEDULED",
+          departureAirport: CAI,
+          arrivalAirport: DXB,
+          departureTime: "2026-12-10T08:00:00.000Z",
+          arrivalTime: "2026-12-10T11:00:00.000Z",
+          cabins: [{ cabinId: "c", cabinClass: "ECONOMY", totalSeats: 50, seatsRemaining: 8, price: 200, freeBags: 1, maxBagWeightKg: 23 }],
+        } as never;
+      }
+      return { outbound: pageOf([flight("f11", "MS111")], 11, 2), return: pageOf([back("r1", "MS902")]) } as never;
+    });
+    await renderPage({ ...ROUND, page: "2", out: "f1", cabin: "ECONOMY" });
+    expect(screen.getByRole("status")).toHaveTextContent("Outbound chosen: flight MS901, Economy.");
+    expect(linkHref("Choose Economy on return flight MS902 and continue")).toContain("flight=f1&cabin=ECONOMY&return=r1");
+  });
+
+  it("ignores an outbound choice that can no longer be booked", async () => {
+    mockServerFetch.mockImplementation(async (path: string) => {
+      if (path === "/flights/gone") throw new ApiError(404, "Flight not found");
+      return { outbound: pageOf([flight("f1", "MS901")]), return: pageOf([]) } as never;
+    });
+    await renderPage({ ...ROUND, out: "gone", cabin: "ECONOMY" });
     expect(screen.getByText(/choose an outbound flight and cabin\./)).toBeInTheDocument();
     expect(screen.queryByText("Chosen")).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "No flights found" })).toBeInTheDocument();

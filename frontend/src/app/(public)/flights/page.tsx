@@ -5,17 +5,27 @@ import { parsePageParam } from "@/components/pagination";
 import { isApiError, type FieldErrors } from "@/lib/api";
 import { serverFetch } from "@/lib/api/server";
 
+import type { FlightDetailsData } from "./[id]/flight-details";
 import { FlightResults } from "./flight-results";
 import { FlightSearchForm } from "./search-form";
-import { first, hasSearch, resultsHref, searchQuery, valuesFromParams, type FlightSearchResponse } from "./search-params";
+import {
+  backendQuery,
+  first,
+  hasSearch,
+  resultsHref,
+  valuesFromParams,
+  type ChosenOutbound,
+  type FlightSearchResponse,
+} from "./search-params";
 
 // FLT-1 (FLT-11, FLT-12 a/c, FLT-15, FLT-30, GEN-04, GEN-05, GEN-06): /flights, open to guests
 // and registered users. PDF §9 flight search: Dynamic SSR. The search is in the URL; the page
 // asks GET /api/flights/search on the server (only Scheduled flights of active airlines with
-// enough free seats, FLT-30) and shows each list 10 flights a page (the backend returns whole
-// lists). Backend field errors (400) go back to the form next to their fields (GEN-02); a 400
-// with one message (for example "minPrice cannot be greater than maxPrice") is shown above the
-// results. ApiError is never re-thrown (frontend/README.md, "Errors in Server Components").
+// enough free seats, FLT-30) with page and returnPage, so the backend returns each list one page
+// of 10 at a time (GEN-05). Backend field errors (400) go back to the form next to their fields
+// (GEN-02); a 400 with one message (for example "minPrice cannot be greater than maxPrice") is
+// shown above the results. ApiError is never re-thrown (frontend/README.md, "Errors in Server
+// Components").
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
@@ -24,24 +34,45 @@ export const metadata: Metadata = {
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
+/**
+ * Round trip: the outbound flight and cabin in ?out=&cabin=. It is usually on the outbound page
+ * shown; otherwise it is read with GET /api/flights/:id. A choice that is gone (not Scheduled,
+ * no such cabin, not found) is ignored, so the user simply chooses again.
+ */
+async function resolveChoice(data: FlightSearchResponse, out?: string, cabin?: string): Promise<ChosenOutbound | undefined> {
+  if (!data.return || !out || !cabin) return undefined;
+  const listed = data.outbound.items.find((flight) => flight._id === out);
+  if (listed) {
+    return listed.cabins.some((c) => c.cabinClass === cabin)
+      ? { flightId: out, flightNumber: listed.flightNumber, arrivalTime: listed.arrivalTime, cabinClass: cabin }
+      : undefined;
+  }
+  try {
+    const flight = await serverFetch<FlightDetailsData>(`/flights/${encodeURIComponent(out)}`);
+    const ok = flight.status === "SCHEDULED" && flight.cabins.some((c) => c.cabinClass === cabin && c.seatsRemaining > 0);
+    return ok ? { flightId: out, flightNumber: flight.flightNumber, arrivalTime: flight.arrivalTime, cabinClass: cabin } : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export default async function FlightSearchPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const params = await searchParams;
   const values = valuesFromParams(params);
-  const pages = {
-    page: parsePageParam(params.page),
-    returnPage: parsePageParam(params.returnPage),
-    out: first(params.out) || undefined,
-    cabin: first(params.cabin) || undefined,
-  };
+  const pages = { page: parsePageParam(params.page), returnPage: parsePageParam(params.returnPage) };
+  const out = first(params.out) || undefined;
+  const cabin = first(params.cabin) || undefined;
 
   let data: FlightSearchResponse | null = null;
+  let choice: ChosenOutbound | undefined;
   let fieldErrors: FieldErrors = {};
   let invalid: string | null = null;
   let failure: string | null = null;
 
   if (hasSearch(params)) {
     try {
-      data = await serverFetch<FlightSearchResponse>(`/flights/search?${searchQuery(values)}`);
+      data = await serverFetch<FlightSearchResponse>(`/flights/search?${backendQuery(values, pages)}`);
+      choice = await resolveChoice(data, out, cabin);
     } catch (error) {
       if (isApiError(error) && error.status === 400) {
         if (Object.keys(error.fieldErrors).length > 0) fieldErrors = error.fieldErrors;
@@ -66,7 +97,7 @@ export default async function FlightSearchPage({ searchParams }: { searchParams:
         <ErrorState
           title="We couldn't search flights"
           message={failure}
-          backHref={resultsHref(values, pages)}
+          backHref={resultsHref(values, { ...pages, out, cabin })}
           backLabel="Try again"
         />
       )}
@@ -75,7 +106,7 @@ export default async function FlightSearchPage({ searchParams }: { searchParams:
           {invalid ? `${invalid}. Please change the search and try again.` : "Please fix the highlighted fields and search again."}
         </p>
       )}
-      {data && <FlightResults data={data} values={values} pages={pages} />}
+      {data && <FlightResults data={data} values={values} pages={pages} choice={choice} />}
     </main>
   );
 }

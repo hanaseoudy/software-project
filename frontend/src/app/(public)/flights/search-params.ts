@@ -3,11 +3,11 @@
 //   departureAirport, arrivalAirport (IATA codes), departureDate, returnDate (YYYY-MM-DD, the
 //   local date at the departure airport), adults, children, infants, cabinClass, minPrice,
 //   maxPrice, sortBy (price | duration | departureTime), sortOrder (asc | desc).
-// The page adds its own keys: page and returnPage (GEN-05, one per list) and out + cabin (the
-// outbound flight already chosen on a round trip). The browser checks the backend's rules
-// first; the backend still decides (GEN-13).
+// page and returnPage (GEN-05) page the outbound and return lists; the backend returns one page
+// of 10 of each. The page adds out + cabin (the outbound flight already chosen on a round
+// trip). The browser checks the backend's rules first; the backend still decides (GEN-13).
 
-import type { FieldErrors } from "@/lib/api";
+import type { FieldErrors, Paginated } from "@/lib/api";
 
 export interface FlightSearchValues {
   departureAirport: string;
@@ -57,10 +57,21 @@ export interface FlightSearchFlight {
   cabins: FlightSearchCabin[];
 }
 
-/** GET /api/flights/search: `return` only on a round trip. The backend does not page these lists. */
+/**
+ * GET /api/flights/search with page (and returnPage): each list is one page of 10 (GEN-05).
+ * `return` only on a round trip.
+ */
 export interface FlightSearchResponse {
-  outbound: FlightSearchFlight[];
-  return?: FlightSearchFlight[];
+  outbound: Paginated<FlightSearchFlight>;
+  return?: Paginated<FlightSearchFlight>;
+}
+
+/** Round trip: the outbound flight and cabin already chosen (it may be on another page). */
+export interface ChosenOutbound {
+  flightId: string;
+  flightNumber: string;
+  arrivalTime: string;
+  cabinClass: string;
 }
 
 export const CABIN_CLASSES = [
@@ -86,9 +97,6 @@ export const SORT_OPTIONS = [
 ] as const;
 
 const SORT_BY = ["departureTime", "price", "duration"];
-
-/** GEN-05: the backend returns whole lists, so the page shows them 10 at a time. */
-export const PAGE_SIZE = 10;
 
 type Params = Record<string, string | string[] | undefined>;
 
@@ -149,6 +157,17 @@ export function searchQuery(values: FlightSearchValues): string {
   return query.toString();
 }
 
+/**
+ * The GET /api/flights/search query with the pages (GEN-05). Sending page makes the backend
+ * return each list as one page of 10; returnPage is the page of the return list.
+ */
+export function backendQuery(values: FlightSearchValues, pages: Pick<ResultPages, "page" | "returnPage"> = {}): string {
+  const query = new URLSearchParams(searchQuery(values));
+  query.set("page", String(pages.page ?? 1));
+  if (values.returnDate) query.set("returnPage", String(pages.returnPage ?? 1));
+  return query.toString();
+}
+
 /** A /flights URL for the same search, with the pages and round-trip choice given. */
 export function resultsHref(values: FlightSearchValues, pages: ResultPages = {}): string {
   const query = new URLSearchParams(searchQuery(values));
@@ -174,12 +193,6 @@ export function bookingHref(
   return `/flights/book?${query}`;
 }
 
-/** One page (10) of a whole list, the page number kept within the list. */
-export function pageOf<T>(items: T[], requested: number): { items: T[]; page: number; totalPages: number } {
-  const totalPages = Math.ceil(items.length / PAGE_SIZE);
-  const page = Math.min(Math.max(1, requested), Math.max(1, totalPages));
-  return { items: items.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE), page, totalPages };
-}
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 

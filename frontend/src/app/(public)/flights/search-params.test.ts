@@ -1,7 +1,7 @@
 import {
+  backendQuery,
   bookingHref,
   formatDuration,
-  pageOf,
   resultsHref,
   searchQuery,
   validateSearch,
@@ -103,11 +103,14 @@ describe("flight search params (FLT-11, FLT-12, FLT-15)", () => {
     expect(validateSearch({ ...VALID, minPrice: "-1" }, false, TODAY).minPrice).toBeDefined();
   });
 
-  it("GEN-05: shows 10 flights a page and keeps the page within the list", () => {
-    const list = Array.from({ length: 23 }, (_, i) => i + 1);
-    expect(pageOf(list, 1)).toEqual({ items: list.slice(0, 10), page: 1, totalPages: 3 });
-    expect(pageOf(list, 3).items).toEqual([21, 22, 23]);
-    expect(pageOf(list, 9).page).toBe(3);
+  it("GEN-05: always asks the backend for pages; returnPage only on a round trip", () => {
+    const oneWay = new URLSearchParams(backendQuery(VALID));
+    expect(oneWay.get("page")).toBe("1");
+    expect(oneWay.has("returnPage")).toBe(false);
+    const round = new URLSearchParams(backendQuery({ ...VALID, returnDate: "2026-12-15" }, { page: 2, returnPage: 3 }));
+    expect(round.get("page")).toBe("2");
+    expect(round.get("returnPage")).toBe("3");
+    expect(round.get("departureAirport")).toBe("CAI");
   });
 
   it("writes the duration in hours and minutes", () => {

@@ -3,7 +3,8 @@
 //   one way:    choose a flight's cabin -> /flights/book (FLT-3)
 //   round trip: choose the outbound cabin (?out=&cabin=), then a return flight in the same
 //               cabin -> /flights/book. Agreed decision: the two lists are side by side.
-// Times are each airport's local time (GEN-06). Each list shows 10 flights a page (GEN-05).
+// Times are each airport's local time (GEN-06). The backend returns each list one page of 10 at
+// a time (GEN-05); the page links keep the search, the other list's page and the choice.
 
 import { Check, PlaneLanding, PlaneTakeoff } from "lucide-react";
 import Link from "next/link";
@@ -12,15 +13,16 @@ import { EmptyState } from "@/components/feedback";
 import { Pagination } from "@/components/pagination";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
+import type { Paginated } from "@/lib/api";
 import { formatAirportDateTime, formatMoney } from "@/lib/format";
 
 import {
   bookingHref,
   cabinLabel,
   formatDuration,
-  pageOf,
   partyText,
   resultsHref,
+  type ChosenOutbound,
   type FlightSearchCabin,
   type FlightSearchFlight,
   type FlightSearchResponse,
@@ -31,26 +33,23 @@ import {
 interface Props {
   data: FlightSearchResponse;
   values: FlightSearchValues;
-  /** The page of each list and, on a round trip, the outbound flight and cabin chosen. */
-  pages: ResultPages;
+  /** The page of each list (as in the URL). */
+  pages: Pick<ResultPages, "page" | "returnPage">;
+  /** Round trip: the outbound flight and cabin chosen, checked by the page (it may be on another page). */
+  choice?: ChosenOutbound;
 }
 
 const plural = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
 
-export function FlightResults({ data, values, pages }: Props) {
+export function FlightResults({ data, values, pages, choice }: Props) {
   const roundTrip = data.return !== undefined;
-  // A stale ?out= (not in the list, or that cabin is gone) is ignored.
-  const chosen = roundTrip ? data.outbound.find((flight) => flight._id === pages.out) : undefined;
-  const chosenCabin = chosen?.cabins.find((cabin) => cabin.cabinClass === pages.cabin);
-  const choice = chosen && chosenCabin ? { flight: chosen, cabin: chosenCabin } : undefined;
-  const keep: ResultPages = { page: pages.page, returnPage: pages.returnPage, out: choice?.flight._id, cabin: choice?.cabin.cabinClass };
+  const keep: ResultPages = { page: pages.page, returnPage: pages.returnPage, out: choice?.flightId, cabin: choice?.cabinClass };
 
   const outbound = (
     <FlightList
       id="outbound"
       title={roundTrip ? "Outbound flights" : "Flights"}
-      flights={data.outbound}
-      page={pages.page ?? 1}
+      list={data.outbound}
       pageHref={(page) => resultsHref(values, { ...keep, page })}
       action={(flight, cabin) => {
         if (!roundTrip) {
@@ -64,8 +63,7 @@ export function FlightResults({ data, values, pages }: Props) {
             </Link>
           );
         }
-        const isChosen = choice?.flight._id === flight._id && choice.cabin.cabinClass === cabin.cabinClass;
-        if (isChosen) {
+        if (choice?.flightId === flight._id && choice.cabinClass === cabin.cabinClass) {
           return (
             <span className="flex items-center gap-1 font-heading text-sm" aria-current="true">
               <Check aria-hidden="true" className="size-4" /> Chosen
@@ -99,20 +97,19 @@ export function FlightResults({ data, values, pages }: Props) {
     <FlightList
       id="return"
       title="Return flights"
-      flights={data.return ?? []}
-      page={pages.returnPage ?? 1}
+      list={data.return!}
       pageHref={(returnPage) => resultsHref(values, { ...keep, returnPage })}
       action={(flight, cabin) => {
         if (!choice) return <span className="text-sm">Choose your outbound flight first.</span>;
-        if (cabin.cabinClass !== choice.cabin.cabinClass) {
-          return <span className="text-sm">Not the {cabinLabel(choice.cabin.cabinClass)} cabin you chose.</span>;
+        if (cabin.cabinClass !== choice.cabinClass) {
+          return <span className="text-sm">Not the {cabinLabel(choice.cabinClass)} cabin you chose.</span>;
         }
-        if (Date.parse(flight.departureTime) <= Date.parse(choice.flight.arrivalTime)) {
+        if (Date.parse(flight.departureTime) <= Date.parse(choice.arrivalTime)) {
           return <span className="text-sm">Leaves before your outbound flight lands.</span>;
         }
         return (
           <Link
-            href={bookingHref(values, choice.flight._id, cabin.cabinClass, flight._id)}
+            href={bookingHref(values, choice.flightId, cabin.cabinClass, flight._id)}
             className={buttonVariants({ size: "sm" })}
             aria-label={`Choose ${cabinLabel(cabin.cabinClass)} on return flight ${flight.flightNumber} and continue`}
           >
@@ -129,8 +126,8 @@ export function FlightResults({ data, values, pages }: Props) {
       <p role="status" className="rounded-base border-2 border-border bg-secondary-background p-3 text-sm">
         {choice ? (
           <>
-            <span className="font-heading">Outbound chosen:</span> flight {choice.flight.flightNumber},{" "}
-            {cabinLabel(choice.cabin.cabinClass)}. Now choose a return flight in the same cabin.
+            <span className="font-heading">Outbound chosen:</span> flight {choice.flightNumber},{" "}
+            {cabinLabel(choice.cabinClass)}. Now choose a return flight in the same cabin.
           </>
         ) : (
           <>
@@ -165,20 +162,20 @@ function ResultsIntro({ values }: { values: FlightSearchValues }) {
 function FlightList({
   id,
   title,
-  flights,
-  page,
+  list,
   pageHref,
   action,
 }: {
   id: string;
   title: string;
-  flights: FlightSearchFlight[];
-  page: number;
+  list: Paginated<FlightSearchFlight>;
   pageHref: (page: number) => string;
   action: (flight: FlightSearchFlight, cabin: FlightSearchCabin) => React.ReactNode;
 }) {
   const headingId = `${id}-heading`;
-  if (flights.length === 0) {
+  if (list.items.length === 0) {
+    // A page past the end of a non-empty list offers the first page instead.
+    const pastTheEnd = list.total > 0;
     return (
       <section aria-labelledby={headingId} className="flex flex-col gap-3">
         <h3 id={headingId} className="text-xl">
@@ -188,26 +185,36 @@ function FlightList({
           variant="search"
           headingLevel={3}
           title="No flights found"
-          message="No scheduled flight has enough free seats on this date. Try another date, fewer passengers or wider filters."
+          message={
+            pastTheEnd
+              ? "There are no flights on this page. Go back to the first page."
+              : "No scheduled flight has enough free seats on this date. Try another date, fewer passengers or wider filters."
+          }
+          action={
+            pastTheEnd ? (
+              <Link href={pageHref(1)} className={buttonVariants()}>
+                First page
+              </Link>
+            ) : undefined
+          }
         />
       </section>
     );
   }
 
-  const shown = pageOf(flights, page);
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-3">
       <h3 id={headingId} className="text-xl">
-        {title} <span className="font-base text-base">({plural(flights.length, "flight")})</span>
+        {title} <span className="font-base text-base">({plural(list.total, "flight")})</span>
       </h3>
       <ul className="flex flex-col gap-4" aria-label={title}>
-        {shown.items.map((flight) => (
+        {list.items.map((flight) => (
           <li key={flight._id}>
             <FlightCard flight={flight} action={action} />
           </li>
         ))}
       </ul>
-      <Pagination page={shown.page} totalPages={shown.totalPages} label={`${title} pages`} getPageHref={pageHref} />
+      <Pagination page={list.page} totalPages={list.totalPages} label={`${title} pages`} getPageHref={pageHref} />
     </section>
   );
 }
