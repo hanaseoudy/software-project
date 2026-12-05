@@ -1026,3 +1026,30 @@ suites, 893 tests) and npm run build passed locally. Two deliberate mutations
 each made tests fail, then were reverted. Not checked in a real browser
 against the running backend, and no real Stripe test payment was made.
 ================================================
+
+Date: 2026-12-05
+Student: Hana Seoudy
+Tool: Claude (Claude Code)
+Related Requirement: FLT-12 (b), FLT-19 (FLT-3 / TASK-162)
+
+Prompt:
+"do it on the same branch" (after Claude reported that POST
+/api/flight-bookings did not check the passenger type against the date of
+birth, so only the new frontend form checked it).
+
+How the output was used:
+Added the FLT-12(b) check to FlightBookingsService.createHold: each
+passenger's type must match the age on the outbound flight's local departure
+date (adult 12+, child 2-11, infant under 2), otherwise 400 with a message
+naming the passenger, before any seat is held. The rule is a pure function in
+flight-bookings/utils/birth-date.ts; the Swagger 400 description mentions it.
+Same rule and day as the /flights/book form. I reviewed the diff.
+
+Verification:
+New unit tests for the rule and a createHold test (stubbed models: a wrong
+type is refused and nothing is held; a 12th birthday on the departure day is
+an adult) pass; disabling the check made the createHold test fail. nest build
+passed. Full backend Jest run: 283 tests passed; 102 suites could not start
+because of the known ES-module loading problem in CLAUDE.md (no test failed).
+Not tried against the shared Atlas database.
+================================================
