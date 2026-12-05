@@ -327,7 +327,6 @@ On each branch: AI_PROMPTS.txt is identical to develop's, no entry was lost, and
 frontend type-check and tests were run before pushing.
 ================================================
 
-================================================
 Date: 2026-12-01
 Student: Mariam Mashoud
 Tool: Claude
@@ -357,4 +356,3 @@ after a declined card, incomplete card, Stripe not configured) and 5 new or upda
 out, 409 when a change is already waiting). The old test "a higher fare sends no change request"
 was replaced, because that behaviour was changed on purpose. tsc, eslint and the whole frontend
 suite pass. Not tested in a browser or against Stripe.
-================================================
