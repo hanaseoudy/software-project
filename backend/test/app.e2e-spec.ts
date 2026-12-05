@@ -128,7 +128,8 @@ describe('Backend regressions against disposable MongoDB', () => {
   // own draft in full; guests, other users and admins keep the BLG-02 behaviour (drafts 404, never 401).
   describe('BE-6: GET /api/posts/:id with optional login', () => {
     // BLG-02 post page fields; BE-6 adds only "status", and only for the author's own draft
-    const PUBLIC_POST_KEYS = ['author', 'comments', 'content', 'createdAt', 'id', 'images', 'likesCount', 'tags', 'title'];
+    // BLG-06 (TASK-218) adds likedByMe to every post page (false for guests)
+    const PUBLIC_POST_KEYS = ['author', 'comments', 'content', 'createdAt', 'id', 'images', 'likedByMe', 'likesCount', 'tags', 'title'];
     const getPost = (id: string, cookie?: string[]) => {
       const call = request(app.getHttpServer()).get(`/api/posts/${id}`);
       return cookie ? call.set('Cookie', cookie) : call;
@@ -178,6 +179,7 @@ describe('Backend regressions against disposable MongoDB', () => {
         tags: ['egypt', 'food'],
         images: [draft.imageUrl],
         likesCount: 0,
+        likedByMe: false,
         comments: [],
         status: 'draft',
       });
@@ -222,6 +224,26 @@ describe('Backend regressions against disposable MongoDB', () => {
       expect(asGuest.body).not.toHaveProperty('status');
       expect(asGuest.body).toMatchObject({ title: 'Published', content: 'Public body', tags: ['egypt'], images: [] });
       expect(asAuthor.body).toEqual(asGuest.body);
+    }, 30000);
+
+    it('BLG-06 (TASK-218): likedByMe is true after liking, false after unliking, and false for guests and other users', async () => {
+      const server = app.getHttpServer();
+      const author = await register();
+      const reader = await register();
+      const authorCookie = cookies(await login(author.email).expect(200));
+      const readerCookie = cookies(await login(reader.email).expect(200));
+      const created = await request(server).post('/api/posts').set('Cookie', authorCookie)
+        .send({ title: 'Liked', content: 'Body', status: 'published' }).expect(201);
+      const id = created.body.id as string;
+      expect((await getPost(id, readerCookie).expect(200)).body).toMatchObject({ likedByMe: false, likesCount: 0 });
+
+      await request(server).post(`/api/posts/${id}/like`).set('Cookie', readerCookie).expect(201);
+      expect((await getPost(id, readerCookie).expect(200)).body).toMatchObject({ likedByMe: true, likesCount: 1 });
+      expect((await getPost(id, authorCookie).expect(200)).body).toMatchObject({ likedByMe: false, likesCount: 1 });
+      expect((await getPost(id).expect(200)).body).toMatchObject({ likedByMe: false, likesCount: 1 });
+
+      await request(server).delete(`/api/posts/${id}/like`).set('Cookie', readerCookie).expect(200);
+      expect((await getPost(id, readerCookie).expect(200)).body).toMatchObject({ likedByMe: false, likesCount: 0 });
     }, 30000);
 
     it('BE-6: the author\'s hidden draft still returns 404 to the author', async () => {

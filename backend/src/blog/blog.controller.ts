@@ -156,7 +156,8 @@ export class BlogController {
   @ApiOperation({
     summary: 'Open a published post, or my own draft (BLG-02, BLG-03, BLG-04)',
     description:
-      'Public, no login needed. Shows title, author, date, body, tags, images, like count and the visible ' +
+      'Public, no login needed. Shows title, author, date, body, tags, images, like count, likedByMe (BLG-06: ' +
+      'whether the logged-in user liked the post; false for guests) and the visible ' +
       'comments oldest first. Login is optional: if the login cookie is present and valid and the logged-in user ' +
       'is the author, their own draft is returned too, with the same fields plus "status" (for the editor, BE-6). ' +
       'A missing, expired or invalid cookie is treated as a guest and never returns 401. For everyone else ' +
