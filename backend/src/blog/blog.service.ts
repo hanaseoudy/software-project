@@ -323,6 +323,12 @@ export class BlogService {
     if (users.get(post.author.toString())?.deactivated) {
       throw new NotFoundException('Post not found');
     }
+    // BLG-06: the post page shows Like or Unlike; a guest has not liked anything
+    const likedByMe = viewer
+      ? (await this.runDb('Could not load the post', () =>
+          this.likeModel.exists({ post: post._id, user: viewer }).exec(),
+        )) !== null
+      : false;
     return {
       id: post._id.toString(),
       title: post.title,
@@ -332,6 +338,7 @@ export class BlogService {
       tags: post.tags ?? [],
       images: (post.images ?? []).map((image) => image.url),
       likesCount: post.likesCount ?? 0,
+      likedByMe,
       comments: comments.map((comment) => ({
         id: comment._id.toString(),
         author: this.toPublicAuthor(users, comment.author),
