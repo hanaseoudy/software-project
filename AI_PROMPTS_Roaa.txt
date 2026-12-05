@@ -396,3 +396,20 @@ Verification performed:
 Jest, ESLint and tsc passed locally; screenshots taken against a mock API. The
 production build needs Google Fonts and is checked by CI.
 ================================================
+
+Date: 2026-12-04
+Student: Roaa Mahmoud
+Tool: Claude (Claude Code on claude.ai)
+Related Requirement: HTL-14 (Jira TASK-188); HTL-22, ACC-11, GEN-04, GEN-05, GEN-11
+Prompt:
+Start on my next tasks. Build the hotel moderator reservations page (/hotel/reservations):
+guest, dates and status of the hotel reservations, filter by status, 10 per page, using the
+existing GET /api/hotels/:id/reservations.
+How the output was used:
+Claude wrote the server page, the types and URL helpers, and 16 Jest tests (data, empty,
+filter, pagination, no hotel, 401, 403, 404, 400). The status shows with the shared booking
+status badge and the total with formatMoney. I will review the changes before the pull request
+is merged.
+Verification performed:
+Jest, ESLint and tsc passed locally. The production build needs Google Fonts and is checked by CI.
+================================================
