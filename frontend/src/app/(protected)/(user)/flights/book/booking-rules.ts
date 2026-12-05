@@ -1,8 +1,8 @@
 // FLT-3 (FLT-19, FLT-12 b, FLT-22): the rules of the flight booking form, kept apart from the UI
 // so they can be tested on their own. They follow POST /api/flight-bookings
 // (HoldFlightBookingDto + FlightBookingsService.createHold + utils/baggage-fees.ts); the backend
-// stays the authority (GEN-13). One rule is checked only here: FLT-12(b) says the passenger type
-// must match the date of birth, and the hold endpoint does not check it yet.
+// stays the authority (GEN-13). FLT-12(b): the passenger type must match the age on the outbound
+// flight's local departure date; the backend checks the same rule (utils/birth-date.ts).
 
 import type { FieldErrors } from "@/lib/api";
 

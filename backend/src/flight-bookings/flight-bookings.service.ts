@@ -19,6 +19,7 @@ import {
   BaggageRuleError,
   calculateLegBaggageFees,
 } from './utils/baggage-fees';
+import { passengerTypeMismatch } from './utils/birth-date';
 import { buildETicketPdf } from './utils/e-ticket-pdf';
 import { buildBookingSummary } from './utils/booking-summary';
 import { INFANT_FARE_RATIO } from './utils/flight-change';
@@ -507,6 +508,16 @@ export class FlightBookingsService {
     if (dto.tripType === 'ROUND_TRIP') {
       this.validateRoundTrip(flights[0], flights[1]);
     }
+
+    // FLT-12(b): the type must match the age on the outbound local departure date.
+    dto.passengers.forEach((passenger, index) => {
+      const mismatch = passengerTypeMismatch(
+        passenger,
+        flights[0].departureLocalDate,
+        index + 1,
+      );
+      if (mismatch) throw new BadRequestException(mismatch);
+    });
 
     // Atomic holds. If a later step fails we release what we already took.
     const held: string[] = [];
