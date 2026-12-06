@@ -12,6 +12,15 @@
 // 4. Stripe accepted the card -> wait until GET /api/payments/:id says "succeeded"
 //    (the backend confirms the booking only from the verified Stripe webhook),
 //    then go to the booking's confirmation page.
+//
+// <StripePresetPaymentForm /> pays a Stripe clientSecret the backend already created
+// elsewhere (FLT-27: the fare difference from PATCH /flight-bookings/:id/change-flight):
+//
+//   <StripePresetPaymentForm clientSecret={secret} amount={amountDue} currency="USD" onPaid={followStatus} />
+//
+// It only collects the card and confirms it with Stripe. A card error offers "Try again" on the
+// same clientSecret. After Stripe accepted the card it calls onPaid; the caller then follows its own
+// status endpoint, because only the verified Stripe webhook applies the payment in the backend.
 
 import { CardElement, Elements, useElements, useStripe } from "@stripe/react-stripe-js";
 import type { StripeCardElementChangeEvent, StripeCardElementOptions, StripeElementsOptions } from "@stripe/stripe-js";
@@ -64,6 +73,33 @@ export function confirmationPathFor(bookingType: BookingType, bookingId: string)
 }
 
 export function StripeCardForm(props: StripeCardFormProps) {
+  return (
+    <WithStripe>
+      <PaymentFlow {...props} />
+    </WithStripe>
+  );
+}
+
+export interface StripePresetPaymentFormProps {
+  /** The Stripe clientSecret the backend already created for this payment. */
+  clientSecret: string;
+  /** The amount the backend asks for (shown only; Stripe charges what the PaymentIntent says). */
+  amount: number;
+  currency: string;
+  /** Called once Stripe accepted the card. The caller then follows the backend's status. */
+  onPaid: () => void;
+}
+
+export function StripePresetPaymentForm(props: StripePresetPaymentFormProps) {
+  return (
+    <WithStripe>
+      <PresetPaymentFlow {...props} />
+    </WithStripe>
+  );
+}
+
+/** Loads Stripe once and wraps the form in Stripe Elements, or explains why card payments are off. */
+function WithStripe({ children }: { children: ReactNode }) {
   const config = readStripeConfig();
   const stripePromise = config.ok ? getStripe(config.key) : null;
 
@@ -77,8 +113,118 @@ export function StripeCardForm(props: StripeCardFormProps) {
 
   return (
     <Elements stripe={stripePromise} options={ELEMENTS_OPTIONS}>
-      <PaymentFlow {...props} />
+      {children}
     </Elements>
+  );
+}
+
+type PresetPhase = "ready" | "paying" | "failed" | "paid";
+
+function PresetPaymentFlow({ clientSecret, amount, currency, onPaid }: StripePresetPaymentFormProps) {
+  const stripe = useStripe();
+  const elements = useElements();
+  const [phase, setPhase] = useState<PresetPhase>("ready");
+  const [message, setMessage] = useState<string | null>(null);
+  const [cardComplete, setCardComplete] = useState(false);
+  const [cardError, setCardError] = useState<string | null>(null);
+
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
+  function paid() {
+    setPhase("paid");
+    setMessage(null);
+    onPaid();
+  }
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!stripe || !elements || phase !== "ready") return;
+    const card = elements.getElement(CardElement);
+    if (!card) return;
+
+    setPhase("paying");
+    setCardError(null);
+    const { error, paymentIntent } = await stripe.confirmCardPayment(clientSecret, {
+      payment_method: { card },
+    });
+    if (!mounted.current) return;
+
+    if (error) {
+      if (error.payment_intent?.status === "succeeded") return paid();
+      if (error.type === "validation_error") {
+        setCardError(error.message ?? "Please check your card details.");
+        return setPhase("ready");
+      }
+      setMessage(error.message ?? "Your card could not be charged.");
+      return setPhase("failed");
+    }
+    if (paymentIntent && (paymentIntent.status === "succeeded" || paymentIntent.status === "processing")) {
+      return paid();
+    }
+    setMessage("The payment was not completed. Please try again.");
+    setPhase("failed");
+  }
+
+  // Stripe lets the same PaymentIntent be confirmed again after a card error.
+  function handleRetry() {
+    elements?.getElement(CardElement)?.clear();
+    setCardComplete(false);
+    setCardError(null);
+    setMessage(null);
+    setPhase("ready");
+  }
+
+  function handleCardChange(event: StripeCardElementChangeEvent) {
+    setCardComplete(event.complete);
+    setCardError(event.error?.message ?? null);
+  }
+
+  const cardOptions = useCardOptions(phase !== "ready");
+  const shown = formatMoney(amount, currency);
+
+  return (
+    <PaymentCard amount={shown} busy={phase === "paying"}>
+      {phase === "paid" ? (
+        <Message tone="status">Stripe accepted your card.</Message>
+      ) : (
+        <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
+          <div className="flex flex-col gap-2">
+            <Label id="preset-card-details-label">Card details</Label>
+            <div
+              className="rounded-base border-2 border-border bg-background px-3 py-3"
+              role="group"
+              aria-labelledby="preset-card-details-label"
+            >
+              <CardElement options={cardOptions} onChange={handleCardChange} />
+            </div>
+            {cardError && <Message tone="error">{cardError}</Message>}
+          </div>
+
+          {phase === "failed" && message && <Message tone="error">{message}</Message>}
+
+          {phase === "failed" ? (
+            <Button type="button" onClick={handleRetry}>
+              Try again
+            </Button>
+          ) : (
+            <Button type="submit" disabled={!stripe || !elements || !cardComplete || phase !== "ready"}>
+              {phase === "paying" ? "Paying…" : `Pay ${shown}`}
+            </Button>
+          )}
+
+          <p className="text-sm">
+            Stripe test mode: use card 4242 4242 4242 4242 with any future date and any CVC. Your card details go
+            directly to Stripe.
+          </p>
+        </form>
+      )}
+    </PaymentCard>
   );
 }
 
