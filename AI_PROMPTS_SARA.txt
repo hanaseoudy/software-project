@@ -311,3 +311,32 @@ How the output was used:
   , and manual checks in the browser: GIF rejected, file over 5 MB rejected,
    6th image rejected, valid file accepted.]
 - No secrets, .env contents or credentials were shared with the AI tool.
+================================================
+Student: Sara Gomaa
+Date: 2026-12-06
+Tool: Claude (Claude Code)
+Related Requirement: HTL-20, HTL-21, HTL-23, PAY-03, ACC-11, GEN-03 (HTL-8 / TASK-182)
+Prompt:
+"please do these tasks" with the HTL-8 task card (reservation details, cancel
+the whole reservation before check-in with the refund from the hotel's tiers,
+refund status, and one rating and review once Completed, editable and
+deletable). Claude read HTL-20, HTL-21, HTL-23 and PAY-03 in the Mandatory CSV
+and the backend hotel-bookings, cancellation and reviews code before writing.
+How the output was used:
+Added /bookings/hotels/[id]: a Dynamic SSR page that loads GET
+/api/hotel-bookings/:id and shows the reference, status, hotel, dates, guests,
+rooms, total and the refund status badge. A client "Cancel reservation" panel
+loads the cancellation quote, shows the refund and the hotel tier, and only the
+confirm dialog (GEN-03) sends POST :id/cancel with expectedRefundAmount; if the
+refund changed (409) it reloads the quote. Hidden from the check-in date. For a
+Completed stay, a review panel submits a 1-5 rating and optional text (POST
+:id/review), and edits (PATCH /api/reviews/:id) or deletes it after a confirm
+(DELETE). Known gap: GET /api/hotel-bookings/:id does not return the guest's
+review, so after a reload the page cannot show an existing review (a second
+submit shows the backend's 409 message); the page already reads a "review"
+field if the backend adds it. No backend changes. I reviewed the plan and the
+diff.
+Verification:
+18 new Jest tests. Full frontend suite (121 suites, 1220 tests), tsc --noEmit,
+eslint and npm run build passed locally. Not yet tried against the real
+backend or on a phone-sized screen.
