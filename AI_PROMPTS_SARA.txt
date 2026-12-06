@@ -311,3 +311,26 @@ How the output was used:
   , and manual checks in the browser: GIF rejected, file over 5 MB rejected,
    6th image rejected, valid file accepted.]
 - No secrets, .env contents or credentials were shared with the AI tool.
+================================================
+Student: Sara Gomaa
+Date: 2026-12-06
+Tool: Claude (Claude Code)
+Related Requirement: ACC-04, FLT-30, GEN-05 (FLT-9 / TASK-168)
+Prompt:
+"please do these tasks" with the FLT-9 task card (airline moderator home: the
+airline's flights with status and links to create, edit and view bookings).
+Claude read ACC-04 and FLT-30 in the Mandatory CSV, the backend GET /api/flights
+(listMyFlights) and the existing /airline/flights pages before writing.
+How the output was used:
+Added /airline (the airline moderator's home after login): a Dynamic SSR page
+that loads GET /api/flights?page= and lists each flight with number, route,
+departure in the airport's time zone, seats booked, a status badge
+(Scheduled / Cancelled / Departed), "Edit" (Scheduled only, "View" otherwise)
+and "Bookings" links, plus "Add flight". Empty state, page links (GEN-05),
+404 "no airline assigned", 401 session recovery and other errors. The role
+check stays in the airline layout's RouteGuard (GET /api/auth/me with
+providerId). No backend changes. I reviewed the plan and the diff.
+Verification:
+9 new Jest tests. Full frontend suite (121 suites, 1211 tests), tsc --noEmit,
+eslint and npm run build passed locally. Not yet tried against the real
+backend or on a phone-sized screen.
