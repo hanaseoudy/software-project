@@ -351,3 +351,31 @@ What AI helped with:
 What I did:
 - Downloaded and copied the files, reviewed the code; ran the tests (14 passed), tsc and lint (passed)
 - Tested in the browser as the admin: all bookings, the hotel filter, hotel + confirmed (empty state), an end date before the start date, page 2, and the mobile (375px) view
+
+==================================================
+TASK-153 (ACC-8: ACC-13) - Admin: create moderator
+==================================================
+Date: 2026-12-05
+Tool: Claude
+Prompt: Help me build the admin "create moderator" page (/admin/system/moderators/new): name, email, role (hotel or airline moderator), exactly one linked provider and a temporary password, using POST /api/admin/moderators and the admin lists GET /api/airlines and GET /api/hotels.
+What AI helped with:
+- Read ACC-13, CreateModeratorDto and the moderators endpoint (201, 400 field errors, 404 provider not found, 409 email taken) and my BE-5 provider lists (10 per page)
+- page.tsx: server-rendered, reads every page of the airline and hotel lists for the picker, an empty state with links when there are no providers, session recovery on 401 and an error with "Try again"
+- create-moderator-form.tsx: client checks that mirror CreateModeratorDto, a provider picker that only lists the chosen type (and clears when the role changes, so exactly one provider), backend errors under the right field, a success view with "Create another moderator" and "See all moderators", and the hidden username field so the browser doesn't save the password for the admin
+- 16 tests in page.test.tsx and create-moderator-form.test.tsx
+What I did:
+- Downloaded and copied the files, reviewed the code; ran the tests (16 passed), tsc and lint (passed)
+- Tested in the browser as the admin: empty form errors, airline list, missing airline, an existing email (409), creating an airline moderator and a hotel moderator; then logged in as the new airline moderator, who had to set a new password and got the airline moderator navbar; and the mobile (375px) view
+
+==================================================
+TASK-153 (ACC-8: ACC-13) - Review fix: backend errors for fields the form doesn't have
+==================================================
+Date: 2026-12-06
+Tool: Claude
+Prompt: Hana asked me to fix the Claude review point on PR #237: a backend field error whose key has no matching form field (for example "role") was not shown anywhere.
+What AI helped with:
+- create-moderator-form.tsx: backend field errors still go under their own fields, and any error for a field the form doesn't have is now also shown in the message above the form (GEN-02)
+- 2 new tests: an unknown field's error is shown above the form while the known field's error stays under its field, and no extra message when every error has its field (the first test fails without the fix)
+- Merged the latest develop into the branch; the only conflict was this AI log, resolved by keeping every entry
+What I did:
+- Copied the files, reviewed the change; ran the tests (18 passed), tsc and lint (passed)
