@@ -9,7 +9,7 @@ import NewPostPage, { dynamic } from "./page";
 
 const push = jest.fn();
 const replace = jest.fn();
-jest.mock("next/navigation", () => ({ useRouter: () => ({ push, replace }) }));
+jest.mock("next/navigation", () => ({ useRouter: () => ({ push, replace }), usePathname: () => "/blog/new" }));
 jest.mock("@/components/auth/auth-provider", () => ({ useCurrentUser: jest.fn() }));
 jest.mock("@/lib/api", () => {
   const actual = jest.requireActual("@/lib/api");
