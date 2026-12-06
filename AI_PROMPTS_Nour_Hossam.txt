@@ -379,3 +379,17 @@ What AI helped with:
 - Merged the latest develop into the branch; the only conflict was this AI log, resolved by keeping every entry
 What I did:
 - Copied the files, reviewed the change; ran the tests (18 passed), tsc and lint (passed)
+==================================================
+TASK-157 (ACC-12: ACC-02, optional) - Verify email page
+==================================================
+Date: 2026-12-06
+Tool: Claude
+Prompt: Help me build the /verify-email page (bonus): the landing page for the email link, which reads ?token=, shows success or expired, and offers to resend, using GET /api/auth/verify-email and POST /api/auth/resend-verification.
+What AI helped with:
+- Read ACC-02 and the two endpoints (verify: 200, or 400 for a missing, wrong, used or expired token; resend: logged-in only, 200, 401, 409 already verified)
+- page.tsx: server-rendered, checks the token with GET /api/auth/verify-email and shows "Email verified", "This link has expired", "Verify your email" (no token) or an error with "Try again"
+- verify-email-views.tsx: the success view (reloads the logged-in user so booking unlocks) and the resend view (guests are asked to log in first and come back to the same link; logged-in users can send a new link; already verified accounts are told so)
+- 13 tests in page.test.tsx and verify-email-views.test.tsx
+What I did:
+- Downloaded and copied the files, reviewed the code; ran the tests (13 passed), tsc and lint (passed)
+- Tested in the browser: a fake token as a guest and after logging in, sending a new link, the page without a token, an already verified admin, and the mobile (375px) view; the success view is covered by the tests because emails can't be sent from my local network
