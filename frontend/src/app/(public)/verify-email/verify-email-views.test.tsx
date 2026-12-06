@@ -10,7 +10,6 @@ jest.mock("@/lib/api", () => {
   return { ...actual, apiFetch: jest.fn() };
 });
 jest.mock("@/components/auth", () => ({ useCurrentUser: jest.fn() }));
-jest.mock("@/lib/auth/navigation", () => ({ loginHref: () => "/login?returnTo=%2Fverify-email" }));
 
 const mockFetch = apiFetch as jest.MockedFunction<typeof apiFetch>;
 const mockUseCurrentUser = useCurrentUser as jest.MockedFunction<typeof useCurrentUser>;
@@ -53,12 +52,18 @@ describe("ACC-02: VerifiedNotice", () => {
 });
 
 describe("ACC-02: ResendVerification", () => {
-  it("asks a guest to log in first, because a new link needs the account's session", () => {
+  it("asks a guest to log in first, then comes back to the same link", () => {
     as("guest");
-    renderResend();
+    window.history.pushState({}, "", "/verify-email?token=abc123");
+    const navigate = jest.fn();
+    render(<ResendVerification title="This link has expired" message="Links work once and for 24 hours." navigate={navigate} />);
     expect(screen.getByRole("heading", { name: "This link has expired" })).toBeInTheDocument();
     expect(screen.getByText(/Log in to get a new verification link/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Send a new link" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Log in" }));
+    expect(navigate).toHaveBeenCalledWith("/login?returnTo=%2Fverify-email%3Ftoken%3Dabc123");
+    expect(mockFetch).not.toHaveBeenCalled();
   });
 
   it("shows a loading state while the session is checked", () => {

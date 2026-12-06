@@ -48,7 +48,16 @@ export function VerifiedNotice() {
   );
 }
 
-export function ResendVerification({ title, message }: { title: string; message: string }) {
+export function ResendVerification({
+  title,
+  message,
+  navigate = (url) => window.location.assign(url),
+}: {
+  title: string;
+  message: string;
+  /** Full page load to the login page (replaceable in tests). */
+  navigate?: (url: string) => void;
+}) {
   const { user, status } = useCurrentUser();
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
@@ -77,7 +86,7 @@ export function ResendVerification({ title, message }: { title: string; message:
     body = (
       <>
         <p>Log in to get a new verification link. It is sent to the email address of your account.</p>
-        <Button className="self-start" onClick={() => window.location.assign(loginHref())}>
+        <Button className="self-start" onClick={() => navigate(loginHref())}>
           Log in
         </Button>
       </>
