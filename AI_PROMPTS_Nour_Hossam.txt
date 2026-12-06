@@ -379,3 +379,17 @@ What AI helped with:
 - Merged the latest develop into the branch; the only conflict was this AI log, resolved by keeping every entry
 What I did:
 - Copied the files, reviewed the change; ran the tests (18 passed), tsc and lint (passed)
+==================================================
+TASK-205 (GEN-5: GEN-07) - Admin: audit log page
+==================================================
+Date: 2026-12-06
+Tool: Claude
+Prompt: Help me build the admin audit log page (/admin/system/audit-logs): a read-only, paginated list of admin actions (who, what, when), using GET /api/admin/audit-logs.
+What AI helped with:
+- Read GEN-07, ListAuditLogsQueryDto (action, actorId, targetType, from, to; a date alone means 00:00 UTC), the response (actor name, action, target, report, details) and the recorded actions and target types
+- page.tsx: server-rendered read-only list (action, when in UTC, by, target, report, details) with empty, error, 400 and 401 states
+- audit-filters.tsx (action, target, from / to in the URL, back to page 1, end date not before start date) and audit-types.ts (readable labels, details lines, "to" sent as the end of that day so both days are included)
+- 15 tests in page.test.tsx and audit-types.test.ts
+What I did:
+- Downloaded and copied the files, reviewed the code; ran the tests (15 passed), tsc and lint (passed)
+- Tested in the browser as the admin with the real entries from my earlier tests: account suspended, airline target, report dismissed, an end date before the start date, an empty filter, page 2, a moderator getting "No access", and the mobile (375px) view
