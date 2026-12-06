@@ -336,3 +336,18 @@ What AI helped with:
 What I did:
 - Downloaded and copied the files, reviewed the code; ran the tests (27 passed), tsc and lint (passed)
 - Tested in the browser as the admin: search, role filter, empty state, suspend with confirmation, the suspended account could not log in, reactivate, reset password errors, a temporary password that sent the user to "Set a new password" at login, no actions on admin accounts, only reset on a deactivated account, page 2, and the mobile (375px) view
+
+==================================================
+TASK-155 (ACC-10: ACC-17) - Admin: all bookings list
+==================================================
+Date: 2026-12-05
+Tool: Claude
+Prompt: Help me build the admin all-bookings page (/admin/system/bookings): a read-only, paginated list of flight and hotel bookings (reference, user, provider, dates, amount, status) with filters by type, status and date range, using GET /api/admin/bookings.
+What AI helped with:
+- Read ACC-17, ListBookingsQueryDto (type, status, from/to = the day the booking was made, UTC) and the response shape, plus the shared pagination, BookingStatusBadge and formatMoney
+- page.tsx: server-rendered read-only list (type and reference, user, airline or hotel, travel dates, amount, status badge, booked-on day) with empty, error, 400 and 401 states
+- booking-filters.tsx (type, status, booked from / to in the URL, back to page 1, end date not before start date) and booking-types.ts (URL and backend paths, UTC day formatting)
+- 14 tests in page.test.tsx and booking-types.test.ts
+What I did:
+- Downloaded and copied the files, reviewed the code; ran the tests (14 passed), tsc and lint (passed)
+- Tested in the browser as the admin: all bookings, the hotel filter, hotel + confirmed (empty state), an end date before the start date, page 2, and the mobile (375px) view
