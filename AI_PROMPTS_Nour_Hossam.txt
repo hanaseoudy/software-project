@@ -310,3 +310,17 @@ What AI helped with:
 What I did:
 - Pasted and reviewed the code; ran the tests (4 passed), tsc and lint (passed)
 - Tested in the browser as the admin: landed on /admin/system after login, checked the greeting and the links (Analytics opens; the other pages are later tasks), and the mobile (375px) view
+==================================================
+TASK-152 (ACC-7: ACC-14, ACC-15, ACC-16, ACC-07a) - Admin accounts list
+==================================================
+Date: 2026-12-05
+Tool: Claude
+Prompt: Help me build the admin accounts page (/admin/system/accounts): a paginated list (10 per page) with name, email, role, status and registration date, search by name or email, filter by role and status, and row actions to suspend or reactivate users and moderators and reset a password to a temporary one typed by the admin.
+What AI helped with:
+- Read ACC-14, ACC-15, ACC-16, ACC-07a and the backend endpoints (GET /admin/accounts with search/role/status/page, PATCH suspend and reactivate with their 403/404/409 answers, POST /admin/users/:id/reset-password with ResetPasswordDto) and the shared frontend code (serverFetch, Pagination, ConfirmDialog, FormField, toasts)
+- page.tsx (server-rendered list with empty, error and 401 states), account-filters.tsx (search, role and status in the URL, back to page 1), account-actions.tsx (suspend with confirmation, reactivate, reset password form; buttons only where the backend allows them), account-types.ts and a status badge with palette colours
+- After testing: Edge offered to save the temporary password as the admin's own password, so a hidden username field with the account's email was added to the reset form
+- 27 tests in page.test.tsx, account-actions.test.tsx and account-types.test.ts
+What I did:
+- Downloaded and copied the files, reviewed the code; ran the tests (27 passed), tsc and lint (passed)
+- Tested in the browser as the admin: search, role filter, empty state, suspend with confirmation, the suspended account could not log in, reactivate, reset password errors, a temporary password that sent the user to "Set a new password" at login, no actions on admin accounts, only reset on a deactivated account, page 2, and the mobile (375px) view
