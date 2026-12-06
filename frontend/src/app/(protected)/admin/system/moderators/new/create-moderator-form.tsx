@@ -45,6 +45,9 @@ interface CreatedModerator {
   providerId: string;
 }
 
+/** The fields this form shows; a backend error for any other field is shown above the form. */
+const FORM_FIELDS = ["firstName", "lastName", "email", "providerType", "providerId", "temporaryPassword"];
+
 const EMPTY: ModeratorValues = {
   firstName: "",
   lastName: "",
@@ -137,6 +140,11 @@ export function CreateModeratorForm({ airlines, hotels }: { airlines: ProviderOp
     } catch (error) {
       if (isApiError(error) && Object.keys(error.fieldErrors).length > 0) {
         setErrors(error.fieldErrors);
+        // GEN-02: never hide a backend error just because the form has no field with that name
+        const other = Object.entries(error.fieldErrors)
+          .filter(([field]) => !FORM_FIELDS.includes(field))
+          .flatMap(([, messages]) => messages);
+        if (other.length > 0) setFormError(other.join(" "));
       } else if (isApiError(error) && error.status === 404) {
         // the hotel or airline was removed after this page loaded
         setErrors({ providerId: [error.message] });

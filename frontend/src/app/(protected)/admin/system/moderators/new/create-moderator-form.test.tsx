@@ -167,6 +167,33 @@ describe("ACC-8: CreateModeratorForm", () => {
     expect(screen.getByLabelText(/^Temporary password/)).toHaveAttribute("aria-invalid", "true");
   });
 
+  it("shows a backend field error for a field the form doesn't have above the form, and keeps the others under their fields", async () => {
+    mockFetch.mockRejectedValue(
+      new ApiError(400, "Validation failed", {
+        role: ["Role must be hotel or airline"],
+        email: ["Email is invalid"],
+      }),
+    );
+    renderForm();
+    fill();
+    submit();
+    const formLevel = await screen.findByText("Role must be hotel or airline");
+    expect(formLevel).toHaveAttribute("role", "alert");
+    expect(screen.getByText("Email is invalid")).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Email/)).toHaveAttribute("aria-invalid", "true");
+  });
+
+  it("shows no form-level message when every backend error has its field", async () => {
+    mockFetch.mockRejectedValue(new ApiError(400, "Validation failed", { email: ["Email is invalid"] }));
+    renderForm();
+    fill();
+    submit();
+    expect(await screen.findByText("Email is invalid")).toBeInTheDocument();
+    // only the email field's own error list, no message above the form
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+    expect(screen.getAllByRole("alert")[0]).toHaveTextContent("Email is invalid");
+  });
+
   it("shows a 404 for a provider that no longer exists under the provider field", async () => {
     mockFetch.mockRejectedValue(new ApiError(404, "Hotel not found"));
     renderForm();
