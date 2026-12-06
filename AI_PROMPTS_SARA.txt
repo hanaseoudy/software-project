@@ -311,3 +311,26 @@ How the output was used:
   , and manual checks in the browser: GIF rejected, file over 5 MB rejected,
    6th image rejected, valid file accepted.]
 - No secrets, .env contents or credentials were shared with the AI tool.
+================================================
+Student: Sara Gomaa
+Date: 2026-12-06
+Tool: Claude (Claude Code)
+Related Requirement: FLT-01, GEN-08 (FLT-10 / TASK-169)
+Prompt:
+"please do these tasks" with the FLT-10 task card (edit airline name, code and
+logo, JPG/PNG max 5 MB). Claude read FLT-01 and GEN-08 in the Mandatory CSV,
+the backend airlines controller and DTOs, and the existing hotel profile and
+admin create-airline pages before writing.
+How the output was used:
+Added /airline/profile: the airline comes from providerId (GET /api/auth/me
+through useCurrentUser), GET /api/airlines/:id fills the form, PATCH
+/api/airlines/:id saves name, code (upper case) and description, and POST
+/api/airlines/:id/logo uploads one JPG/PNG up to 5 MB (field "file"); a new
+logo replaces the old one. Reuses the admin create-airline validation and the
+shared image checks. Backend field errors go next to their fields; 409 and
+other messages above the button. No backend changes. I reviewed the plan and
+the diff.
+Verification:
+12 new Jest tests. Full frontend suite (121 suites, 1214 tests), tsc --noEmit,
+eslint and npm run build passed locally. Not yet tried against the real
+backend (real upload) or on a phone-sized screen.
