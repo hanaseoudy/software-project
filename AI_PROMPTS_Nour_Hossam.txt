@@ -239,3 +239,143 @@ What AI helped with:
 What I did:
 - Pasted and reviewed the code; ran the tests (18 passed), tsc, lint and npm run build (passed, /login is static)
 - Tested in the browser with the backend running: empty and invalid fields, wrong password, suspended account (suspended and reactivated a test user in Postman), lockout after 5 failures, returnTo to /notifications, user to /, admin to /admin/system, moderator with a reset password to /change-password, and the mobile (375px) view
+
+==================================================
+TASK-150 (ACC-3: ACC-07a, ACC-13) - Forced password change page
+==================================================
+Tool: Claude
+Prompt: Help me build the /change-password page (frontend): shown after login when a temporary password is in use, and the user can't reach other pages until a valid new password is set.
+What AI helped with:
+- Read ACC-07a / ACC-13, the backend PATCH /api/auth/change-password (400 field errors for a wrong current password or reusing it) and the shared auth code
+- change-password-form.tsx: forced view ("Set a new password", Temporary password) when mustChangePassword is true, normal view otherwise; client checks that mirror ChangePasswordDto (8+ characters, a letter and a digit, at most 72 bytes, different from the current one) plus a confirm field; backend field errors under the fields; after saving, reloads the account, shows a toast and goes to a safe returnTo or the role's home page
+- RouteGuard change (agreed with Hana): an account with mustChangePassword is sent to /change-password?returnTo=<page> from every other protected page
+- 12 page tests and 3 RouteGuard tests
+What I did:
+- Asked Hana before changing the shared RouteGuard; pasted and reviewed the code; ran the tests (20 passed), tsc, lint and npm run build
+- Tested in the browser: forced view after an admin password reset, empty form, password rules and mismatch, wrong temporary password, success with returnTo, the normal view for a user, the guard sending /notifications back to /change-password, and the mobile (375px) view
+- Found that the test account hotel.mod1 has no moderator assignment in the database (providerType and providerId are null), so the hotel pages say "No access" for it; this is test data, not this page
+
+==================================================
+TASK-148 (ACC-1: ACC-01, ACC-18) - Register page
+==================================================
+Date: 2026-12-03
+Tool: Claude
+Prompt: Help me build the /register page (frontend): first name, last name, email, password and a mandatory terms-and-privacy checkbox, with inline errors for an invalid or already registered email, the password rules (8+ characters, a letter and a digit) and missing consent, and no admin option (ACC-18).
+What AI helped with:
+- Read the requirements (ACC-01, ACC-18), the backend register endpoint (RegisterDto, 400 field errors, 409 "Email is already registered") and the shared frontend code (apiFetch, FormField, Card, Button)
+- register-form.tsx: client checks that mirror RegisterDto (including the 72-byte limit), backend 400/409 field errors shown under the right field, a form-level message for other errors, and a success view that links to /login (registering does not log the user in)
+- page.tsx (static page + client form) and 13 tests in register-form.test.tsx
+What I did:
+- Pasted and reviewed the code; ran the tests (13 passed), tsc and lint (passed)
+- Tested in the browser with the backend running: empty form, invalid email, short password without a digit, unticked consent, an existing email (409), a new test email (account created), and the mobile (375px) view
+
+==================================================
+TASK-156 (ACC-11) - 403 and 404 pages
+==================================================
+Date: 2026-12-03
+Tool: Claude
+Prompt: Help me build friendly "not allowed" (403) and "not found" (404) pages for bookings or itineraries that aren't yours.
+What AI helped with:
+- Read ACC-11, the frontend README (error pages are not-found.tsx and forbidden.tsx at the root of src/app) and the Next.js docs for forbidden()
+- Found that forbidden() needs experimental.authInterrupts in next.config.ts; asked Hana before changing the shared config and she approved
+- not-found.tsx and forbidden.tsx using the shared ErrorState, the one-line config change, and 2 tests in error-pages.test.tsx
+What I did:
+- Pasted and reviewed the code; ran the tests (2 passed), tsc and lint (passed)
+- Tested in the browser on desktop and mobile (375px): an unknown URL shows the 404 page, and a temporary test page that called forbidden() showed the 403 page (deleted afterwards, not committed)
+
+==================================================
+TASK-151 (ACC-4: ACC-06, ACC-09, ACC-19) - Account page
+==================================================
+Date: 2026-12-03
+Tool: Claude
+Prompt: Help me build the /account page (frontend): log out (ACC-06), and edit first name, last name, phone number and preferred currency, saving only if every field passes validation, with field-level errors (GEN-02).
+What AI helped with:
+- Read ACC-06, ACC-09, ACC-19, the backend GET/PATCH /users/me (UpdateProfileDto: names not empty, phone 7 to 15 digits that may start with +, null removes it, currency from the supported list) and the shared frontend code (serverFetch, SessionRecovery, FormField, CurrencyPicker, useCurrentUser().logout, toasts)
+- page.tsx (server-rendered, loads GET /users/me, session recovery on 401, an error with "Try again" otherwise), account-form.tsx (client checks that mirror UpdateProfileDto, backend 400 field errors under the right field, emptied phone sent as null, success toast and navbar refresh) and logout-section.tsx (shared logout with an error and retry)
+- 14 tests in page.test.tsx, account-form.test.tsx and logout-section.test.tsx
+What I did:
+- Pasted and reviewed the code; ran the tests (14 passed), tsc and lint (passed)
+- Tested in the browser with the backend running: empty names and a 3-digit phone (errors, nothing saved), saving a phone with spaces and a new currency, removing the phone and reloading, logging out, and the mobile (375px) view
+
+==================================================
+TASK-202 (GEN-2: ACC-04, GEN-14) - Admin home page
+==================================================
+Date: 2026-12-03
+Tool: Claude
+Prompt: Help me build the admin home page (/admin/system) with links to accounts, moderators, providers, bookings, reports, audit log and create airline / hotel; admins land here after login.
+What AI helped with:
+- Read the task, the frontend README route map (/admin/system/...) and the existing admin layout (RouteGuard role admin) and homeFor (admins already go to /admin/system after login)
+- page.tsx: server-rendered page that greets the admin by first name from /auth/me (session recovery on 401; the links still show on other errors) and 9 link cards in 3 groups (Accounts, Providers, Activity), including the existing Analytics page
+- 4 tests in page.test.tsx (every link and its route, the groups, 401, other errors)
+What I did:
+- Pasted and reviewed the code; ran the tests (4 passed), tsc and lint (passed)
+- Tested in the browser as the admin: landed on /admin/system after login, checked the greeting and the links (Analytics opens; the other pages are later tasks), and the mobile (375px) view
+==================================================
+TASK-154 (ACC-9: ACC-15) - Admin: providers list (deactivate / reactivate)
+Date: 2026-12-05
+Tool: Claude
+Prompt: Help me build the admin providers page (/admin/system/providers): hotels and airlines with their status, and deactivate or reactivate with confirmation, using GET /api/airlines, GET /api/hotels and PATCH /api/admin/providers/:type/:id/deactivate|reactivate.
+What AI helped with:
+- Read ACC-15 and the provider endpoints (200 with isActive, 404 not found, 409 already deactivated / already active) and my BE-5 admin lists (sorted by name, 10 per page)
+- page.tsx: server-rendered with an Airlines / Hotels tab in the URL (?type=), shared pagination, Active / Deactivated badges, empty, error and 401 states, and a "Create an airline / hotel" link
+- provider-actions.tsx: deactivate and reactivate, each after the shared ConfirmDialog explaining what happens (listings hidden, confirmed bookings stay valid, moderators notified), then a toast and a list refresh; a 409 keeps the dialog open with the message
+- provider-types.ts (URL and backend paths) and 13 tests
+What I did:
+- Downloaded and copied the files, reviewed the code; ran the tests (13 passed), tsc and lint (passed)
+- Tested in the browser as the admin: deactivated and reactivated an airline (the airline moderator got the "deactivated" in-app notification and gets "No access" on this admin page), the hotel tab, and the mobile (375px) view; reactivated the test hotel afterwards
+TASK-152 (ACC-7: ACC-14, ACC-15, ACC-16, ACC-07a) - Admin accounts list
+==================================================
+Date: 2026-12-05
+Tool: Claude
+Prompt: Help me build the admin accounts page (/admin/system/accounts): a paginated list (10 per page) with name, email, role, status and registration date, search by name or email, filter by role and status, and row actions to suspend or reactivate users and moderators and reset a password to a temporary one typed by the admin.
+What AI helped with:
+- Read ACC-14, ACC-15, ACC-16, ACC-07a and the backend endpoints (GET /admin/accounts with search/role/status/page, PATCH suspend and reactivate with their 403/404/409 answers, POST /admin/users/:id/reset-password with ResetPasswordDto) and the shared frontend code (serverFetch, Pagination, ConfirmDialog, FormField, toasts)
+- page.tsx (server-rendered list with empty, error and 401 states), account-filters.tsx (search, role and status in the URL, back to page 1), account-actions.tsx (suspend with confirmation, reactivate, reset password form; buttons only where the backend allows them), account-types.ts and a status badge with palette colours
+- After testing: Edge offered to save the temporary password as the admin's own password, so a hidden username field with the account's email was added to the reset form
+- 27 tests in page.test.tsx, account-actions.test.tsx and account-types.test.ts
+What I did:
+- Downloaded and copied the files, reviewed the code; ran the tests (27 passed), tsc and lint (passed)
+- Tested in the browser as the admin: search, role filter, empty state, suspend with confirmation, the suspended account could not log in, reactivate, reset password errors, a temporary password that sent the user to "Set a new password" at login, no actions on admin accounts, only reset on a deactivated account, page 2, and the mobile (375px) view
+
+==================================================
+TASK-155 (ACC-10: ACC-17) - Admin: all bookings list
+==================================================
+Date: 2026-12-05
+Tool: Claude
+Prompt: Help me build the admin all-bookings page (/admin/system/bookings): a read-only, paginated list of flight and hotel bookings (reference, user, provider, dates, amount, status) with filters by type, status and date range, using GET /api/admin/bookings.
+What AI helped with:
+- Read ACC-17, ListBookingsQueryDto (type, status, from/to = the day the booking was made, UTC) and the response shape, plus the shared pagination, BookingStatusBadge and formatMoney
+- page.tsx: server-rendered read-only list (type and reference, user, airline or hotel, travel dates, amount, status badge, booked-on day) with empty, error, 400 and 401 states
+- booking-filters.tsx (type, status, booked from / to in the URL, back to page 1, end date not before start date) and booking-types.ts (URL and backend paths, UTC day formatting)
+- 14 tests in page.test.tsx and booking-types.test.ts
+What I did:
+- Downloaded and copied the files, reviewed the code; ran the tests (14 passed), tsc and lint (passed)
+- Tested in the browser as the admin: all bookings, the hotel filter, hotel + confirmed (empty state), an end date before the start date, page 2, and the mobile (375px) view
+
+==================================================
+TASK-153 (ACC-8: ACC-13) - Admin: create moderator
+==================================================
+Date: 2026-12-05
+Tool: Claude
+Prompt: Help me build the admin "create moderator" page (/admin/system/moderators/new): name, email, role (hotel or airline moderator), exactly one linked provider and a temporary password, using POST /api/admin/moderators and the admin lists GET /api/airlines and GET /api/hotels.
+What AI helped with:
+- Read ACC-13, CreateModeratorDto and the moderators endpoint (201, 400 field errors, 404 provider not found, 409 email taken) and my BE-5 provider lists (10 per page)
+- page.tsx: server-rendered, reads every page of the airline and hotel lists for the picker, an empty state with links when there are no providers, session recovery on 401 and an error with "Try again"
+- create-moderator-form.tsx: client checks that mirror CreateModeratorDto, a provider picker that only lists the chosen type (and clears when the role changes, so exactly one provider), backend errors under the right field, a success view with "Create another moderator" and "See all moderators", and the hidden username field so the browser doesn't save the password for the admin
+- 16 tests in page.test.tsx and create-moderator-form.test.tsx
+What I did:
+- Downloaded and copied the files, reviewed the code; ran the tests (16 passed), tsc and lint (passed)
+- Tested in the browser as the admin: empty form errors, airline list, missing airline, an existing email (409), creating an airline moderator and a hotel moderator; then logged in as the new airline moderator, who had to set a new password and got the airline moderator navbar; and the mobile (375px) view
+
+==================================================
+TASK-153 (ACC-8: ACC-13) - Review fix: backend errors for fields the form doesn't have
+==================================================
+Date: 2026-12-06
+Tool: Claude
+Prompt: Hana asked me to fix the Claude review point on PR #237: a backend field error whose key has no matching form field (for example "role") was not shown anywhere.
+What AI helped with:
+- create-moderator-form.tsx: backend field errors still go under their own fields, and any error for a field the form doesn't have is now also shown in the message above the form (GEN-02)
+- 2 new tests: an unknown field's error is shown above the form while the known field's error stays under its field, and no extra message when every error has its field (the first test fails without the fix)
+- Merged the latest develop into the branch; the only conflict was this AI log, resolved by keeping every entry
+What I did:
+- Copied the files, reviewed the change; ran the tests (18 passed), tsc and lint (passed)

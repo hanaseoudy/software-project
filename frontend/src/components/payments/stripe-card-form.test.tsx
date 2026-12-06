@@ -3,7 +3,7 @@ import { StrictMode } from "react";
 
 import { ApiError } from "@/lib/api";
 
-import { PAYMENT_POLLING, StripeCardForm } from "./stripe-card-form";
+import { PAYMENT_POLLING, StripeCardForm, StripePresetPaymentForm } from "./stripe-card-form";
 
 // ---- fakes ---------------------------------------------------------------
 const apiFetch = jest.fn();
@@ -251,5 +251,66 @@ describe("<StripeCardForm /> (PAYC-1, PAY-01)", () => {
 
     expect(screen.getByRole("alert")).toHaveTextContent("NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY is missing");
     expect(apiFetch).not.toHaveBeenCalled();
+  });
+});
+
+describe("<StripePresetPaymentForm /> (FLT-27 fare difference)", () => {
+  function renderPreset(onPaid = jest.fn()) {
+    render(<StripePresetPaymentForm clientSecret="pi_fare_secret" amount={130} currency="USD" onPaid={onPaid} />);
+    return onPaid;
+  }
+
+  it("pays the given clientSecret without starting a payment in the backend, then calls onPaid", async () => {
+    confirmCardPayment.mockResolvedValue({ paymentIntent: { status: "succeeded" } });
+    const onPaid = renderPreset();
+    await fillCard();
+
+    fireEvent.click(screen.getByRole("button", { name: "Pay USD 130.00" }));
+
+    await waitFor(() => expect(onPaid).toHaveBeenCalledTimes(1));
+    expect(confirmCardPayment).toHaveBeenCalledWith("pi_fare_secret", { payment_method: { card: cardElement } });
+    expect(apiFetch).not.toHaveBeenCalled();
+    expect(screen.getByText("Stripe accepted your card.")).toBeInTheDocument();
+    expect(screen.getByText("Amount to pay: USD 130.00")).toBeInTheDocument();
+  });
+
+  it("a declined card shows Stripe's message and Try again confirms the same clientSecret again", async () => {
+    confirmCardPayment
+      .mockResolvedValueOnce({ error: { type: "card_error", message: "Your card was declined." } })
+      .mockResolvedValueOnce({ paymentIntent: { status: "succeeded" } });
+    const onPaid = renderPreset();
+    await fillCard();
+
+    fireEvent.click(screen.getByRole("button", { name: "Pay USD 130.00" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Your card was declined.");
+    expect(onPaid).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(clearCard).toHaveBeenCalled();
+    act(() => cardChange?.({ complete: true }));
+    fireEvent.click(screen.getByRole("button", { name: "Pay USD 130.00" }));
+
+    await waitFor(() => expect(onPaid).toHaveBeenCalledTimes(1));
+    expect(confirmCardPayment).toHaveBeenCalledTimes(2);
+    expect(confirmCardPayment.mock.calls[1][0]).toBe("pi_fare_secret");
+    expect(apiFetch).not.toHaveBeenCalled();
+  });
+
+  it("an incomplete card keeps the form ready and does not call onPaid", async () => {
+    confirmCardPayment.mockResolvedValue({ error: { type: "validation_error", message: "Your card number is incomplete." } });
+    const onPaid = renderPreset();
+    await fillCard();
+
+    fireEvent.click(screen.getByRole("button", { name: "Pay USD 130.00" }));
+
+    expect(await screen.findByText("Your card number is incomplete.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Pay USD 130.00" })).toBeInTheDocument();
+    expect(onPaid).not.toHaveBeenCalled();
+  });
+
+  it("explains when card payments are not configured", () => {
+    readStripeConfig.mockReturnValue({ ok: false, message: "Card payments are not set up." });
+    renderPreset();
+    expect(screen.getByRole("alert")).toHaveTextContent("Card payments are not set up.");
   });
 });

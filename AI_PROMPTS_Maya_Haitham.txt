@@ -733,4 +733,16 @@ Code and tests generated with Claude Code and checked against FLT-25, ACC-11, GE
 I decided: totalPages is derived from total and pageSize (the backend sends none); cards link to /bookings/flights/[id].
 Ran locally: npm run lint, npx tsc --noEmit, npm test (77 suites, 731 tests) and npm run build, all passing.
 Not run: the page against a running backend (no server or database was started); no e2e tests were written.
+Related Requirement: FLT-6 (FLT-23)
+
+Prompt:
+Build TASK-165 [FLT-6], the flight booking confirmation page /flight-bookings/[id]/confirmation (Dynamic SSR):
+booking reference, details and a "Download e-ticket (PDF)" button with GET /api/flight-bookings/:id/confirmation
+and :id/e-ticket, waiting briefly for the Stripe webhook, with tests, three review passes and a PR into develop.
+
+How the output was used:
+Code and tests generated with Claude Code and checked against FLT-23, GEN-11, PAY-01 and the backend in three passes.
+I decided: on a 409 the page reads the real status from GET :id/summary; apiFetch got an opt-in responseType "blob".
+Ran locally: npm run lint, npx tsc --noEmit, npm test (77 suites, 725 tests) and npm run build, all passing.
+Not run: the page against a running backend and Stripe (no server or database was started).
 ================================================
