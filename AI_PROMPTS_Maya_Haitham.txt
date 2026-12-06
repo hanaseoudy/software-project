@@ -715,3 +715,22 @@ code. Added: e2e cases in backend/test/app.e2e-spec.ts and backend/src/common/gu
 No production code changed. Lint is clean for these files and they type-check. Unit and e2e tests could not run
 locally (stale local node_modules for Jest; no local MongoDB); they are verified by CI on the PR.
 ================================================
+
+
+================================================
+Date: 2026-12-01
+Student: Maya Haitham
+Tool: Claude Code
+Related Requirement: FLT-6 (FLT-23)
+
+Prompt:
+Build TASK-165 [FLT-6], the flight booking confirmation page /flight-bookings/[id]/confirmation (Dynamic SSR):
+booking reference, details and a "Download e-ticket (PDF)" button with GET /api/flight-bookings/:id/confirmation
+and :id/e-ticket, waiting briefly for the Stripe webhook, with tests, three review passes and a PR into develop.
+
+How the output was used:
+Code and tests generated with Claude Code and checked against FLT-23, GEN-11, PAY-01 and the backend in three passes.
+I decided: on a 409 the page reads the real status from GET :id/summary; apiFetch got an opt-in responseType "blob".
+Ran locally: npm run lint, npx tsc --noEmit, npm test (77 suites, 725 tests) and npm run build, all passing.
+Not run: the page against a running backend and Stripe (no server or database was started).
+================================================
