@@ -1,6 +1,6 @@
 // HTL-8 (HTL-20, HTL-21, HTL-23, PAY-03): the data of /bookings/hotels/[id] and the rules the page uses.
 //
-// GET  /api/hotel-bookings/:id                      owner only (ACC-11): the reservation and its refund
+// GET  /api/hotel-bookings/:id                      owner only (ACC-11): the reservation, its refund and review
 // GET  /api/hotel-bookings/:id/cancellation-quote   the refund the hotel's tiers give now (HTL-10)
 // POST /api/hotel-bookings/:id/cancel               { expectedRefundAmount }: the whole reservation
 // POST /api/hotel-bookings/:id/review               { rating, comment? } once it is Completed
@@ -32,7 +32,7 @@ export interface ReservationDetails extends HotelReservation {
   holdExpiresAt: string | null;
   createdAt: string;
   refund: Refund | null;
-  /** The guest's review, if the backend sends it with the details. */
+  /** HTL-23: the guest's own review of this reservation, or null (to edit or delete it after a reload). */
   review?: Review | null;
 }
 

@@ -12,6 +12,7 @@ import {
   ReservationViewStatus,
 } from './dto/reservation-views.dto';
 import { HotelReservationsService } from './hotel-reservations.service';
+import { ReviewsService } from './reviews.service';
 import { HotelBooking } from './schemas/hotel-booking.schema';
 
 const execResult = <T>(value: T) => ({ exec: () => Promise.resolve(value) });
@@ -35,6 +36,7 @@ describe('HotelReservationsService (HTL-20 / HTL-22)', () => {
   const roomModel = { find: jest.fn() };
   const userModel = { find: jest.fn() };
   const refunds = { findByBooking: jest.fn() };
+  const reviews = { findMineForReservation: jest.fn() };
   const assignmentModel = { exists: jest.fn() };
 
   const userId = new Types.ObjectId();
@@ -89,6 +91,7 @@ describe('HotelReservationsService (HTL-20 / HTL-22)', () => {
         { provide: getModelToken(User.name), useValue: userModel },
         { provide: getModelToken(ModeratorAssignment.name), useValue: assignmentModel },
         { provide: RefundsService, useValue: refunds },
+        { provide: ReviewsService, useValue: reviews },
       ],
     }).compile();
     service = moduleRef.get(HotelReservationsService);
@@ -225,6 +228,25 @@ describe('HotelReservationsService (HTL-20 / HTL-22)', () => {
       const details = await service.getMine(userId.toString(), cancelled._id.toString(), NOW);
       expect(details.refund).toEqual(refund);
       expect(refunds.findByBooking).toHaveBeenCalledWith('hotel', cancelled._id);
+    });
+
+    it("includes the guest's own review so it can be edited or deleted (HTL-23)", async () => {
+      const completed = booking({ status: 'COMPLETED' });
+      const review = { id: 'rv1', reservationId: completed._id.toString(), hotelId: hotelId.toString(), rating: 4, comment: 'Clean' };
+      bookingModel.findOne.mockReturnValue({ lean: () => execResult(completed) });
+      reviews.findMineForReservation.mockResolvedValue(review);
+      lookups();
+      const details = await service.getMine(userId.toString(), completed._id.toString(), NOW);
+      expect(details.review).toEqual(review);
+      expect(reviews.findMineForReservation).toHaveBeenCalledWith(userId.toString(), completed._id);
+    });
+
+    it('shows review null when the guest has not reviewed the reservation', async () => {
+      bookingModel.findOne.mockReturnValue({ lean: () => execResult(booking()) });
+      reviews.findMineForReservation.mockResolvedValue(null);
+      lookups();
+      const details = await service.getMine(userId.toString(), new Types.ObjectId().toString(), NOW);
+      expect(details.review).toBeNull();
     });
 
     it('shows refund null when the reservation has no refund', async () => {
