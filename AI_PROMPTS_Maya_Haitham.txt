@@ -816,3 +816,22 @@ I decided: on a 409 the page reads the real status from GET :id/summary; apiFetc
 Ran locally: npm run lint, npx tsc --noEmit, npm test (77 suites, 725 tests) and npm run build, all passing.
 Not run: the page against a running backend and Stripe (no server or database was started).
 ================================================
+
+
+================================================
+Date: 2026-12-06
+Student: Maya Haitham
+Tool: Claude Code
+Related Requirement: GEN-1 (ACC-04, GEN-14, GEN-15)
+
+Prompt:
+Build TASK-201 [GEN-1], the home / landing page / (static, Guest and User): entry points to flight search,
+hotel search, explore itineraries and the blog, where registered users land after login (ACC-04), with
+tests, three review passes, a browser test and a PR into develop.
+
+How the output was used:
+Code and tests generated with Claude Code and checked against the ticket, ACC-04, GEN-14, GEN-15 and the code.
+I decided: link all four entry points (/flights and /explore are built by later tickets) and keep one page for
+guests and users. Ran locally: npm run lint, npx tsc --noEmit, npm test and npm run build ("/" is static), all
+passing. Browser test: pending; the results follow in the PR.
+================================================
