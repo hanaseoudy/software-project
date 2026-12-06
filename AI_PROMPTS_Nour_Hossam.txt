@@ -393,3 +393,18 @@ What AI helped with:
 What I did:
 - Downloaded and copied the files, reviewed the code; ran the tests (13 passed), tsc and lint (passed)
 - Tested in the browser: a fake token as a guest and after logging in, sending a new link, the page without a token, an already verified admin, and the mobile (375px) view; the success view is covered by the tests because emails can't be sent from my local network
+==================================================
+TASK-204 (GEN-4: GEN-10) - Admin: reports page
+==================================================
+Date: 2026-12-06
+Tool: Claude
+Prompt: Help me build the admin reports page (/admin/system/reports): open reports (type, reason, reporter, date), paginated, resolve each by dismissing it, hiding or deleting the content after a confirmation, and link to the reported content, using GET /api/admin/reports and PATCH /api/admin/reports/:id.
+What AI helped with:
+- Read GEN-10, GEN-09, GEN-03, the admin reports controller, DTOs and service; found that comments and reviews had no link because the response had no post or hotel id
+- Backend (approved by Hana): added parentId to each report in GET /api/admin/reports (the post of a comment, the hotel of a review), read in the same queries as the preview; Swagger updated; 4 unit tests in admin-reports.service.spec.ts
+- page.tsx: server-rendered list (type, content preview, reason, reporter, date in UTC, link to the content) with pagination, empty, error and 401 states
+- report-actions.tsx: Dismiss, Hide and Delete, each after a confirmation; 409 (already handled) refreshes the list, 404 suggests dismissing; only Dismiss when the content was already deleted
+- report-types.ts (links: post /blog/[id], comment its post, review its hotel, itinerary /explore/[id]) and 18 frontend tests
+What I did:
+- Downloaded and copied the files, reviewed the code; ran the backend lint, build and tests (4 passed) and the frontend tests (18 passed), tsc and lint (passed)
+- Tested in the browser: reported a post and 2 of my own test comments from a second test account, checked the comment link opens its post, dismissed the post report, hid one comment and deleted the other, checked the other user no longer sees them, a moderator gets "No access", and the mobile (375px) view
