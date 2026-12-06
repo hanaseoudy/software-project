@@ -35,13 +35,12 @@ import {
   type BookingLeg,
   type PassengerInput,
 } from "./booking-rules";
-import { SeatSelection, type HeldPassenger } from "./seat-selection";
+import { SeatSelection } from "./seat-selection";
 
 interface HeldBooking {
   _id?: string;
   id?: string;
-  holdExpiresAt?: string | null;
-  passengers?: HeldPassenger[];
+  passengers?: { _id?: string; type?: string }[];
 }
 
 export interface FlightBookingFormProps {
@@ -65,8 +64,8 @@ export function FlightBookingForm({ legs, cabinClass, cabinName, initialPassenge
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<{ message: string; taken: boolean } | null>(null);
   const [saving, setSaving] = useState(false);
-  // FLT-17: the held booking, while the seat step is shown.
-  const [seatStep, setSeatStep] = useState<{ bookingId: string; booking: HeldBooking } | null>(null);
+  // FLT-17: the held booking's id, while the seat step is shown.
+  const [seatStep, setSeatStep] = useState<string | null>(null);
 
   const limits = baggageLimits(legs);
   const fares = fareTotal(legs, passengers);
@@ -115,7 +114,7 @@ export function FlightBookingForm({ legs, cabinClass, cabinName, initialPassenge
       }
       const seated = held.passengers?.filter((p) => p?._id && p.type !== "INFANT") ?? [];
       if (seated.length > 0) {
-        setSeatStep({ bookingId, booking: held });
+        setSeatStep(bookingId);
         setSaving(false);
         return;
       }
@@ -147,14 +146,7 @@ export function FlightBookingForm({ legs, cabinClass, cabinName, initialPassenge
 
   if (seatStep) {
     return (
-      <SeatSelection
-        bookingId={seatStep.bookingId}
-        passengers={seatStep.booking.passengers ?? []}
-        holdExpiresAt={seatStep.booking.holdExpiresAt}
-        roundTrip={legs.length > 1}
-        searchHref={backHref}
-        onContinue={() => openSummary(seatStep.bookingId)}
-      />
+      <SeatSelection bookingId={seatStep} searchHref={backHref} onContinue={() => openSummary(seatStep)} />
     );
   }
 

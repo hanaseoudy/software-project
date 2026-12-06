@@ -327,12 +327,40 @@ passengers, the form shows one seat field per adult and child (row + letter,
 e.g. 12A; infants need none), the hold countdown, "Save seats and continue"
 (PATCH :id/seat, then the checkout summary) and "Skip". Client checks mirror
 the DTO (required, pattern, not twice); 409 "seat already occupied" and other
-messages are shown, backend field errors go to the right passenger. The backend
-has no seat map or list of taken seats, so the seat is typed rather than picked
-from a plane layout, and one seat number is used on both flights of a round
-trip. No backend changes. I reviewed the plan and the diff.
+messages are shown, backend field errors go to the right passenger. One seat
+number is used on both flights of a round trip. The taken seats come from a
+new endpoint (see the next entry). I reviewed the plan and the diff.
 Verification:
 9 new Jest tests (the step and the form going to it); the existing booking
 form tests pass unchanged. Full frontend suite on this branch (96 suites, 905
 tests), tsc --noEmit, eslint and npm run build passed locally. Not yet tried
 against the real backend or on a phone-sized screen.
+================================================
+Student: Sara Gomaa
+Date: 2026-12-07
+Tool: Claude (Claude Code)
+Related Requirement: FLT-28 (optional) (FLT-17 / TASK-210, backend)
+Prompt:
+"fix the backend limitations": the seat step could not see which seats were
+already taken (a taken seat was only reported on save) and needed the
+passenger ids from the hold response. Claude read the flight-bookings
+selectSeats code and its spec first.
+How the output was used:
+- Added GET /api/flight-bookings/:id/seats (registered user, own booking only,
+  404 otherwise; Swagger documented): the passengers with ids, names, types
+  and current seats, canSelect (an active pending-payment hold), and the seat
+  numbers taken on its flights by other Confirmed bookings or active holds
+  (only seat numbers, never who holds them). selectSeats and the new endpoint
+  share one "active bookings on this flight" filter, so both count the same
+  bookings.
+- The seat step now loads it: it lists the taken seats, blocks them before
+  saving, prefills seats already chosen, reloads the list after a 409, and
+  offers only "Skip" when the hold has ended.
+- Not done (needs a team decision): the backend still has no plane layout
+  (rows and letters per cabin), so seats are typed, not picked from a map,
+  and any row + letter is accepted.
+- [Verified by: 6 new backend unit tests and the existing seat selection
+  tests; full backend suite (136 suites, 1709 tests), npm run lint (no new
+  warnings) and npm run build; 12 frontend tests for the step, full frontend
+  suite (96 suites, 908 tests), tsc, eslint and build. Backend e2e tests were
+  not run locally (CI runs them).]

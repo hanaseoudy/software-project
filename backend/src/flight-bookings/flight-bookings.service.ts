@@ -5,7 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model, Types } from 'mongoose';
+import { Model, Types, type QueryFilter } from 'mongoose';
 import { Airline } from '../airlines/schemas/airline.schema';
 import { Airport } from '../airports/schemas/airport.schema';
 import { Flight, FlightStatus } from '../flights/schemas/flight.schema';
@@ -292,6 +292,64 @@ export class FlightBookingsService {
    * FLT-22: reserve seats atomically and create a PENDING_PAYMENT booking
    * that expires after 10 minutes.
    */
+  /**
+   * FLT-28 (FLT-17 seat step): the booking's passengers with their ids and current seats, and
+   * the seat numbers already taken on its flights by other active bookings (Confirmed, or a hold
+   * that has not expired). Owner only. One seat number is used on every leg of the booking, so a
+   * seat taken on either leg is listed. Only seat numbers are returned, never who holds them.
+   */
+  async getSeats(userId: string, bookingId: string, now: Date = new Date()) {
+    if (!Types.ObjectId.isValid(bookingId)) {
+      throw new BadRequestException('Invalid booking ID');
+    }
+    if (!Types.ObjectId.isValid(userId)) {
+      throw new BadRequestException('Invalid user ID');
+    }
+    const booking = await this.bookingModel.findOne({
+      _id: new Types.ObjectId(bookingId),
+      user: new Types.ObjectId(userId),
+    });
+    if (!booking) {
+      throw new NotFoundException('Booking not found');
+    }
+
+    const legIds = [
+      booking.outboundFlight,
+      ...(booking.returnFlight ? [booking.returnFlight] : []),
+    ];
+    const others = await this.bookingModel
+      .find({
+        $or: legIds.map((legId) => activeBookingsOnLeg(booking._id, legId, now)),
+      })
+      .select('passengers.seatNumber')
+      .lean();
+    const occupied = new Set<string>();
+    for (const other of others as Array<{ passengers?: Array<{ seatNumber?: string }> }>) {
+      for (const passenger of other.passengers ?? []) {
+        if (passenger.seatNumber) occupied.add(passenger.seatNumber);
+      }
+    }
+
+    return {
+      bookingId: String(booking._id),
+      status: booking.status,
+      tripType: booking.tripType,
+      holdExpiresAt: booking.holdExpiresAt ?? null,
+      canSelect:
+        booking.status === FlightBookingStatus.PENDING_PAYMENT &&
+        !!booking.holdExpiresAt &&
+        booking.holdExpiresAt > now,
+      passengers: (booking.passengers as Array<any>).map((passenger) => ({
+        passengerId: String(passenger._id),
+        firstName: passenger.firstName,
+        lastName: passenger.lastName,
+        type: passenger.type,
+        seatNumber: passenger.seatNumber ?? null,
+      })),
+      occupiedSeats: [...occupied].sort(compareSeats),
+    };
+  }
+
   async selectSeats(
     userId: string,
     bookingId: string,
@@ -377,24 +435,7 @@ export class FlightBookingsService {
 
     for (const legId of legIds) {
       const occupant = await this.bookingModel.findOne({
-        _id: { $ne: booking._id },
-        $and: [
-          {
-            $or: [
-              { status: FlightBookingStatus.CONFIRMED },
-              {
-                status: FlightBookingStatus.PENDING_PAYMENT,
-                holdExpiresAt: { $gt: now },
-              },
-            ],
-          },
-          {
-            $or: [
-              { outboundFlight: legId },
-              { returnFlight: legId },
-            ],
-          },
-        ],
+        ...activeBookingsOnLeg(booking._id, legId, now),
         passengers: {
           $elemMatch: { seatNumber: { $in: seats } },
         },
@@ -672,4 +713,38 @@ export class FlightBookingsService {
       },
     );
   }
+}
+
+/**
+ * FLT-28: the other bookings that occupy seats on a flight leg: Confirmed, or a hold that has
+ * not expired yet. Shared by the seat check (selectSeats) and the seat list (getSeats).
+ */
+function activeBookingsOnLeg(
+  bookingId: Types.ObjectId,
+  legId: Types.ObjectId,
+  now: Date,
+): QueryFilter<FlightBooking> {
+  return {
+    _id: { $ne: bookingId },
+    $and: [
+      {
+        $or: [
+          { status: FlightBookingStatus.CONFIRMED },
+          {
+            status: FlightBookingStatus.PENDING_PAYMENT,
+            holdExpiresAt: { $gt: now },
+          },
+        ],
+      },
+      {
+        $or: [{ outboundFlight: legId }, { returnFlight: legId }],
+      },
+    ],
+  };
+}
+
+/** "2C" before "10A": by row number, then by letter. */
+function compareSeats(a: string, b: string): number {
+  const row = (seat: string) => parseInt(seat, 10) || 0;
+  return row(a) - row(b) || a.localeCompare(b);
 }
