@@ -407,3 +407,17 @@ What AI helped with:
 What I did:
 - Downloaded and copied the files, reviewed the code; ran the tests (59 passed), tsc and lint (passed)
 - Tested in the browser with my test account: a wrong current password, a password without a digit, a real change, the old password failing and the new one working at login, and the mobile (375px) view
+==================================================
+TASK-209 (ACC-6: ACC-12) - Deactivate account (danger zone) on the account page
+==================================================
+Date: 2026-12-07
+Tool: Claude
+Prompt: Help me add the deactivate account danger zone to /account: deactivate my own account after a confirmation, a clear message when upcoming confirmed bookings block it, and log out on success, using DELETE /api/users/me (it needs the password).
+What AI helped with:
+- Read ACC-12, GEN-03 and the DELETE /api/users/me controller (password in the body; 400 wrong password, 403 admins and moderators, 409 upcoming confirmed bookings; the cookies are cleared on success)
+- deactivate-section.tsx: a card for registered users only that explains what happens, a password field on the card and the shared ConfirmDialog as the confirmation (the dialog only takes text, so the field stays on the card); a missing or wrong password and the 409 shown on the card, other errors in the dialog; on success the app reloads on the home page, logged out
+- account/page.tsx: the danger zone after Log out; built on my TASK-208 branch because both edit the account page
+- 9 new tests (8 for the section, 1 for the page order)
+What I did:
+- Downloaded and copied the files, reviewed the code; ran the tests, tsc and lint (passed)
+- Tested in the browser with a throwaway account: no password, a wrong password, the confirmation dialog, deactivating (logged out, and the account can't log in again), the admin not seeing the danger zone, and the mobile (375px) view

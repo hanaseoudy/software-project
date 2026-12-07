@@ -11,6 +11,7 @@ jest.mock("./account-form", () => ({
   AccountForm: ({ initialProfile }: { initialProfile: { email: string } }) => <p>form for {initialProfile.email}</p>,
 }));
 jest.mock("./logout-section", () => ({ LogoutSection: () => <p>logout section</p> }));
+jest.mock("./deactivate-section", () => ({ DeactivateSection: () => <p>deactivate section</p> }));
 jest.mock("../change-password/change-password-form", () => ({
   ChangePasswordForm: ({ variant }: { variant?: string }) => <p>change password {variant}</p>,
 }));
@@ -47,6 +48,14 @@ describe("/account page (ACC-4)", () => {
     );
     expect(sections[0].compareDocumentPosition(sections[1]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(sections[1].compareDocumentPosition(sections[2]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("ACC-6 (ACC-12): ends with the deactivate account danger zone, after log out", async () => {
+    mockServerFetch.mockResolvedValue(PROFILE);
+    render(await AccountPage());
+    const logout = screen.getByText("logout section");
+    const danger = screen.getByText("deactivate section");
+    expect(logout.compareDocumentPosition(danger) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("shows session recovery on 401", async () => {
