@@ -180,3 +180,75 @@ describe("ACC-3: change password page", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "Save new password" })).toBeEnabled());
   });
 });
+describe("ACC-5 (ACC-08): change password section on /account", () => {
+  const regular: CurrentUser = { ...hotelMod, role: "user", providerType: null, providerId: null, mustChangePassword: false };
+
+  function renderSection() {
+    return render(
+      <ToastProvider>
+        <ChangePasswordForm variant="section" />
+      </ToastProvider>,
+    );
+  }
+
+  beforeEach(() => {
+    window.history.pushState({}, "", "/account");
+    signIn(regular);
+  });
+
+  it("is a section of the account page: an h2, the current password and the same rules hint", () => {
+    renderSection();
+
+    expect(screen.getByRole("heading", { level: 2, name: "Change password" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
+    expect(screen.getByLabelText(/^Current password/)).toBeInTheDocument();
+    expect(screen.getByText("At least 8 characters, with at least one letter and one digit.")).toBeInTheDocument();
+  });
+
+  it("applies the registration password rules before sending anything", () => {
+    renderSection();
+
+    fill("Current1234", "lettersonly", "lettersonly");
+
+    expect(screen.getByText("Password must contain at least one letter and one digit")).toBeInTheDocument();
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it("saves, stays on /account, clears the fields and says the other sessions were logged out", async () => {
+    mockFetch.mockResolvedValueOnce({ message: "Password changed" });
+    renderSection();
+
+    fill("Current1234", "MyOwn1234", "MyOwn1234");
+
+    expect(
+      await screen.findByText("Password changed. You are still logged in here; your other sessions were logged out."),
+    ).toBeInTheDocument();
+    expect(mockFetch).toHaveBeenCalledWith("/auth/change-password", {
+      method: "PATCH",
+      json: { currentPassword: "Current1234", newPassword: "MyOwn1234" },
+    });
+    expect(replace).not.toHaveBeenCalled();
+    expect(screen.getByLabelText(/^Current password/)).toHaveValue("");
+    expect(screen.getByLabelText(/^New password/)).toHaveValue("");
+    expect(screen.getByLabelText(/^Confirm new password/)).toHaveValue("");
+    expect(screen.getByRole("button", { name: "Save new password" })).toBeEnabled();
+  });
+
+  it("shows the backend's field error under the field (GEN-02) and keeps what was typed", async () => {
+    mockFetch.mockRejectedValueOnce(
+      new ApiError(400, "Validation failed", { currentPassword: ["Current password is incorrect"] }),
+    );
+    renderSection();
+
+    fill("Wrong1234", "MyOwn1234", "MyOwn1234");
+
+    expect(await screen.findByText("Current password is incorrect")).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Current password/)).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByLabelText(/^New password/)).toHaveValue("MyOwn1234");
+  });
+
+  it("tells password managers the account email, so the new password is saved for it", () => {
+    const { container } = renderSection();
+    expect(container.querySelector('input[autocomplete="username"]')).toHaveValue(regular.email);
+  });
+});

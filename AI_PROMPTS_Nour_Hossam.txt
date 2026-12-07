@@ -393,3 +393,17 @@ What AI helped with:
 What I did:
 - Downloaded and copied the files, reviewed the code; ran the tests (13 passed), tsc and lint (passed)
 - Tested in the browser: a fake token as a guest and after logging in, sending a new link, the page without a token, an already verified admin, and the mobile (375px) view; the success view is covered by the tests because emails can't be sent from my local network
+==================================================
+TASK-208 (ACC-5: ACC-08) - Change password section on the account page
+==================================================
+Date: 2026-12-07
+Tool: Claude
+Prompt: Help me add the change password section to /account (current password, new password with the same rules as registration), using PATCH /api/auth/change-password.
+What AI helped with:
+- Read ACC-08, the agreed decision (a section of /account, not its own page) and the change-password endpoint (other sessions are logged out, this one stays)
+- Reused my ChangePasswordForm from TASK-150 with a new variant="section": an h2 card on /account that stays on the page after saving, clears the fields and says the other sessions were logged out; the /change-password page stays for the forced change (ACC-07a, ACC-13)
+- A hidden username field so the browser saves the new password for the right account
+- account/page.tsx: the section between the profile and Log out; 6 new tests (5 for the section, 1 for the page)
+What I did:
+- Downloaded and copied the files, reviewed the code; ran the tests (59 passed), tsc and lint (passed)
+- Tested in the browser with my test account: a wrong current password, a password without a digit, a real change, the old password failing and the new one working at login, and the mobile (375px) view

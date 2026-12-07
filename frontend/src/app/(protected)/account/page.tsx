@@ -5,12 +5,15 @@ import { ErrorState } from "@/components/feedback";
 import { isApiError, isUnauthorized } from "@/lib/api";
 import { serverFetch } from "@/lib/api/server";
 
+import { ChangePasswordForm } from "../change-password/change-password-form";
+
 import { AccountForm, type Profile } from "./account-form";
 import { LogoutSection } from "./logout-section";
 
 // ACC-4 (ACC-06, ACC-09, ACC-19): /account, any logged-in user (the (protected) layout's
 // RouteGuard). PDF §9: Dynamic SSR + client components. The profile comes from
 // GET /api/users/me; ApiError is never re-thrown (frontend/README.md, "Errors in Server Components").
+// ACC-5 (ACC-08): the change password section reuses the /change-password form.
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
@@ -38,6 +41,7 @@ export default async function AccountPage() {
   return (
     <Shell>
       <AccountForm initialProfile={profile} />
+      <ChangePasswordForm variant="section" />
       <LogoutSection />
     </Shell>
   );
