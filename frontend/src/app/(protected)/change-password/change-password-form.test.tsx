@@ -180,6 +180,7 @@ describe("ACC-3: change password page", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "Save new password" })).toBeEnabled());
   });
 });
+
 describe("ACC-5 (ACC-08): change password section on /account", () => {
   const regular: CurrentUser = { ...hotelMod, role: "user", providerType: null, providerId: null, mustChangePassword: false };
 
