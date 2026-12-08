@@ -36,6 +36,8 @@ import { AddCabinDto } from './dto/add-cabin.dto';
 import { UpdateFlightDto } from './dto/update-flights.dto';
 import { UpdateCabinDto } from './dto/update-cabin.dto';
 import { SearchFlightsDto } from './dto/search-flights.dto';
+import { SearchFlightsPageDto } from './dto/search-flights-page.dto';
+import { paginateFlightSearch } from './utils/paginate-search';
 import { CancelFlightDto } from './dto/cancel-flight.dto';
 import {
   PaginatedResponseDto,
@@ -282,19 +284,26 @@ export class FlightsController {
     description:
       'Lists SCHEDULED flights of active airlines on the given local departure date, ' +
       'keeping only cabins with enough free seats (total - booked - held) for the passengers. ' +
-      'Returns "No flights found" when nothing matches. Open to guests and registered users.',
+      'Returns "No flights found" when nothing matches. Open to guests and registered users. ' +
+      'GEN-05: send page (outbound list) and/or returnPage (return list) to get each list as one page of 10 ' +
+      '({ items, total, page, pageSize, totalPages }); without them the lists are returned whole.',
   })
   @ApiExtraModels(SearchFlightsDto)
   @ApiOkResponse({
     description:
-      'Matching flights, or an empty list with the message "No flights found"',
+      'Matching flights ({ outbound, return? }), or empty lists ("No flights found"). ' +
+      'Each list is paginated when page or returnPage is sent.',
   })
   @ApiBadRequestResponse({
-    description: 'Invalid airport id, date format, or passenger count',
+    description:
+      'Invalid airport id, date format, passenger count or page number',
   })
   @Get('search')
-  search(@Query() query: SearchFlightsDto) {
-    return this.flights.search(query);
+  async search(@Query() query: SearchFlightsPageDto) {
+    const { page, returnPage, ...criteria } = query;
+    const result = await this.flights.search(criteria);
+    if (page === undefined && returnPage === undefined) return result;
+    return paginateFlightSearch(result, page, returnPage);
   }
 
   @Get()
