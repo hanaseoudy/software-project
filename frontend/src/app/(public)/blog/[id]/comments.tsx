@@ -15,7 +15,7 @@ import { useCurrentUser } from "@/components/auth";
 import { ConfirmDialog } from "@/components/dialogs";
 import { EmptyState, Spinner, useToast } from "@/components/feedback";
 import { FormField } from "@/components/forms";
-import { ReportButton } from "@/components/moderation";
+import { AdminContentActions, ReportButton } from "@/components/moderation";
 import { Button } from "@/components/ui/button";
 import { apiFetch, isApiError, type FieldErrors } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -211,7 +211,16 @@ export function Comments({
                         />
                       </>
                     ) : loggedIn ? (
-                      <ReportButton contentType="comment" contentId={comment.id} />
+                      <>
+                        <ReportButton contentType="comment" contentId={comment.id} />
+                        {/* GEN-10: admins only (the component shows nothing to others); a hidden or deleted comment is not listed any more */}
+                        <AdminContentActions
+                          contentType="comment"
+                          contentId={comment.id}
+                          onHidden={() => onChange(comments.filter((c) => c.id !== comment.id))}
+                          onDeleted={() => onChange(comments.filter((c) => c.id !== comment.id))}
+                        />
+                      </>
                     ) : status === "loading" ? null : (
                       <GuestAction label="Report" icon={<Flag aria-hidden="true" />} />
                     )}
