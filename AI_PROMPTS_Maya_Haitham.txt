@@ -868,4 +868,19 @@ Code and tests generated with Claude Code and checked against BLG-08, GEN-04, GE
 I decided: move the /blog card into an exported PostCard (author, excerpt and images optional, optional tag link),
 with no change to /blog. Ran locally: npm run lint, npx tsc --noEmit, npm test (140 suites, 1411 tests) and
 npm run build (/blog/tags/[tag] is dynamic), all passing. Browser and Swagger test results follow in the PR.
+================================================Date: 2026-12-08
+Student: Maya Haitham
+Tool: Claude Code
+Related Requirement: BLG-4 (BLG-12)
+
+Prompt:
+Build TASK-219 [BLG-4], the public author page /authors/[id] (ISR / static, Guest and User): the author's name,
+join date, published posts (reusing the /blog PostCard) and public itineraries from GET /api/authors/:id, with
+not-found for deactivated authors (ACC-12), empty/error states, unit tests, three review passes and a PR into develop.
+
+How the output was used:
+Code and tests generated with Claude Code and checked against BLG-12, ITN-20, ACC-12, GEN-04, GEN-05 and the backend DTOs.
+I decided: ISR (revalidate 60, no cookies, like /blog/[id]); posts page 2 and up load in the browser; itinerary titles
+link to the planned /explore/[id]. Ran locally: npm run lint, npx tsc --noEmit, npm test (142 suites, 1447 tests)
+and npm run build (/authors/[id] is ISR/SSG), all passing. Browser and Swagger checks were not run in this PR.
 ================================================
