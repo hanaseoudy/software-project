@@ -315,6 +315,29 @@ How the output was used:
 Student: Sara Gomaa
 Date: 2026-12-06
 Tool: Claude (Claude Code)
+Related Requirement: FLT-01, GEN-08 (FLT-10 / TASK-169)
+Prompt:
+"please do these tasks" with the FLT-10 task card (edit airline name, code and
+logo, JPG/PNG max 5 MB). Claude read FLT-01 and GEN-08 in the Mandatory CSV,
+the backend airlines controller and DTOs, and the existing hotel profile and
+admin create-airline pages before writing.
+How the output was used:
+Added /airline/profile: the airline comes from providerId (GET /api/auth/me
+through useCurrentUser), GET /api/airlines/:id fills the form, PATCH
+/api/airlines/:id saves name, code (upper case) and description, and POST
+/api/airlines/:id/logo uploads one JPG/PNG up to 5 MB (field "file"); a new
+logo replaces the old one. Reuses the admin create-airline validation and the
+shared image checks. Backend field errors go next to their fields; 409 and
+other messages above the button. No backend changes. I reviewed the plan and
+the diff.
+Verification:
+12 new Jest tests. Full frontend suite (121 suites, 1214 tests), tsc --noEmit,
+eslint and npm run build passed locally. Not yet tried against the real
+backend (real upload) or on a phone-sized screen.
+================================================
+Student: Sara Gomaa
+Date: 2026-12-06
+Tool: Claude (Claude Code)
 Related Requirement: ACC-04, FLT-30, GEN-05 (FLT-9 / TASK-168)
 Prompt:
 "please do these tasks" with the FLT-9 task card (airline moderator home: the
@@ -361,7 +384,6 @@ in the dialog, quote error, after departure, three refund states, 404, 401,
 500). Full frontend suite (121 suites, 1218 tests), tsc --noEmit, eslint and
 npm run build passed locally. Not yet tried against the real backend or on a
 phone-sized screen.
-
 ================================================
 Student: Sara Gomaa
 Date: 2026-12-08
