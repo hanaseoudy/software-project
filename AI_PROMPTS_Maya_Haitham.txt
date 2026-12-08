@@ -884,3 +884,19 @@ I decided: only images added on the page can be removed (GET /api/posts/:id has 
 props (statuses, hideImages) and a confirmation before removing an image. Ran locally: npm run lint, npx tsc --noEmit,
 npm test (144 suites, 1477 tests) and npm run build. Browser and Swagger checks were not run in this PR.
 ================================================
+Date: 2026-12-08
+Student: Maya Haitham
+Tool: Claude Code
+Related Requirement: BLG-8 (BLG-13)
+
+Prompt:
+Build TASK-221 [BLG-8], attach one of my itineraries to a post (bonus, BLG-13): a client section in the shared post
+form on /blog/new and /blog/[id]/edit using PATCH /api/posts/:id/itinerary, with unit tests, three review passes and
+a PR into develop; no servers, no browser and no real backend request.
+
+How the output was used:
+Code and tests generated with Claude Code and checked against the ticket, ITN-03 and the backend controller and DTOs.
+I decided: listMyItineraries in components/blog, Load more for over 10 itineraries, no preselection or remove on the
+edit page (backend does not return the attached itinerary). Ran locally: npm run lint, npx tsc --noEmit, npm test
+(153 suites, 1591 tests) and npm run build. Browser and Swagger checks were not run in this PR.
+================================================
