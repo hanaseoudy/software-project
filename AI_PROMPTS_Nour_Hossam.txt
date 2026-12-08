@@ -394,6 +394,32 @@ What I did:
 - Downloaded and copied the files, reviewed the code; ran the tests (13 passed), tsc and lint (passed)
 - Tested in the browser: a fake token as a guest and after logging in, sending a new link, the page without a token, an already verified admin, and the mobile (375px) view; the success view is covered by the tests because emails can't be sent from my local network
 ==================================================
+TASK-208 (ACC-5: ACC-08) - Change password section on the account page
+Date: 2026-12-07
+Tool: Claude
+Prompt: Help me add the change password section to /account (current password, new password with the same rules as registration), using PATCH /api/auth/change-password.
+What AI helped with:
+- Read ACC-08, the agreed decision (a section of /account, not its own page) and the change-password endpoint (other sessions are logged out, this one stays)
+- Reused my ChangePasswordForm from TASK-150 with a new variant="section": an h2 card on /account that stays on the page after saving, clears the fields and says the other sessions were logged out; the /change-password page stays for the forced change (ACC-07a, ACC-13)
+- A hidden username field so the browser saves the new password for the right account
+- account/page.tsx: the section between the profile and Log out; 6 new tests (5 for the section, 1 for the page)
+What I did:
+- Downloaded and copied the files, reviewed the code; ran the tests (59 passed), tsc and lint (passed)
+- Tested in the browser with my test account: a wrong current password, a password without a digit, a real change, the old password failing and the new one working at login, and the mobile (375px) view
+==================================================
+TASK-209 (ACC-6: ACC-12) - Deactivate account (danger zone) on the account page
+Date: 2026-12-07
+Tool: Claude
+Prompt: Help me add the deactivate account danger zone to /account: deactivate my own account after a confirmation, a clear message when upcoming confirmed bookings block it, and log out on success, using DELETE /api/users/me (it needs the password).
+What AI helped with:
+- Read ACC-12, GEN-03 and the DELETE /api/users/me controller (password in the body; 400 wrong password, 403 admins and moderators, 409 upcoming confirmed bookings; the cookies are cleared on success)
+- deactivate-section.tsx: a card for registered users only that explains what happens, a password field on the card and the shared ConfirmDialog as the confirmation (the dialog only takes text, so the field stays on the card); a missing or wrong password and the 409 shown on the card, other errors in the dialog; on success the app reloads on the home page, logged out
+- account/page.tsx: the danger zone after Log out; built on my TASK-208 branch because both edit the account page
+- 9 new tests (8 for the section, 1 for the page order)
+What I did:
+- Downloaded and copied the files, reviewed the code; ran the tests, tsc and lint (passed)
+- Tested in the browser with a throwaway account: no password, a wrong password, the confirmation dialog, deactivating (logged out, and the account can't log in again), the admin not seeing the danger zone, and the mobile (375px) view
+==================================================
 TASK-204 (GEN-4: GEN-10) - Admin: reports page
 Date: 2026-12-06
 Tool: Claude
