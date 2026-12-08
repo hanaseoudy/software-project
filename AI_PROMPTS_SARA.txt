@@ -334,3 +334,19 @@ Verification:
 9 new Jest tests. Full frontend suite (121 suites, 1211 tests), tsc --noEmit,
 eslint and npm run build passed locally. Not yet tried against the real
 backend or on a phone-sized screen.
+
+================================================
+Student: Sara Gomaa
+Date: 2026-12-08
+Tool: Claude (Claude Code)
+Related Requirement: GEN-04, ACC-04 (FLT-9 / TASK-168, review fix)
+Prompt:
+"fix this" about the automatic review of PR #247: the header "Add flight" was
+shown on the 404 "no airline linked" error and twice in the empty state.
+How the output was used:
+The header "Add flight" button on /airline is now hidden when no airline is
+linked (404) and when the empty state already shows its own button. Updated
+the two related tests. I reviewed the diff.
+Verification:
+The /airline tests (9) pass; tsc --noEmit and eslint passed locally. Not yet
+tried against the real backend or on a phone-sized screen.

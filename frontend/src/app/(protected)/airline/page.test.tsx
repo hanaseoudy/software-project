@@ -93,7 +93,8 @@ describe("/airline page (FLT-9)", () => {
     mockServerFetch.mockResolvedValue(pageOf([], 0));
     await renderPage();
     expect(screen.getByText("No flights yet")).toBeInTheDocument();
-    expect(screen.getAllByRole("link", { name: "Add flight" })).toHaveLength(2);
+    // Only the empty state's button, not a second one in the header.
+    expect(screen.getAllByRole("link", { name: "Add flight" })).toHaveLength(1);
   });
 
   it("GEN-05: a page past the end offers the first page", async () => {
@@ -106,6 +107,8 @@ describe("/airline page (FLT-9)", () => {
     mockServerFetch.mockRejectedValue(new ApiError(404, "No airline assigned to this moderator"));
     await renderPage();
     expect(screen.getByText("No airline is linked to your account")).toBeInTheDocument();
+    // Without an airline there is nothing to add flights to.
+    expect(screen.queryByRole("link", { name: "Add flight" })).not.toBeInTheDocument();
   });
 
   it("ACC-04: an expired session (401) renders the session recovery instead of re-throwing", async () => {

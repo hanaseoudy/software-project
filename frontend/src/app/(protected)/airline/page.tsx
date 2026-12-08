@@ -39,6 +39,10 @@ export default async function AirlineHomePage({ searchParams }: { searchParams: 
   if (error !== null && isUnauthorized(error)) return <SessionRecovery />;
 
   const airlineName = data?.items[0]?.airline?.name;
+  const noAirline = isApiError(error) && error.status === 404;
+  // The header button is left out when it can't be used (no airline linked) and when the empty
+  // state already offers its own "Add flight".
+  const showAddFlight = !noAirline && data?.total !== 0;
 
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 px-4 py-10">
@@ -47,15 +51,17 @@ export default async function AirlineHomePage({ searchParams }: { searchParams: 
           <h1 className="text-3xl sm:text-4xl">Your flights</h1>
           {airlineName && <p className="[overflow-wrap:anywhere]">{airlineName}</p>}
         </div>
-        <Link href={NEW_FLIGHT_HREF} className={buttonVariants({ className: "self-start sm:self-auto" })}>
-          Add flight
-        </Link>
+        {showAddFlight && (
+          <Link href={NEW_FLIGHT_HREF} className={buttonVariants({ className: "self-start sm:self-auto" })}>
+            Add flight
+          </Link>
+        )}
       </header>
 
       {data && <MyFlights data={data} pageHref={(target) => pageHref("/airline", params, target)} />}
 
       {error !== null &&
-        (isApiError(error) && error.status === 404 ? (
+        (noAirline ? (
           <ErrorState
             title="No airline is linked to your account"
             message="Ask an admin to assign you to your airline, then log in again."
