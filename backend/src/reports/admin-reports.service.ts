@@ -39,6 +39,8 @@ const OBJECT_ID_PATTERN = /^[a-f\d]{24}$/i;
 
 const DELETED_USER = 'Deleted user';
 
+type ContentPreview = { text: string; parentId: string | null };
+
 type ReportRow = {
   _id: Types.ObjectId;
   reporter: Types.ObjectId;
@@ -93,19 +95,23 @@ export class AdminReportsService {
       ]),
     );
     const [previews, reporters] = await Promise.all([this.loadPreviews(reports), this.loadReporterNames(reports)]);
-    const items: AdminReportItemDto[] = reports.map((report) => ({
-      id: report._id.toString(),
-      contentType: report.contentType,
-      contentId: report.contentId.toString(),
-      reason: report.reason,
-      status: report.status,
-      createdAt: report.createdAt,
-      reporter: {
-        id: report.reporter.toString(),
-        name: reporters.get(report.reporter.toString()) ?? DELETED_USER,
-      },
-      contentPreview: previews.get(this.contentKey(report.contentType, report.contentId)) ?? null,
-    }));
+    const items: AdminReportItemDto[] = reports.map((report) => {
+      const preview = previews.get(this.contentKey(report.contentType, report.contentId));
+      return {
+        id: report._id.toString(),
+        contentType: report.contentType,
+        contentId: report.contentId.toString(),
+        reason: report.reason,
+        status: report.status,
+        createdAt: report.createdAt,
+        reporter: {
+          id: report.reporter.toString(),
+          name: reporters.get(report.reporter.toString()) ?? DELETED_USER,
+        },
+        contentPreview: preview?.text ?? null,
+        parentId: preview?.parentId ?? null,
+      };
+    });
     return paginate(items, total, page);
   }
 
@@ -323,20 +329,21 @@ export class AdminReportsService {
     return modifiedCount;
   }
 
-  // One query per content type on the page; the preview is shown to admins even for hidden content
-  private async loadPreviews(reports: ReportRow[]): Promise<Map<string, string>> {
+  // One query per content type on the page; the preview is shown to admins even for hidden content.
+  // parentId links the admin to the page that shows the content: a comment's post, a review's hotel.
+  private async loadPreviews(reports: ReportRow[]): Promise<Map<string, ContentPreview>> {
     const idsByType = new Map<ReportContentType, Types.ObjectId[]>();
     for (const report of reports) {
       const ids = idsByType.get(report.contentType) ?? [];
       ids.push(report.contentId);
       idsByType.set(report.contentType, ids);
     }
-    const previews = new Map<string, string>();
+    const previews = new Map<string, ContentPreview>();
     await this.runDb('Could not load the reported content', () =>
       Promise.all(
         [...idsByType].map(async ([type, ids]) => {
-          for (const { id, text } of await this.findPreviews(type, ids)) {
-            previews.set(this.contentKey(type, id), text);
+          for (const { id, text, parentId } of await this.findPreviews(type, ids)) {
+            previews.set(this.contentKey(type, id), { text, parentId: parentId?.toString() ?? null });
           }
         }),
       ),
@@ -344,7 +351,10 @@ export class AdminReportsService {
     return previews;
   }
 
-  private async findPreviews(type: ReportContentType, ids: Types.ObjectId[]): Promise<{ id: Types.ObjectId; text: string }[]> {
+  private async findPreviews(
+    type: ReportContentType,
+    ids: Types.ObjectId[],
+  ): Promise<{ id: Types.ObjectId; text: string; parentId?: Types.ObjectId }[]> {
     switch (type) {
       case ReportContentType.POST: {
         const posts = await this.postModel
@@ -357,20 +367,21 @@ export class AdminReportsService {
       case ReportContentType.COMMENT: {
         const comments = await this.commentModel
           .find({ _id: { $in: ids } })
-          .select('text')
-          .lean<{ _id: Types.ObjectId; text?: string }[]>()
+          .select('text post')
+          .lean<{ _id: Types.ObjectId; text?: string; post?: Types.ObjectId }[]>()
           .exec();
-        return comments.map((comment) => ({ id: comment._id, text: this.excerpt(comment.text) }));
+        return comments.map((comment) => ({ id: comment._id, text: this.excerpt(comment.text), parentId: comment.post }));
       }
       case ReportContentType.REVIEW: {
         const reviews = await this.reviewModel
           .find({ _id: { $in: ids } })
-          .select('comment rating')
-          .lean<{ _id: Types.ObjectId; comment?: string; rating?: number }[]>()
+          .select('comment rating hotel')
+          .lean<{ _id: Types.ObjectId; comment?: string; rating?: number; hotel?: Types.ObjectId }[]>()
           .exec();
         return reviews.map((review) => ({
           id: review._id,
           text: review.comment?.trim() ? this.excerpt(review.comment) : `Rating ${review.rating ?? '-'}/5`,
+          parentId: review.hotel,
         }));
       }
       case ReportContentType.ITINERARY: {
