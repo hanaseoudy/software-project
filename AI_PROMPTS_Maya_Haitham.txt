@@ -853,3 +853,19 @@ I decided: Edit links to /blog/[id]/edit and the empty state to /blog/new (built
 "Preview draft"; the date uses formatPostDate from the post page. Ran locally: npm run lint, npx tsc --noEmit,
 npm test (111 suites, 1061 tests) and npm run build, all passing. Browser and Swagger test: pending.
 ================================================
+Date: 2026-12-08
+Student: Maya Haitham
+Tool: Claude Code
+Related Requirement: BLG-2 (BLG-08)
+
+Prompt:
+Build TASK-217 [BLG-2], the blog tag page /blog/tags/[tag] (Dynamic SSR, Guest and User): clicking a tag lists the
+published posts with that tag using GET /api/tags/:tag/posts, reusing the /blog post card, page size 10, with
+empty/loading/error states, tests, three review passes, a browser and Swagger test and a PR into develop.
+
+How the output was used:
+Code and tests generated with Claude Code and checked against BLG-08, GEN-04, GEN-05 and the backend DTOs.
+I decided: move the /blog card into an exported PostCard (author, excerpt and images optional, optional tag link),
+with no change to /blog. Ran locally: npm run lint, npx tsc --noEmit, npm test (140 suites, 1411 tests) and
+npm run build (/blog/tags/[tag] is dynamic), all passing. Browser and Swagger test results follow in the PR.
+================================================
