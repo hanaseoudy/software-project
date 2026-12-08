@@ -395,7 +395,6 @@ What I did:
 - Tested in the browser: a fake token as a guest and after logging in, sending a new link, the page without a token, an already verified admin, and the mobile (375px) view; the success view is covered by the tests because emails can't be sent from my local network
 ==================================================
 TASK-208 (ACC-5: ACC-08) - Change password section on the account page
-==================================================
 Date: 2026-12-07
 Tool: Claude
 Prompt: Help me add the change password section to /account (current password, new password with the same rules as registration), using PATCH /api/auth/change-password.
@@ -407,3 +406,30 @@ What AI helped with:
 What I did:
 - Downloaded and copied the files, reviewed the code; ran the tests (59 passed), tsc and lint (passed)
 - Tested in the browser with my test account: a wrong current password, a password without a digit, a real change, the old password failing and the new one working at login, and the mobile (375px) view
+==================================================
+TASK-204 (GEN-4: GEN-10) - Admin: reports page
+Date: 2026-12-06
+Tool: Claude
+Prompt: Help me build the admin reports page (/admin/system/reports): open reports (type, reason, reporter, date), paginated, resolve each by dismissing it, hiding or deleting the content after a confirmation, and link to the reported content, using GET /api/admin/reports and PATCH /api/admin/reports/:id.
+What AI helped with:
+- Read GEN-10, GEN-09, GEN-03, the admin reports controller, DTOs and service; found that comments and reviews had no link because the response had no post or hotel id
+- Backend (approved by Hana): added parentId to each report in GET /api/admin/reports (the post of a comment, the hotel of a review), read in the same queries as the preview; Swagger updated; 4 unit tests in admin-reports.service.spec.ts
+- page.tsx: server-rendered list (type, content preview, reason, reporter, date in UTC, link to the content) with pagination, empty, error and 401 states
+- report-actions.tsx: Dismiss, Hide and Delete, each after a confirmation; 409 (already handled) refreshes the list, 404 suggests dismissing; only Dismiss when the content was already deleted
+- report-types.ts (links: post /blog/[id], comment its post, review its hotel, itinerary /explore/[id]) and 18 frontend tests
+What I did:
+- Downloaded and copied the files, reviewed the code; ran the backend lint, build and tests (4 passed) and the frontend tests (18 passed), tsc and lint (passed)
+- Tested in the browser: reported a post and 2 of my own test comments from a second test account, checked the comment link opens its post, dismissed the post report, hid one comment and deleted the other, checked the other user no longer sees them, a moderator gets "No access", and the mobile (375px) view
+==================================================
+TASK-205 (GEN-5: GEN-07) - Admin: audit log page
+Date: 2026-12-06
+Tool: Claude
+Prompt: Help me build the admin audit log page (/admin/system/audit-logs): a read-only, paginated list of admin actions (who, what, when), using GET /api/admin/audit-logs.
+What AI helped with:
+- Read GEN-07, ListAuditLogsQueryDto (action, actorId, targetType, from, to; a date alone means 00:00 UTC), the response (actor name, action, target, report, details) and the recorded actions and target types
+- page.tsx: server-rendered read-only list (action, when in UTC, by, target, report, details) with empty, error, 400 and 401 states
+- audit-filters.tsx (action, target, from / to in the URL, back to page 1, end date not before start date) and audit-types.ts (readable labels, details lines, "to" sent as the end of that day so both days are included)
+- 15 tests in page.test.tsx and audit-types.test.ts
+What I did:
+- Downloaded and copied the files, reviewed the code; ran the tests (15 passed), tsc and lint (passed)
+- Tested in the browser as the admin with the real entries from my earlier tests: account suspended, airline target, report dismissed, an end date before the start date, an empty filter, page 2, a moderator getting "No access", and the mobile (375px) view
