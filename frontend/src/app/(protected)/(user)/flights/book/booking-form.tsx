@@ -6,6 +6,8 @@
 // Pending Payment booking, or holds nothing if the seats were taken meanwhile (409).
 // Agreed decision: this submit is the "proceed to checkout" click, so on success the user goes
 // to the checkout summary (FLT-4), which counts down from holdExpiresAt.
+// FLT-17 (FLT-28, optional): when the hold response lists the passengers, the optional seat step
+// (seat-selection.tsx) comes first; "Save seats and continue" or "Skip" then opens the summary.
 
 import { Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
@@ -33,10 +35,12 @@ import {
   type BookingLeg,
   type PassengerInput,
 } from "./booking-rules";
+import { SeatSelection } from "./seat-selection";
 
 interface HeldBooking {
   _id?: string;
   id?: string;
+  passengers?: { _id?: string; type?: string }[];
 }
 
 export interface FlightBookingFormProps {
@@ -60,6 +64,8 @@ export function FlightBookingForm({ legs, cabinClass, cabinName, initialPassenge
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<{ message: string; taken: boolean } | null>(null);
   const [saving, setSaving] = useState(false);
+  // FLT-17: the held booking's id, while the seat step is shown.
+  const [seatStep, setSeatStep] = useState<string | null>(null);
 
   const limits = baggageLimits(legs);
   const fares = fareTotal(legs, passengers);
@@ -86,6 +92,10 @@ export function FlightBookingForm({ legs, cabinClass, cabinName, initialPassenge
     setErrors({});
   }
 
+  function openSummary(bookingId: string) {
+    router.push(`/checkout/flight/${encodeURIComponent(bookingId)}/summary`);
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setFormError(null);
@@ -102,7 +112,13 @@ export function FlightBookingForm({ legs, cabinClass, cabinName, initialPassenge
         setSaving(false);
         return;
       }
-      router.push(`/checkout/flight/${encodeURIComponent(bookingId)}/summary`);
+      const seated = held.passengers?.filter((p) => p?._id && p.type !== "INFANT") ?? [];
+      if (seated.length > 0) {
+        setSeatStep(bookingId);
+        setSaving(false);
+        return;
+      }
+      openSummary(bookingId);
     } catch (error) {
       if (isApiError(error) && Object.keys(error.fieldErrors).length > 0) {
         // GEN-02: DTO errors use the same "passengers.<i>.<field>" keys as this form.
@@ -127,6 +143,12 @@ export function FlightBookingForm({ legs, cabinClass, cabinName, initialPassenge
   });
 
   const bookingError = errors.passengers;
+
+  if (seatStep) {
+    return (
+      <SeatSelection bookingId={seatStep} searchHref={backHref} onContinue={() => openSummary(seatStep)} />
+    );
+  }
 
   return (
     <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-6" aria-busy={saving || undefined}>

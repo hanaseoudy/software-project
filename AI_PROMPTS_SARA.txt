@@ -315,6 +315,95 @@ How the output was used:
 Student: Sara Gomaa
 Date: 2026-12-06
 Tool: Claude (Claude Code)
+Related Requirement: HTL-20, HTL-21, HTL-23, PAY-03, ACC-11, GEN-03 (HTL-8 / TASK-182)
+Prompt:
+"please do these tasks" with the HTL-8 task card (reservation details, cancel
+the whole reservation before check-in with the refund from the hotel's tiers,
+refund status, and one rating and review once Completed, editable and
+deletable). Claude read HTL-20, HTL-21, HTL-23 and PAY-03 in the Mandatory CSV
+and the backend hotel-bookings, cancellation and reviews code before writing.
+How the output was used:
+Added /bookings/hotels/[id]: a Dynamic SSR page that loads GET
+/api/hotel-bookings/:id and shows the reference, status, hotel, dates, guests,
+rooms, total and the refund status badge. A client "Cancel reservation" panel
+loads the cancellation quote, shows the refund and the hotel tier, and only the
+confirm dialog (GEN-03) sends POST :id/cancel with expectedRefundAmount; if the
+refund changed (409) it reloads the quote. Hidden from the check-in date. For a
+Completed stay, a review panel submits a 1-5 rating and optional text (POST
+:id/review), and edits (PATCH /api/reviews/:id) or deletes it after a confirm
+(DELETE). The existing review comes with the details (see the next entry).
+I reviewed the plan and the diff.
+Verification:
+18 new Jest tests. Full frontend suite (121 suites, 1220 tests), tsc --noEmit,
+================================================
+Student: Sara Gomaa
+Date: 2026-12-06
+Tool: Claude (Claude Code)
+Related Requirement: FLT-01, GEN-08 (FLT-10 / TASK-169)
+Prompt:
+"please do these tasks" with the FLT-10 task card (edit airline name, code and
+logo, JPG/PNG max 5 MB). Claude read FLT-01 and GEN-08 in the Mandatory CSV,
+the backend airlines controller and DTOs, and the existing hotel profile and
+admin create-airline pages before writing.
+How the output was used:
+Added /airline/profile: the airline comes from providerId (GET /api/auth/me
+through useCurrentUser), GET /api/airlines/:id fills the form, PATCH
+/api/airlines/:id saves name, code (upper case) and description, and POST
+/api/airlines/:id/logo uploads one JPG/PNG up to 5 MB (field "file"); a new
+logo replaces the old one. Reuses the admin create-airline validation and the
+shared image checks. Backend field errors go next to their fields; 409 and
+other messages above the button. No backend changes. I reviewed the plan and
+the diff.
+Verification:
+12 new Jest tests. Full frontend suite (121 suites, 1214 tests), tsc --noEmit,
+eslint and npm run build passed locally. Not yet tried against the real
+backend (real upload) or on a phone-sized screen.
+================================================
+Student: Sara Gomaa
+Date: 2026-12-06
+Tool: Claude (Claude Code)
+Related Requirement: ACC-04, FLT-30, GEN-05 (FLT-9 / TASK-168)
+Prompt:
+"please do these tasks" with the FLT-9 task card (airline moderator home: the
+airline's flights with status and links to create, edit and view bookings).
+Claude read ACC-04 and FLT-30 in the Mandatory CSV, the backend GET /api/flights
+(listMyFlights) and the existing /airline/flights pages before writing.
+How the output was used:
+Added /airline (the airline moderator's home after login): a Dynamic SSR page
+that loads GET /api/flights?page= and lists each flight with number, route,
+departure in the airport's time zone, seats booked, a status badge
+(Scheduled / Cancelled / Departed), "Edit" (Scheduled only, "View" otherwise)
+and "Bookings" links, plus "Add flight". Empty state, page links (GEN-05),
+404 "no airline assigned", 401 session recovery and other errors. The role
+check stays in the airline layout's RouteGuard (GET /api/auth/me with
+providerId). No backend changes. I reviewed the plan and the diff.
+Verification:
+9 new Jest tests. Full frontend suite (121 suites, 1211 tests), tsc --noEmit,
+eslint and npm run build passed locally. Not yet tried against the real
+backend or on a phone-sized screen.
+================================================
+Student: Sara Gomaa
+Date: 2026-12-07
+Tool: Claude (Claude Code)
+Related Requirement: HTL-23, HTL-20 (HTL-8 / TASK-182, backend)
+Prompt:
+"fix the backend limitations": GET /api/hotel-bookings/:id did not return the
+guest's review, so after a reload the details page could not show it to edit
+or delete. Claude read the hotel-bookings reservations and reviews services
+and their specs first.
+How the output was used:
+- Added ReviewsService.findMineForReservation (the caller's own review of the
+  reservation, by reservation and author) and a "review" field (or null) to
+  the GET /api/hotel-bookings/:id response, documented in Swagger
+  (ReservationDetailsDto). Additive: no existing field changed.
+- The details page already reads it, so a reviewed stay shows the review with
+  Edit and Delete after a reload.
+- [Verified by: 4 new backend unit tests; full backend suite (133 suites,
+  1694 tests), npm run lint (no new warnings) and npm run build; frontend
+  tests, tsc and build. Backend e2e tests were not run locally (CI runs them).]
+================================================
+Date: 2026-12-06
+Tool: Claude (Claude Code)
 Related Requirement: FLT-25, FLT-26, PAY-03, ACC-11, GEN-03 (FLT-8 / TASK-167)
 Prompt:
 "please do these tasks" with the FLT-8 task card (booking details, e-ticket,
@@ -338,3 +427,117 @@ in the dialog, quote error, after departure, three refund states, 404, 401,
 500). Full frontend suite (121 suites, 1218 tests), tsc --noEmit, eslint and
 npm run build passed locally. Not yet tried against the real backend or on a
 phone-sized screen.
+
+================================================
+Student: Sara Gomaa
+Date: 2026-12-06
+Tool: Claude (Claude Code)
+Related Requirement: FLT-28 (optional) (FLT-17 / TASK-210)
+Prompt:
+"please do these tasks" with the FLT-17 task card (seat selection as a step in
+the flight booking form, PATCH /api/flight-bookings/:id/seat). Claude read the
+backend selectSeats code and the FLT-3 booking form before writing.
+How the output was used:
+Added an optional seat step to the flight booking form, built on the FLT-1..5
+branch (FLT-3 is not merged yet). After the hold, if the response lists the
+passengers, the form shows one seat field per adult and child (row + letter,
+e.g. 12A; infants need none), the hold countdown, "Save seats and continue"
+(PATCH :id/seat, then the checkout summary) and "Skip". Client checks mirror
+the DTO (required, pattern, not twice); 409 "seat already occupied" and other
+messages are shown, backend field errors go to the right passenger. One seat
+number is used on both flights of a round trip. The taken seats come from a
+new endpoint (see the next entry). I reviewed the plan and the diff.
+Verification:
+9 new Jest tests (the step and the form going to it); the existing booking
+form tests pass unchanged. Full frontend suite on this branch (96 suites, 905
+tests), tsc --noEmit, eslint and npm run build passed locally. Not yet tried
+against the real backend or on a phone-sized screen.
+
+================================================
+Student: Sara Gomaa
+Date: 2026-12-07
+Tool: Claude (Claude Code)
+Related Requirement: FLT-28 (optional) (FLT-17 / TASK-210, backend)
+Prompt:
+"fix the backend limitations": the seat step could not see which seats were
+already taken (a taken seat was only reported on save) and needed the
+passenger ids from the hold response. Claude read the flight-bookings
+selectSeats code and its spec first.
+How the output was used:
+- Added GET /api/flight-bookings/:id/seats (registered user, own booking only,
+  404 otherwise; Swagger documented): the passengers with ids, names, types
+  and current seats, canSelect (an active pending-payment hold), and the seat
+  numbers taken on its flights by other Confirmed bookings or active holds
+  (only seat numbers, never who holds them). selectSeats and the new endpoint
+  share one "active bookings on this flight" filter, so both count the same
+  bookings.
+- The seat step now loads it: it lists the taken seats, blocks them before
+  saving, prefills seats already chosen, reloads the list after a 409, and
+  offers only "Skip" when the hold has ended.
+- Not done (needs a team decision): the backend still has no plane layout
+  (rows and letters per cabin), so seats are typed, not picked from a map,
+  and any row + letter is accepted.
+- [Verified by: 6 new backend unit tests and the existing seat selection
+  tests; full backend suite (136 suites, 1709 tests), npm run lint (no new
+  warnings) and npm run build; 12 frontend tests for the step, full frontend
+  suite (96 suites, 908 tests), tsc, eslint and build. Backend e2e tests were
+  not run locally (CI runs them).]
+
+================================================
+Student: Sara Gomaa
+Date: 2026-12-08
+Tool: Claude (Claude Code)
+Related Requirement: GEN-04, ACC-04 (FLT-9 / TASK-168, review fix)
+Prompt:
+"fix this" about the automatic review of PR #247: the header "Add flight" was
+shown on the 404 "no airline linked" error and twice in the empty state.
+How the output was used:
+The header "Add flight" button on /airline is now hidden when no airline is
+linked (404) and when the empty state already shows its own button. Updated
+the two related tests. I reviewed the diff.
+Verification:
+The /airline tests (9) pass; tsc --noEmit and eslint passed locally. Not yet
+tried against the real backend or on a phone-sized screen.
+
+================================================
+Student: Sara Gomaa
+Date: 2026-12-08
+Tool: Claude (Claude Code)
+Related Requirement: HTL-21 (HTL-8 / TASK-182, review fix)
+Prompt:
+"fix this" about the re-review of PR #249: the 409 "refund changed" check in
+cancel-reservation.tsx matched the backend message text.
+How the output was used:
+After any 409 on cancel, the panel now loads a fresh cancellation quote and
+compares its refund with the one shown: if it differs, the new quote is shown
+to confirm again; otherwise the backend message stays in the dialog. The
+check no longer depends on the wording of the message. Added one test with a
+reworded 409 message. I reviewed the diff.
+Verification:
+The hotel booking details tests (19) pass; tsc --noEmit and eslint passed
+locally. Not yet tried against the real backend.
+
+================================================
+Student: Sara Gomaa
+Date: 2026-12-08
+Tool: Claude (Claude Code)
+Related Requirement: FLT-28 (FLT-17 / TASK-210, review fix)
+Prompt:
+"fix the problem" about the review of PR #250: the FLT-22 doc comment of
+selectSeats ended up above the new getSeats, and GET /flight-bookings/:id/seats
+was only covered by mocked unit tests.
+How the output was used:
+Moved the selectSeats doc comment back above selectSeats. Added an e2e test
+(backend/test/flight-booking-seats.e2e-spec.ts) on a disposable local MongoDB:
+the owner gets the passengers and only the seats of Confirmed bookings and
+active holds on the same flight (not expired holds, cancelled bookings or
+other flights), the return flight counts on a round trip, canSelect is false
+once paid or expired, and another user's booking is a 404, a bad id a 400 and
+no session a 401. Asked the team leader in the PR to approve the extra
+endpoint (FLT-28 is optional and not in the requirements sheet). I reviewed
+the diff.
+Verification:
+The new e2e test (4 tests) passed on a throwaway local MongoDB. Backend unit
+suite (136 suites, 1709 tests), lint (no new warnings) and npm run build
+passed locally.
+

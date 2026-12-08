@@ -868,7 +868,24 @@ Code and tests generated with Claude Code and checked against BLG-08, GEN-04, GE
 I decided: move the /blog card into an exported PostCard (author, excerpt and images optional, optional tag link),
 with no change to /blog. Ran locally: npm run lint, npx tsc --noEmit, npm test (140 suites, 1411 tests) and
 npm run build (/blog/tags/[tag] is dynamic), all passing. Browser and Swagger test results follow in the PR.
-================================================Date: 2026-12-08
+================================================
+Date: 2026-12-08
+Student: Maya Haitham
+Tool: Claude Code
+Related Requirement: BLG-6 (BLG-04, BLG-08, BLG-10, GEN-08)
+
+Prompt:
+Build TASK-220 [BLG-6], the edit post page /blog/[id]/edit (Dynamic SSR + client components, author only): edit
+title, body and tags with the shared post form, publish a draft, add and remove images, delete the post with a
+confirmation (GEN-03), with unit tests, three review passes and a PR into develop.
+
+How the output was used:
+Code and tests generated with Claude Code and checked against BLG-04, BLG-08, BLG-10, GEN-08, GEN-03 and the backend DTOs.
+I decided: only images added on the page can be removed (GET /api/posts/:id has no image ids), small additive form
+props (statuses, hideImages) and a confirmation before removing an image. Ran locally: npm run lint, npx tsc --noEmit,
+npm test (144 suites, 1477 tests) and npm run build. Browser and Swagger checks were not run in this PR.
+================================================
+Date: 2026-12-08
 Student: Maya Haitham
 Tool: Claude Code
 Related Requirement: BLG-4 (BLG-12)
