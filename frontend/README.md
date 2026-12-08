@@ -475,6 +475,7 @@ try {
 - If the refresh fails (ACC-06 idle expiry, logout elsewhere), it sends the user to `/login?reason=session-expired&returnTo=<current page>`. The login page should show a "Your session expired, please log in again" message for `reason=session-expired`.
 - Public pages that only *check* for a session must pass `{ authRedirect: false }`, so guests aren't sent to `/login`.
 - Network failures become `ApiError` with status `0`.
+- File downloads (a PDF) pass `{ responseType: "blob" }`: a successful response comes back as a `Blob`, byte for byte; errors are still `ApiError`. Example: the e-ticket on `/flight-bookings/[id]/confirmation`.
 
 ### In Server Components: `serverFetch`
 

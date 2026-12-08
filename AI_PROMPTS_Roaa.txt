@@ -400,6 +400,24 @@ production build needs Google Fonts and is checked by CI.
 Date: 2026-12-04
 Student: Roaa Mahmoud
 Tool: Claude (Claude Code on claude.ai)
+Related Requirement: HTL-2 (Jira TASK-211); HTL-02, HTL-15, HTL-24, GEN-04, GEN-05, GEN-09, GEN-10, ACC-10
+Prompt:
+Start on my next tasks. Build the public hotel details page (/hotels/[id]): profile, photos,
+amenities, check-in and check-out times, cancellation policy, rating, reviews (newest first,
+paginated), free rooms for chosen dates with total stay price, choose one or more rooms to book,
+Save button, and Report / Hide / Delete on reviews, using the existing backend routes.
+How the output was used:
+Claude wrote the server page, the date form, the room picker, the review actions wrapper, the
+URL helpers and 34 Jest tests (data, dates, rooms, reviews, pagination, guest/user/moderator
+booking, errors). The Book link goes to the booking page built in HTL-3 and guests go to login
+first. I will review the changes before the pull request is merged.
+Verification performed:
+Jest, ESLint and tsc passed locally. The production build needs Google Fonts and is checked by CI.
+================================================
+
+Date: 2026-12-04
+Student: Roaa Mahmoud
+Tool: Claude (Claude Code on claude.ai)
 Related Requirement: HTL-14 (Jira TASK-188); HTL-22, ACC-11, GEN-04, GEN-05, GEN-11
 Prompt:
 Start on my next tasks. Build the hotel moderator reservations page (/hotel/reservations):

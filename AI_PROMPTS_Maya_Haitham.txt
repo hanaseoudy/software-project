@@ -715,3 +715,157 @@ code. Added: e2e cases in backend/test/app.e2e-spec.ts and backend/src/common/gu
 No production code changed. Lint is clean for these files and they type-check. Unit and e2e tests could not run
 locally (stale local node_modules for Jest; no local MongoDB); they are verified by CI on the PR.
 ================================================
+ 
+Date: 2026-12-03
+Student: Maya Haitham
+Tool: Claude Code
+Related Requirement: BLG-5 (BLG-01, BLG-08, BLG-10, GEN-08)
+ 
+Prompt:
+Build BLG-5 (TASK-199), the /blog/new page with one shared post form for /blog/new and the later edit page:
+title, body, up to 5 tags, up to 5 JPG/PNG images, Save draft or Publish, POST /api/posts then each image to
+POST /api/posts/:id/images, with partial-failure retry, tests, a three-pass review and the PR into develop.
+ 
+How the output was used:
+The form, page and tests were generated with Claude Code and reviewed against BLG-01, BLG-08, BLG-10, GEN-08 and the backend DTOs.
+Changed: frontend/src/components/blog (shared form, rules, API calls, tests) and frontend/src/app/(protected)/(user)/blog/new.
+Ran: npm run lint, npm run build, npx tsc --noEmit and npm test (79 suites, 740 tests passed), all passing.
+Not run: the page in a browser against a running backend (no backend or database was started).
+================================================
+ 
+Date: 2026-12-02
+Student: Maya Haitham
+Tool: Claude Code
+Related Requirement: BLG-1 (BLG-02, BLG-09, BLG-08, GEN-04, GEN-05)
+ 
+Prompt:
+Build BLG-1 (TASK-198), the /blog page: a Dynamic SSR list of published posts with keyword search, tag filter
+and pagination from GET /api/posts and GET /api/tags, with empty, loading and error states and tests; review it
+in three passes and open the PR into develop.
+ 
+How the output was used:
+The page and tests were generated with Claude Code and reviewed against BLG-02, BLG-08, BLG-09, the ticket and the backend DTOs.
+Only frontend/src/app/(public)/blog changed (new page, components and tests; the folder's .gitkeep removed).
+Ran: npm run lint, npx tsc --noEmit, npm test (78 suites, 744 tests passed) and npm run build, all passing.
+Not run: the page in a browser against a running backend (no backend or database was started).
+================================================
+ 
+Date: 2026-12-01
+Student: Maya Haitham
+Tool: Claude Code
+Related Requirement: HTL-7 (HTL-20, ACC-11, GEN-05)
+
+Prompt:
+Build TASK-181 [HTL-7], the My hotel bookings page /bookings/hotels (Dynamic SSR): tabs Upcoming, Past and
+Cancelled from GET /api/hotel-bookings, cards with reference, hotel, rooms, dates, guests, total and status that
+open the details, page size 10, empty/loading/error states, with tests, three review passes and a PR into develop.
+
+How the output was used:
+Code and tests generated with Claude Code and checked against HTL-20, ACC-11, GEN-05 and the backend in three passes.
+Cards link to /bookings/hotels/[id] (the route map's details page, not built yet), as decided for FLT-7.
+Ran locally: npm run lint, npx tsc --noEmit, npm test (77 suites, 731 tests) and npm run build, all passing.
+Not run: the page against a running backend (no server or database was started); no e2e tests were written.
+================================================
+ 
+Date: 2026-12-01
+Student: Maya Haitham
+Tool: Claude Code
+Related Requirement: HTL-6 (HTL-17)
+
+Prompt:
+Build TASK-180 [HTL-6], the hotel booking confirmation page /hotel-bookings/[id]/confirmation (Dynamic SSR):
+booking reference and reservation details from GET /api/hotel-bookings/:id, waiting briefly for the Stripe
+webhook, no e-ticket, with tests, three review passes and a PR into develop.
+
+How the output was used:
+Code and tests generated with Claude Code and checked against HTL-17, HTL-18, GEN-11, PAY-01 and the backend in three passes.
+I decided: an expired hold (the backend answers 404) shares one honest 'not available' state with unknown ids.
+Ran locally: npm run lint, npx tsc --noEmit, npm test (76 suites, 716 tests) and npm run build, all passing.
+================================================
+ 
+Date: 2026-12-01
+Student: Maya Haitham
+Tool: Claude Code
+Related Requirement: FLT-7 (FLT-25, ACC-11, GEN-05)
+
+Prompt:
+Build TASK-166 [FLT-7], the My flight bookings page /bookings/flights (Dynamic SSR): tabs Upcoming, Past and
+Cancelled from GET /api/flight-bookings, cards with reference, flight, date, passengers, cabin and status that open
+the details, page size 10, empty/loading/error states, with tests, three review passes and a PR into develop.
+
+How the output was used:
+Code and tests generated with Claude Code and checked against FLT-25, ACC-11, GEN-05 and the backend in three passes.
+I decided: totalPages is derived from total and pageSize (the backend sends none); cards link to /bookings/flights/[id].
+Ran locally: npm run lint, npx tsc --noEmit, npm test (77 suites, 731 tests) and npm run build, all passing.
+Not run: the page against a running backend (no server or database was started); no e2e tests were written.
+================================================
+ 
+Date: 2026-12-01
+Student: Maya Haitham
+Tool: Claude Code
+Related Requirement: FLT-6 (FLT-23)
+
+Prompt:
+Build TASK-165 [FLT-6], the flight booking confirmation page /flight-bookings/[id]/confirmation (Dynamic SSR):
+booking reference, details and a "Download e-ticket (PDF)" button with GET /api/flight-bookings/:id/confirmation
+and :id/e-ticket, waiting briefly for the Stripe webhook, with tests, three review passes and a PR into develop.
+
+How the output was used:
+Code and tests generated with Claude Code and checked against FLT-23, GEN-11, PAY-01 and the backend in three passes.
+I decided: on a 409 the page reads the real status from GET :id/summary; apiFetch got an opt-in responseType "blob".
+Ran locally: npm run lint, npx tsc --noEmit, npm test (77 suites, 725 tests) and npm run build, all passing.
+Not run: the page against a running backend and Stripe (no server or database was started).
+================================================
+
+
+================================================
+Date: 2026-12-06
+Student: Maya Haitham
+Tool: Claude Code
+Related Requirement: GEN-1 (ACC-04, GEN-14, GEN-15)
+
+Prompt:
+Build TASK-201 [GEN-1], the home / landing page / (static, Guest and User): entry points to flight search,
+hotel search, explore itineraries and the blog, where registered users land after login (ACC-04), with
+tests, three review passes, a browser test and a PR into develop.
+
+How the output was used:
+Code and tests generated with Claude Code and checked against the ticket, ACC-04, GEN-14, GEN-15 and the code.
+I decided: link all four entry points (/flights and /explore are built by later tickets) and keep one page for
+guests and users. Ran locally: npm run lint, npx tsc --noEmit, npm test and npm run build ("/" is static), all
+passing. Browser test: pending; the results follow in the PR.
+
+================================================
+Date: 2026-12-06
+Student: Maya Haitham
+Tool: Claude Code
+Related Requirement: BLG-7 (BLG-03)
+
+Prompt:
+Build TASK-200 [BLG-7], the My posts page /blog/mine (Dynamic SSR, User only): my posts including drafts with
+title, status (Draft / Published), date, like count and comment count, links to edit and to the post page,
+page size 10, with GET /api/posts/mine, empty/loading/error states, tests, three review passes, a browser
+and Swagger test and a PR into develop.
+
+How the output was used:
+Code and tests generated with Claude Code and checked against BLG-03, GEN-04, GEN-05 and the backend in three passes.
+I decided: Edit links to /blog/[id]/edit and the empty state to /blog/new (built by BLG-6/BLG-5); drafts get
+"Preview draft"; the date uses formatPostDate from the post page. Ran locally: npm run lint, npx tsc --noEmit,
+npm test (111 suites, 1061 tests) and npm run build, all passing. Browser and Swagger test: pending.
+================================================
+Date: 2026-12-08
+Student: Maya Haitham
+Tool: Claude Code
+Related Requirement: BLG-2 (BLG-08)
+
+Prompt:
+Build TASK-217 [BLG-2], the blog tag page /blog/tags/[tag] (Dynamic SSR, Guest and User): clicking a tag lists the
+published posts with that tag using GET /api/tags/:tag/posts, reusing the /blog post card, page size 10, with
+empty/loading/error states, tests, three review passes, a browser and Swagger test and a PR into develop.
+
+How the output was used:
+Code and tests generated with Claude Code and checked against BLG-08, GEN-04, GEN-05 and the backend DTOs.
+I decided: move the /blog card into an exported PostCard (author, excerpt and images optional, optional tag link),
+with no change to /blog. Ran locally: npm run lint, npx tsc --noEmit, npm test (140 suites, 1411 tests) and
+npm run build (/blog/tags/[tag] is dynamic), all passing. Browser and Swagger test results follow in the PR.
+================================================

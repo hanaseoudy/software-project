@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { RefundResponseDto } from '../../payments/dto/refund-response.dto';
+import { ReviewResponseDto } from './review-response.dto';
 import { IsEnum, IsOptional } from 'class-validator';
 import { PAGE_SIZE, PaginationQueryDto } from '../../common/pagination/pagination';
 
@@ -140,6 +141,14 @@ export class ReservationDetailsDto extends ReservationSummaryDto {
       'The refund of a cancelled reservation (amount, status Pending / Refunded / Failed, applied policy), or null when there is none, for example a cancellation with no refund.',
   })
   refund!: RefundResponseDto | null;
+
+  @ApiProperty({
+    type: ReviewResponseDto,
+    nullable: true,
+    description:
+      "HTL-23: the guest's own rating and review of this reservation (to edit or delete it with /reviews/:id), or null when there is none.",
+  })
+  review!: ReviewResponseDto | null;
 }
 
 // The details can also be a held reservation (HTL-18), so its status has one more value than
