@@ -364,3 +364,27 @@ How the output was used:
   warnings) and npm run build; 12 frontend tests for the step, full frontend
   suite (96 suites, 908 tests), tsc, eslint and build. Backend e2e tests were
   not run locally (CI runs them).]
+
+================================================
+Student: Sara Gomaa
+Date: 2026-12-08
+Tool: Claude (Claude Code)
+Related Requirement: FLT-28 (FLT-17 / TASK-210, review fix)
+Prompt:
+"fix the problem" about the review of PR #250: the FLT-22 doc comment of
+selectSeats ended up above the new getSeats, and GET /flight-bookings/:id/seats
+was only covered by mocked unit tests.
+How the output was used:
+Moved the selectSeats doc comment back above selectSeats. Added an e2e test
+(backend/test/flight-booking-seats.e2e-spec.ts) on a disposable local MongoDB:
+the owner gets the passengers and only the seats of Confirmed bookings and
+active holds on the same flight (not expired holds, cancelled bookings or
+other flights), the return flight counts on a round trip, canSelect is false
+once paid or expired, and another user's booking is a 404, a bad id a 400 and
+no session a 401. Asked the team leader in the PR to approve the extra
+endpoint (FLT-28 is optional and not in the requirements sheet). I reviewed
+the diff.
+Verification:
+The new e2e test (4 tests) passed on a throwaway local MongoDB. Backend unit
+suite (136 suites, 1709 tests), lint (no new warnings) and npm run build
+passed locally.

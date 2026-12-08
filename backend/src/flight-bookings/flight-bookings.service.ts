@@ -289,10 +289,6 @@ export class FlightBookingsService {
   }
 
   /**
-   * FLT-22: reserve seats atomically and create a PENDING_PAYMENT booking
-   * that expires after 10 minutes.
-   */
-  /**
    * FLT-28 (FLT-17 seat step): the booking's passengers with their ids and current seats, and
    * the seat numbers already taken on its flights by other active bookings (Confirmed, or a hold
    * that has not expired). Owner only. One seat number is used on every leg of the booking, so a
@@ -350,6 +346,10 @@ export class FlightBookingsService {
     };
   }
 
+  /**
+   * FLT-22: reserve seats atomically and create a PENDING_PAYMENT booking
+   * that expires after 10 minutes.
+   */
   async selectSeats(
     userId: string,
     bookingId: string,
