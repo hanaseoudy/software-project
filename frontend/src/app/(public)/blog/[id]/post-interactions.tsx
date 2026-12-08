@@ -4,14 +4,16 @@
 // - Logged in: loads the post again with the login cookie, to know whether this user liked it
 //   (likedByMe) and to show the newest likes and comments, then Like / Unlike once
 //   (POST / DELETE /api/posts/:id/like) and Report the post (shared <ReportButton />).
+// - Admin (GEN-10): Hide or Delete the post directly (shared <AdminContentActions />).
 // - Guest: Like, Comment and Report send them to /login and back to this page (ACC-10).
 
 import { Flag, Heart } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { useCurrentUser } from "@/components/auth";
 import { Spinner, useToast } from "@/components/feedback";
-import { ReportButton } from "@/components/moderation";
+import { AdminContentActions, ReportButton } from "@/components/moderation";
 import { Button } from "@/components/ui/button";
 import { apiFetch, isApiError } from "@/lib/api";
 
@@ -33,6 +35,7 @@ export function PostInteractions({ initial }: { initial: BlogPost }) {
 
 function ViewerInteractions({ initial }: { initial: BlogPost }) {
   const { user, status } = useCurrentUser();
+  const router = useRouter();
   const toast = useToast();
   const loggedIn = status === "authenticated" && !!user;
   const [likesCount, setLikesCount] = useState(initial.likesCount);
@@ -99,7 +102,11 @@ function ViewerInteractions({ initial }: { initial: BlogPost }) {
           <GuestAction label="Like" icon={<Heart aria-hidden="true" />} />
         )}
         {loggedIn ? (
-          <ReportButton contentType="post" contentId={initial.id} />
+          <>
+            <ReportButton contentType="post" contentId={initial.id} />
+            {/* GEN-10: admins only; hiding shows a "Hidden" badge, deleting goes back to the blog */}
+            <AdminContentActions contentType="post" contentId={initial.id} onDeleted={() => router.push("/blog")} />
+          </>
         ) : status === "loading" ? null : (
           <GuestAction label="Report" icon={<Flag aria-hidden="true" />} />
         )}

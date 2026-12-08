@@ -8,6 +8,8 @@
 // account must choose its own password before it can use the rest of the site. The same page also
 // works for a normal password change from the navbar. After saving, the auth context is reloaded
 // (mustChangePassword is now false) and the user goes to ?returnTo= (safe, local) or their home page.
+// ACC-5 (ACC-08): variant="section" is the same form as a section of /account: after saving it stays
+// on the page and clears the fields (the backend keeps this session and logs out the other ones).
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
@@ -60,7 +62,12 @@ export function validateChangePassword({ currentPassword, newPassword, confirmPa
   return errors;
 }
 
-export function ChangePasswordForm() {
+export interface ChangePasswordFormProps {
+  /** "page" (default): /change-password, goes on after saving. "section": a card on /account, stays there. */
+  variant?: "page" | "section";
+}
+
+export function ChangePasswordForm({ variant = "page" }: ChangePasswordFormProps = {}) {
   const { user, reload } = useCurrentUser();
   const router = useRouter();
   const toast = useToast();
@@ -70,7 +77,8 @@ export function ChangePasswordForm() {
   const [saving, setSaving] = useState(false);
   const [done, setDone] = useState(false);
   const busy = saving || done;
-  const forced = Boolean(user?.mustChangePassword);
+  const section = variant === "section";
+  const forced = !section && Boolean(user?.mustChangePassword);
 
   function update(field: keyof ChangePasswordValues, value: string) {
     setValues(current => ({ ...current, [field]: value }));
@@ -90,6 +98,12 @@ export function ChangePasswordForm() {
         method: "PATCH",
         json: { currentPassword: values.currentPassword, newPassword: values.newPassword },
       });
+      if (section) {
+        setValues(EMPTY);
+        setErrors({});
+        toast.success("Password changed. You are still logged in here; your other sessions were logged out.");
+        return;
+      }
       setDone(true);
       // Refresh the shared identity first, so no page still sees mustChangePassword = true.
       const updated = await reload();
@@ -110,9 +124,13 @@ export function ChangePasswordForm() {
   return (
     <Card>
       <CardHeader>
-        <h1 className="font-display text-2xl font-heading leading-none">
-          {forced ? "Set a new password" : "Change your password"}
-        </h1>
+        {section ? (
+          <h2 className="font-display text-xl font-heading leading-none">Change password</h2>
+        ) : (
+          <h1 className="font-display text-2xl font-heading leading-none">
+            {forced ? "Set a new password" : "Change your password"}
+          </h1>
+        )}
         <CardDescription>
           {forced
             ? "Your password was set by an administrator. Choose your own password before you continue."
@@ -126,6 +144,9 @@ export function ChangePasswordForm() {
               {formError}
             </p>
           )}
+
+          {/* Tells password managers whose password this is, so the new one is saved for this account. */}
+          <input type="text" name="username" autoComplete="username" value={user?.email ?? ""} readOnly hidden />
 
           <FormField
             name="currentPassword"

@@ -14,6 +14,7 @@ const push = jest.fn();
 jest.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 jest.mock("@/components/auth", () => ({ useCurrentUser: jest.fn() }));
 jest.mock("@/components/moderation", () => ({
+  ...jest.requireActual("@/components/moderation"), // the real AdminContentActions (GEN-10)
   ReportButton: (props: { contentType: string; contentId: string }) => (
     <button type="button">
       Report {props.contentType} {props.contentId}
@@ -362,4 +363,123 @@ describe("Switching accounts on the same tab (no private state carried over)", (
     expect(await screen.findByRole("heading", { name: "Post not found" })).toBeInTheDocument();
     expect(screen.queryByText("Three days in Luxor")).not.toBeInTheDocument();
   });
+});
+
+describe("Admin hide / delete on the post page (GEN-10)", () => {
+  const ADMIN = { ...ME, id: "ad1", firstName: "Hana", lastName: "Admin", role: "admin" };
+  const asAdmin = () => mockUser.mockReturnValue({ status: "authenticated", user: ADMIN } as unknown as ReturnType<typeof useCurrentUser>);
+  const adminGroup = (label: "post" | "comment") => screen.queryAllByRole("group", { name: `Admin actions for this ${label}` });
+  beforeEach(() => {
+    const base = mockFetch.getMockImplementation()!;
+    mockFetch.mockImplementation(async (path: string, init?: unknown) => {
+      const method = (init as { method?: string } | undefined)?.method;
+      const match = /^\/admin\/content\/(post|comment)\/(\w+)(\/hide)?$/.exec(path);
+      if (match && method === (match[3] ? "PATCH" : "DELETE"))
+        return { action: match[3] ? "hide" : "delete", contentType: match[1], contentId: match[2], reportsResolved: 0 } as never;
+      return base(path, init as never);
+    });
+  });
+  const ready = () => waitFor(() => expect(screen.getByRole("button", { name: /^(Like|Unlike)$/ })).toBeEnabled());
+
+  it("GEN-10: an admin sees Hide and Delete for the post and for every comment", async () => {
+    asAdmin();
+    renderInteractions();
+    await ready();
+    expect(adminGroup("post")).toHaveLength(1);
+    expect(within(adminGroup("post")[0]).getByRole("button", { name: "Hide" })).toBeInTheDocument();
+    expect(within(adminGroup("post")[0]).getByRole("button", { name: "Delete" })).toBeInTheDocument();
+    commentItems().forEach((item) => {
+      const group = within(item).getByRole("group", { name: "Admin actions for this comment" });
+      expect(within(group).getByRole("button", { name: "Hide" })).toBeInTheDocument();
+      expect(within(group).getByRole("button", { name: "Delete" })).toBeInTheDocument();
+    });
+  });
+
+  it("GEN-10: an admin can also hide their own comment (Edit stays, the admin Delete replaces the normal one)", async () => {
+    asAdmin();
+    viewerPost = { comments: [{ id: "c9", author: { id: "ad1", name: "Hana Admin" }, text: "Admin note", createdAt: "2026-11-09T15:00:00.000Z" }] };
+    renderInteractions({ ...POST, ...viewerPost });
+    await ready();
+    const item = commentItems()[0];
+    expect(within(item).getByRole("button", { name: "Edit" })).toBeInTheDocument();
+    expect(within(item).getAllByRole("button", { name: "Delete" })).toHaveLength(1);
+    fireEvent.click(within(item).getByRole("button", { name: "Hide" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Hide comment" }));
+    await waitFor(() => expect(screen.queryByText("Admin note")).not.toBeInTheDocument());
+    expect(mockFetch).toHaveBeenCalledWith("/admin/content/comment/c9/hide", { method: "PATCH" });
+  });
+
+  it("BLG-07: a registered user's own comment keeps the normal Delete (DELETE /api/comments/:id), with no Hide", async () => {
+    renderInteractions();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Like" })).toBeEnabled());
+    const mine = commentItems()[1];
+    expect(within(mine).queryByRole("button", { name: "Hide" })).not.toBeInTheDocument();
+    fireEvent.click(within(mine).getByRole("button", { name: "Delete" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Delete comment" }));
+    await waitFor(() => expect(mockFetch).toHaveBeenCalledWith("/comments/c2", { method: "DELETE" }));
+  });
+
+  it("GEN-10: registered users and guests see no admin actions", async () => {
+    const { unmount } = render(
+      <ToastProvider>
+        <PostInteractions initial={POST} />
+      </ToastProvider>,
+    ); // a registered user
+    await ready();
+    expect(adminGroup("post")).toHaveLength(0);
+    expect(adminGroup("comment")).toHaveLength(0);
+    unmount();
+    asGuest();
+    renderInteractions();
+    expect(screen.getByRole("button", { name: "Like" })).toBeInTheDocument(); // the guest version is shown
+    expect(adminGroup("post")).toHaveLength(0);
+    expect(adminGroup("comment")).toHaveLength(0);
+  });
+
+  it("GEN-10 / GEN-03: hiding a comment asks first, sends PATCH and removes it from the list", async () => {
+    asAdmin();
+    renderInteractions();
+    await ready();
+    fireEvent.click(within(commentItems()[0]).getByRole("button", { name: "Hide" }));
+    expect(mockFetch).not.toHaveBeenCalledWith("/admin/content/comment/c1/hide", expect.anything());
+    fireEvent.click(await screen.findByRole("button", { name: "Hide comment" }));
+    await waitFor(() => expect(commentItems()).toHaveLength(1));
+    expect(mockFetch).toHaveBeenCalledWith("/admin/content/comment/c1/hide", { method: "PATCH" });
+    expect(screen.queryByText("Great tips!")).not.toBeInTheDocument();
+    expect(screen.getByText("Thanks for sharing")).toBeInTheDocument();
+  });
+
+  it("GEN-10 / GEN-03: deleting a comment asks first, sends DELETE and removes it from the list", async () => {
+    asAdmin();
+    renderInteractions();
+    await ready();
+    fireEvent.click(within(commentItems()[1]).getByRole("button", { name: "Delete" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Delete comment" }));
+    await waitFor(() => expect(commentItems()).toHaveLength(1));
+    expect(mockFetch).toHaveBeenCalledWith("/admin/content/comment/c2", { method: "DELETE" });
+    expect(screen.queryByText("Thanks for sharing")).not.toBeInTheDocument();
+  });
+
+  it("GEN-10: hiding the post sends PATCH and shows a Hidden badge instead of Hide", async () => {
+    asAdmin();
+    renderInteractions();
+    await ready();
+    fireEvent.click(within(adminGroup("post")[0]).getByRole("button", { name: "Hide" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Hide post" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    expect(within(adminGroup("post")[0]).getByText("Hidden")).toBeInTheDocument();
+    expect(mockFetch).toHaveBeenCalledWith("/admin/content/post/p1/hide", { method: "PATCH" });
+    expect(within(adminGroup("post")[0]).queryByRole("button", { name: "Hide" })).not.toBeInTheDocument();
+  });
+
+  it("GEN-10: deleting the post sends DELETE and goes back to the blog", async () => {
+    asAdmin();
+    renderInteractions();
+    await ready();
+    fireEvent.click(within(adminGroup("post")[0]).getByRole("button", { name: "Delete" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Delete post" }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/blog"));
+    expect(mockFetch).toHaveBeenCalledWith("/admin/content/post/p1", { method: "DELETE" });
+  });
+
 });
