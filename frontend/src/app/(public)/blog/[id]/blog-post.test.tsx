@@ -395,6 +395,30 @@ describe("Admin hide / delete on the post page (GEN-10)", () => {
     });
   });
 
+  it("GEN-10: an admin can also hide their own comment (Edit stays, the admin Delete replaces the normal one)", async () => {
+    asAdmin();
+    viewerPost = { comments: [{ id: "c9", author: { id: "ad1", name: "Hana Admin" }, text: "Admin note", createdAt: "2026-11-09T15:00:00.000Z" }] };
+    renderInteractions({ ...POST, ...viewerPost });
+    await ready();
+    const item = commentItems()[0];
+    expect(within(item).getByRole("button", { name: "Edit" })).toBeInTheDocument();
+    expect(within(item).getAllByRole("button", { name: "Delete" })).toHaveLength(1);
+    fireEvent.click(within(item).getByRole("button", { name: "Hide" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Hide comment" }));
+    await waitFor(() => expect(screen.queryByText("Admin note")).not.toBeInTheDocument());
+    expect(mockFetch).toHaveBeenCalledWith("/admin/content/comment/c9/hide", { method: "PATCH" });
+  });
+
+  it("BLG-07: a registered user's own comment keeps the normal Delete (DELETE /api/comments/:id), with no Hide", async () => {
+    renderInteractions();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Like" })).toBeEnabled());
+    const mine = commentItems()[1];
+    expect(within(mine).queryByRole("button", { name: "Hide" })).not.toBeInTheDocument();
+    fireEvent.click(within(mine).getByRole("button", { name: "Delete" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Delete comment" }));
+    await waitFor(() => expect(mockFetch).toHaveBeenCalledWith("/comments/c2", { method: "DELETE" }));
+  });
+
   it("GEN-10: registered users and guests see no admin actions", async () => {
     const { unmount } = render(
       <ToastProvider>

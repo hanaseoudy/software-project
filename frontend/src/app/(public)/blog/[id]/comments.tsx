@@ -147,6 +147,18 @@ export function Comments({
     toast.success("Comment deleted");
   }
 
+  const isAdmin = loggedIn && user.role === "admin";
+  // GEN-10: the admin's Hide / Delete (the shared component shows nothing to non-admins);
+  // a hidden or deleted comment is not listed any more
+  const adminActions = (id: string) => (
+    <AdminContentActions
+      contentType="comment"
+      contentId={id}
+      onHidden={() => onChange(comments.filter((c) => c.id !== id))}
+      onDeleted={() => onChange(comments.filter((c) => c.id !== id))}
+    />
+  );
+
   const count = `${comments.length} ${comments.length === 1 ? "comment" : "comments"}`;
 
   return (
@@ -196,30 +208,29 @@ export function Comments({
                         <Button type="button" variant="neutral" size="sm" onClick={() => setEditingId(comment.id)}>
                           Edit
                         </Button>
-                        <ConfirmDialog
-                          trigger={
-                            <Button type="button" variant="neutral" size="sm">
-                              Delete
-                            </Button>
-                          }
-                          title="Delete this comment?"
-                          description="Your comment will be removed from this post. This cannot be undone."
-                          confirmLabel="Delete comment"
-                          dismissLabel="Keep it"
-                          pendingLabel="Deleting…"
-                          onConfirm={() => remove(comment.id)}
-                        />
+                        {isAdmin ? (
+                          // GEN-10: an admin can hide any comment, their own too; the admin Delete replaces the normal one
+                          adminActions(comment.id)
+                        ) : (
+                          <ConfirmDialog
+                            trigger={
+                              <Button type="button" variant="neutral" size="sm">
+                                Delete
+                              </Button>
+                            }
+                            title="Delete this comment?"
+                            description="Your comment will be removed from this post. This cannot be undone."
+                            confirmLabel="Delete comment"
+                            dismissLabel="Keep it"
+                            pendingLabel="Deleting…"
+                            onConfirm={() => remove(comment.id)}
+                          />
+                        )}
                       </>
                     ) : loggedIn ? (
                       <>
                         <ReportButton contentType="comment" contentId={comment.id} />
-                        {/* GEN-10: admins only (the component shows nothing to others); a hidden or deleted comment is not listed any more */}
-                        <AdminContentActions
-                          contentType="comment"
-                          contentId={comment.id}
-                          onHidden={() => onChange(comments.filter((c) => c.id !== comment.id))}
-                          onDeleted={() => onChange(comments.filter((c) => c.id !== comment.id))}
-                        />
+                        {adminActions(comment.id)}
                       </>
                     ) : status === "loading" ? null : (
                       <GuestAction label="Report" icon={<Flag aria-hidden="true" />} />
