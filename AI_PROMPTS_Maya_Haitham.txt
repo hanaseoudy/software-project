@@ -816,3 +816,23 @@ I decided: on a 409 the page reads the real status from GET :id/summary; apiFetc
 Ran locally: npm run lint, npx tsc --noEmit, npm test (77 suites, 725 tests) and npm run build, all passing.
 Not run: the page against a running backend and Stripe (no server or database was started).
 ================================================
+
+
+================================================
+Date: 2026-12-06
+Student: Maya Haitham
+Tool: Claude Code
+Related Requirement: BLG-7 (BLG-03)
+
+Prompt:
+Build TASK-200 [BLG-7], the My posts page /blog/mine (Dynamic SSR, User only): my posts including drafts with
+title, status (Draft / Published), date, like count and comment count, links to edit and to the post page,
+page size 10, with GET /api/posts/mine, empty/loading/error states, tests, three review passes, a browser
+and Swagger test and a PR into develop.
+
+How the output was used:
+Code and tests generated with Claude Code and checked against BLG-03, GEN-04, GEN-05 and the backend in three passes.
+I decided: Edit links to /blog/[id]/edit and the empty state to /blog/new (built by BLG-6/BLG-5); drafts get
+"Preview draft"; the date uses formatPostDate from the post page. Ran locally: npm run lint, npx tsc --noEmit,
+npm test (111 suites, 1061 tests) and npm run build, all passing. Browser and Swagger test: pending.
+================================================
