@@ -52,7 +52,8 @@ export class AdminReportsController {
       'Admin only. Lists open reports by default (optional status filter), oldest first so the queue is handled ' +
       'in order. Page size is fixed at 10 (GEN-05); only "page" is accepted, unknown parameters are rejected. ' +
       'Each report shows the reporter (id and name only) and a short preview of the content, or null when the ' +
-      'content no longer exists. An empty page returns 200 with an empty list.',
+      'content no longer exists. parentId is the post id for a reported comment and the hotel id for a reported ' +
+      'review, so the admin can open the page that shows it. An empty page returns 200 with an empty list.',
   })
   @ApiQuery({ name: 'status', required: false, enum: ReportStatus, description: 'Defaults to open' })
   @ApiQuery({ name: 'page', required: false, type: Number, description: 'Page number, starting at 1' })

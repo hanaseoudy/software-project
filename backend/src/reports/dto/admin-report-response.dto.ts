@@ -44,6 +44,16 @@ export class AdminReportItemDto {
       'null when the content no longer exists',
   })
   contentPreview!: string | null;
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    example: '6650f1c2a1b2c3d4e5f60705',
+    description:
+      'Where the content is shown: the post id for a comment, the hotel id for a review; ' +
+      'null for posts and itineraries, and when the content no longer exists',
+  })
+  parentId!: string | null;
 }
 
 export class AdminReportsPageDto {

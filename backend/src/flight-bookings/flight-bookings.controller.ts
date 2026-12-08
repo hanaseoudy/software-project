@@ -70,7 +70,8 @@ export class FlightBookingsController {
   })
   @ApiCreatedResponse({ description: 'Seats held, booking created' })
   @ApiBadRequestResponse({
-    description: 'Invalid passengers, trip type or flight',
+    description:
+      'Invalid passengers (for example a passenger type that does not match the age on the departure date, FLT-12), trip type or flight',
   })
   @ApiUnauthorizedResponse({ description: 'Not authenticated' })
   @ApiForbiddenResponse({
