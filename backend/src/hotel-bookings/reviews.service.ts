@@ -114,6 +114,23 @@ export class ReviewsService {
     };
   }
 
+  /**
+   * HTL-8 / HTL-23: the guest's own review of one of their reservations, or null when there is none.
+   * Used by GET /hotel-bookings/:id so the details page can show the review to edit or delete it.
+   */
+  async findMineForReservation(
+    userId: Types.ObjectId | string,
+    reservationId: Types.ObjectId | string,
+  ): Promise<ReviewResponseDto | null> {
+    const review = await this.runDb('Could not load the review', () =>
+      this.reviewModel
+        .findOne({ booking: new Types.ObjectId(reservationId), user: new Types.ObjectId(userId) })
+        .lean<ReviewRow>()
+        .exec(),
+    );
+    return review ? this.toResponse(review) : null;
+  }
+
   // Shared by edit and delete: 404 for an invalid or unknown id, 403 when the caller is not the author
   private async findOwnReview(user: Types.ObjectId, reviewId: unknown) {
     const id = this.toObjectId(reviewId);

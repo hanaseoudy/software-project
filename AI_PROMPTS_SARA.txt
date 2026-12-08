@@ -315,6 +315,30 @@ How the output was used:
 Student: Sara Gomaa
 Date: 2026-12-06
 Tool: Claude (Claude Code)
+Related Requirement: HTL-20, HTL-21, HTL-23, PAY-03, ACC-11, GEN-03 (HTL-8 / TASK-182)
+Prompt:
+"please do these tasks" with the HTL-8 task card (reservation details, cancel
+the whole reservation before check-in with the refund from the hotel's tiers,
+refund status, and one rating and review once Completed, editable and
+deletable). Claude read HTL-20, HTL-21, HTL-23 and PAY-03 in the Mandatory CSV
+and the backend hotel-bookings, cancellation and reviews code before writing.
+How the output was used:
+Added /bookings/hotels/[id]: a Dynamic SSR page that loads GET
+/api/hotel-bookings/:id and shows the reference, status, hotel, dates, guests,
+rooms, total and the refund status badge. A client "Cancel reservation" panel
+loads the cancellation quote, shows the refund and the hotel tier, and only the
+confirm dialog (GEN-03) sends POST :id/cancel with expectedRefundAmount; if the
+refund changed (409) it reloads the quote. Hidden from the check-in date. For a
+Completed stay, a review panel submits a 1-5 rating and optional text (POST
+:id/review), and edits (PATCH /api/reviews/:id) or deletes it after a confirm
+(DELETE). The existing review comes with the details (see the next entry).
+I reviewed the plan and the diff.
+Verification:
+18 new Jest tests. Full frontend suite (121 suites, 1220 tests), tsc --noEmit,
+================================================
+Student: Sara Gomaa
+Date: 2026-12-06
+Tool: Claude (Claude Code)
 Related Requirement: FLT-01, GEN-08 (FLT-10 / TASK-169)
 Prompt:
 "please do these tasks" with the FLT-10 task card (edit airline name, code and
@@ -359,6 +383,25 @@ eslint and npm run build passed locally. Not yet tried against the real
 backend or on a phone-sized screen.
 ================================================
 Student: Sara Gomaa
+Date: 2026-12-07
+Tool: Claude (Claude Code)
+Related Requirement: HTL-23, HTL-20 (HTL-8 / TASK-182, backend)
+Prompt:
+"fix the backend limitations": GET /api/hotel-bookings/:id did not return the
+guest's review, so after a reload the details page could not show it to edit
+or delete. Claude read the hotel-bookings reservations and reviews services
+and their specs first.
+How the output was used:
+- Added ReviewsService.findMineForReservation (the caller's own review of the
+  reservation, by reservation and author) and a "review" field (or null) to
+  the GET /api/hotel-bookings/:id response, documented in Swagger
+  (ReservationDetailsDto). Additive: no existing field changed.
+- The details page already reads it, so a reviewed stay shows the review with
+  Edit and Delete after a reload.
+- [Verified by: 4 new backend unit tests; full backend suite (133 suites,
+  1694 tests), npm run lint (no new warnings) and npm run build; frontend
+  tests, tsc and build. Backend e2e tests were not run locally (CI runs them).]
+================================================
 Date: 2026-12-06
 Tool: Claude (Claude Code)
 Related Requirement: FLT-25, FLT-26, PAY-03, ACC-11, GEN-03 (FLT-8 / TASK-167)
@@ -399,3 +442,21 @@ the two related tests. I reviewed the diff.
 Verification:
 The /airline tests (9) pass; tsc --noEmit and eslint passed locally. Not yet
 tried against the real backend or on a phone-sized screen.
+
+================================================
+Student: Sara Gomaa
+Date: 2026-12-08
+Tool: Claude (Claude Code)
+Related Requirement: HTL-21 (HTL-8 / TASK-182, review fix)
+Prompt:
+"fix this" about the re-review of PR #249: the 409 "refund changed" check in
+cancel-reservation.tsx matched the backend message text.
+How the output was used:
+After any 409 on cancel, the panel now loads a fresh cancellation quote and
+compares its refund with the one shown: if it differs, the new quote is shown
+to confirm again; otherwise the backend message stays in the dialog. The
+check no longer depends on the wording of the message. Added one test with a
+reworded 409 message. I reviewed the diff.
+Verification:
+The hotel booking details tests (19) pass; tsc --noEmit and eslint passed
+locally. Not yet tried against the real backend.
