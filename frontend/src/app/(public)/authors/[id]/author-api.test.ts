@@ -3,7 +3,7 @@
  */
 import { ApiError } from "@/lib/api";
 
-import { AUTHOR_REVALIDATE_SECONDS, authorPath, exploreHref, getAuthorPage } from "./author-api";
+import { AUTHOR_REVALIDATE_SECONDS, authorPath, countryNames, exploreHref, getAuthorPage } from "./author-api";
 
 // The static page must not read cookies: if anything called next/headers, these would record it.
 const cookies = jest.fn();
@@ -78,5 +78,44 @@ describe("GET /api/authors/:id for the static author page (BLG-12, PDF §9 ISR)"
   it("links an itinerary to its public page, with the id encoded once", () => {
     expect(exploreHref("i1")).toBe("/explore/i1");
     expect(exploreHref("i 1/x")).toBe("/explore/i%201%2Fx");
+  });
+});
+
+describe("countryNames: an itinerary's country codes shown by name (ITN-20 review fix)", () => {
+  it.each([
+    ["US", "United States"],
+    ["FR", "France"],
+    ["EG", "Egypt"],
+    ["AE", "United Arab Emirates"],
+    ["fr", "France"],
+    [" eg ", "Egypt"],
+  ])("%p is shown as %p", (code, name) => {
+    expect(countryNames([code])).toEqual([name]);
+  });
+
+  it("keeps the endpoint's order and does not sort or remove repeats", () => {
+    expect(countryNames(["JO", "EG", "AE", "EG"])).toEqual(["Jordan", "Egypt", "United Arab Emirates", "Egypt"]);
+  });
+
+  it.each([
+    ["an unknown code", "XX", "XX"],
+    ["an unknown lowercase code", "xx", "xx"],
+    ["a three-letter code", "EGY", "EGY"],
+    ["a code with a digit", "E1", "E1"],
+    ["a code with spaces around it", "  Q1  ", "Q1"],
+  ])("%s falls back to the code text, never a crash or an empty name", (_case, code, shown) => {
+    expect(countryNames([code])).toEqual([shown]);
+  });
+
+  it("leaves out blank codes, so an empty or blank list gives no names", () => {
+    expect(countryNames([])).toEqual([]);
+    expect(countryNames(["", "  "])).toEqual([]);
+    expect(countryNames(["EG", "", "FR"])).toEqual(["Egypt", "France"]);
+    expect(countryNames([null as unknown as string, "EG"])).toEqual(["Egypt"]);
+  });
+
+  it("makes no request for country data (the names are built in, so the page stays static)", () => {
+    expect(countryNames(["EG", "FR"])).toEqual(["Egypt", "France"]);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

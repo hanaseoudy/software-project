@@ -901,3 +901,18 @@ I decided: ISR (revalidate 60, no cookies, like /blog/[id]); posts page 2 and up
 link to the planned /explore/[id]. Ran locally: npm run lint, npx tsc --noEmit, npm test (142 suites, 1447 tests)
 and npm run build (/authors/[id] is ISR/SSG), all passing. Browser and Swagger checks were not run in this PR.
 ================================================
+Date: 2026-12-08
+Student: Maya Haitham
+Tool: Claude Code
+Related Requirement: BLG-4 (BLG-12, ITN-20) - review fixes for PR #255
+
+Prompt:
+Fix all review comments on PR #255 (TASK-219 [BLG-4] Author page): show itinerary country names instead of codes,
+keep the page ISR/static, look for the same kind of problem across the PR, add tests, and resolve the merge conflict.
+
+How the output was used:
+Code and tests generated with Claude Code and checked against the review comments, ITN-20 and the backend author DTO.
+I decided: names from Intl.DisplayNames(en), because the shared country list is fetched at runtime; no Starts or Joined
+line for an empty date; merged develop keeping both AI log entries. Ran locally: npm run lint, npx tsc --noEmit,
+npm test (150 suites, 1589 tests) and npm run build. Browser and Swagger checks were not run in this PR.
+================================================

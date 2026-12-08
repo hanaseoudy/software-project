@@ -52,6 +52,27 @@ export async function getAuthorPage(id: string): Promise<AuthorPage> {
   return body as AuthorPage;
 }
 
+// The shared country list (@/components/reference-data) is loaded from the API at runtime, which this static
+// page must not do, so the names come from the built-in Intl data. The locale is fixed, so the text never
+// depends on the visitor's browser language.
+const regionNames = new Intl.DisplayNames(["en"], { type: "region", fallback: "code" });
+
+/**
+ * ITN-20: an itinerary's country codes as English names, in the endpoint's order ("EG" → "Egypt").
+ * A code that is unknown or not two letters is shown as it is (trimmed); a blank one is left out.
+ */
+export function countryNames(codes: string[]): string[] {
+  return codes
+    .map((code) => (typeof code === "string" ? code.trim() : ""))
+    .filter((code) => code !== "")
+    .map((code) => {
+      if (!/^[A-Za-z]{2}$/.test(code)) return code;
+      const upper = code.toUpperCase();
+      const name = regionNames.of(upper);
+      return name && name !== upper ? name : code;
+    });
+}
+
 /** ITN-20: the public itinerary page (/explore/[id], built by its own ticket). */
 export function exploreHref(id: string): string {
   return `/explore/${encodeURIComponent(id)}`;

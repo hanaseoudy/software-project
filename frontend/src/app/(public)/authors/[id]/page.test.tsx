@@ -125,9 +125,9 @@ describe("/authors/[id] public author page (BLG-12: name, join date, published p
       const [nile, levant] = within(list).getAllByRole("listitem");
       expect(within(nile).getByRole("link", { name: "A week in Upper Egypt" })).toHaveAttribute("href", "/explore/i1");
       expect(within(nile).getByText("10 Feb 2027")).toHaveAttribute("dateTime", "2027-02-10");
-      expect(within(nile).getByText("Countries: EG")).toBeInTheDocument();
+      expect(within(nile).getByText("Countries: Egypt")).toBeInTheDocument();
       expect(within(levant).getByRole("link", { name: "Petra and Amman" })).toHaveAttribute("href", "/explore/i2");
-      expect(within(levant).getByText("Countries: JO, EG")).toBeInTheDocument();
+      expect(within(levant).getByText("Countries: Jordan, Egypt")).toBeInTheDocument();
     });
 
     it("has a title and description built from the author's name", async () => {
@@ -136,6 +136,95 @@ describe("/authors/[id] public author page (BLG-12: name, join date, published p
         title: "Mona Adel",
         description: "Travel stories and public itineraries by Mona Adel.",
       });
+    });
+  });
+
+  describe("itinerary countries by name (review fix: names instead of codes)", () => {
+    const itineraryCard = () => within(screen.getByRole("list", { name: "Public itineraries" })).getByRole("listitem");
+
+    it("shows names for known codes, lowercase included, in the endpoint's order, and never a raw known code", async () => {
+      mockAuthor.mockResolvedValue(author({ publicItineraries: [{ ...NILE, countries: ["US", "fr", "EG", "AE"] }] }));
+      await renderPage();
+
+      expect(within(itineraryCard()).getByText("Countries: United States, France, Egypt, United Arab Emirates")).toBeInTheDocument();
+      expect(itineraryCard()).not.toHaveTextContent(/\b(US|fr|EG|AE)\b/);
+    });
+
+    it("an unknown or malformed code is shown as its code text, never 'undefined' or an empty name", async () => {
+      mockAuthor.mockResolvedValue(author({ publicItineraries: [{ ...NILE, countries: ["EG", "XX", "E1", " eg "] }] }));
+      await renderPage();
+
+      expect(within(itineraryCard()).getByText("Countries: Egypt, XX, E1, Egypt")).toBeInTheDocument();
+      expect(itineraryCard()).not.toHaveTextContent(/undefined|, ,/);
+    });
+
+    it.each([
+      ["no countries", []],
+      ["only blank codes", ["", "  "]],
+    ])("%s: no Countries line", async (_case, countries) => {
+      mockAuthor.mockResolvedValue(author({ publicItineraries: [{ ...NILE, countries }] }));
+      await renderPage();
+
+      expect(within(itineraryCard()).getByRole("link", { name: "A week in Upper Egypt" })).toBeInTheDocument();
+      expect(itineraryCard()).not.toHaveTextContent("Countries");
+    });
+
+    it("gives the same text whatever the browser language, and requests no country data", async () => {
+      const fetchSpy = jest.fn();
+      const originalFetch = global.fetch;
+      global.fetch = fetchSpy as unknown as typeof fetch;
+      const language = jest.spyOn(window.navigator, "language", "get");
+      try {
+        mockAuthor.mockResolvedValue(author());
+        language.mockReturnValue("en-US");
+        const first = await renderPage();
+        const english = screen.getByRole("list", { name: "Public itineraries" }).textContent;
+        first.unmount();
+
+        language.mockReturnValue("fr-FR");
+        await renderPage();
+        const french = screen.getByRole("list", { name: "Public itineraries" }).textContent;
+
+        expect(french).toBe(english);
+        expect(french).toContain("Countries: Jordan, Egypt");
+        expect(fetchSpy).not.toHaveBeenCalled();
+        expect(mockApiFetch).not.toHaveBeenCalled();
+      } finally {
+        language.mockRestore();
+        global.fetch = originalFetch;
+      }
+    });
+
+    it("the page's title and description name no countries (only the author)", async () => {
+      mockAuthor.mockResolvedValue(author());
+      const metadata = await generateMetadata({ params: Promise.resolve({ id: "a1" }) });
+      expect(JSON.stringify(metadata)).not.toMatch(/\b(EG|JO)\b|Egypt|Jordan/);
+    });
+  });
+
+  describe("missing dates (review fix: no empty 'Starts' or 'Joined' line)", () => {
+    it("an itinerary whose start date the backend sends as '' has no Starts line; its title and countries stay", async () => {
+      mockAuthor.mockResolvedValue(author({ publicItineraries: [{ ...NILE, startDate: "" }] }));
+      const { container } = await renderPage();
+
+      const card = within(screen.getByRole("list", { name: "Public itineraries" })).getByRole("listitem");
+      expect(card).not.toHaveTextContent("Starts");
+      expect(within(card).getByRole("link", { name: "A week in Upper Egypt" })).toBeInTheDocument();
+      expect(within(card).getByText("Countries: Egypt")).toBeInTheDocument();
+      expect(container.querySelector('time[datetime=""]')).toBeNull();
+    });
+
+    it.each([
+      ["empty", ""],
+      ["not a date", "not-a-date"],
+      ["missing", null as unknown as string],
+    ])("a join date that is %s shows no Joined line and never a made-up date", async (_case, joinDate) => {
+      mockAuthor.mockResolvedValue(author({ joinDate }));
+      await renderPage();
+
+      expect(screen.getByRole("heading", { level: 1, name: "Mona Adel" })).toBeInTheDocument();
+      expect(screen.queryByText(/Joined/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/1970/)).not.toBeInTheDocument();
     });
   });
 

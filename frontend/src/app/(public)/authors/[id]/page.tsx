@@ -6,7 +6,7 @@ import { EmptyState, ErrorState } from "@/components/feedback";
 import { isApiError } from "@/lib/api";
 
 import { formatPostDate } from "../../blog/blog-query";
-import { exploreHref, getAuthorPage, type AuthorItinerary, type AuthorPage } from "./author-api";
+import { countryNames, exploreHref, getAuthorPage, type AuthorItinerary, type AuthorPage } from "./author-api";
 import { AuthorPosts } from "./author-posts";
 
 // BLG-12 (ITN-20, ACC-12, GEN-04, GEN-05): /authors/[id] for guests and users: the author's name, join
@@ -58,9 +58,7 @@ export default async function AuthorProfilePage({ params }: Props) {
     <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-8 px-4 py-10">
       <header className="flex flex-col gap-2">
         <h1 className="text-3xl [overflow-wrap:anywhere] sm:text-4xl">{author.name}</h1>
-        <p>
-          Joined <time dateTime={author.joinDate}>{formatPostDate(author.joinDate)}</time>
-        </p>
+        <DateLine label="Joined" value={author.joinDate} />
       </header>
       <AuthorPosts authorId={author.authorId} initial={author.posts} />
       <PublicItineraries itineraries={author.publicItineraries} />
@@ -93,14 +91,29 @@ function PublicItineraries({ itineraries }: { itineraries: AuthorItinerary[] }) 
                   {itinerary.title}
                 </Link>
               </h3>
-              <p className="text-sm">
-                Starts <time dateTime={itinerary.startDate}>{formatPostDate(itinerary.startDate)}</time>
-              </p>
-              {itinerary.countries.length > 0 && <p className="text-sm">Countries: {itinerary.countries.join(", ")}</p>}
+              <DateLine label="Starts" value={itinerary.startDate} className="text-sm" />
+              <Countries codes={itinerary.countries} />
             </li>
           ))}
         </ul>
       )}
     </section>
   );
+}
+
+/** "Joined 1 Oct 2026" / "Starts 10 Feb 2027"; no line when the date is empty or invalid (the backend sends "" for a bad start date). */
+function DateLine({ label, value, className }: { label: string; value: string; className?: string }) {
+  const date = formatPostDate(value ?? "");
+  if (!date) return null;
+  return (
+    <p className={className}>
+      {label} <time dateTime={value}>{date}</time>
+    </p>
+  );
+}
+
+/** The itinerary's countries by name; no line when it has none. */
+function Countries({ codes }: { codes: string[] }) {
+  const names = countryNames(codes);
+  return names.length > 0 ? <p className="text-sm">Countries: {names.join(", ")}</p> : null;
 }
