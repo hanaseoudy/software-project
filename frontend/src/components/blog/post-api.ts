@@ -21,8 +21,13 @@ export function createPost(values: PostFormValues, status: PostStatus): Promise<
   });
 }
 
-export async function uploadPostImage(postId: string, file: File): Promise<void> {
+/** AttachedImageResponseDto: the image just attached; its id is what removing it needs (BLG-10). */
+export interface AttachedImage extends PostImage {
+  postId: string;
+}
+
+export function uploadPostImage(postId: string, file: File): Promise<AttachedImage> {
   const body = new FormData();
   body.append("image", file);
-  await apiFetch(`/posts/${encodeURIComponent(postId)}/images`, { method: "POST", body });
+  return apiFetch<AttachedImage>(`/posts/${encodeURIComponent(postId)}/images`, { method: "POST", body });
 }
