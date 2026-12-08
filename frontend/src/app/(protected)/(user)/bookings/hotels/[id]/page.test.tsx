@@ -189,6 +189,22 @@ describe("/bookings/hotels/[id] page (HTL-8)", () => {
     expect(refresh).not.toHaveBeenCalled();
   });
 
+  it("HTL-21: a changed refund is found by comparing the new quote, whatever the 409 message says", async () => {
+    let quotes = 0;
+    mockApiFetch.mockImplementation(async (path: string) => {
+      if (path.endsWith("/cancellation-quote")) {
+        quotes += 1;
+        return quotes === 1 ? QUOTE : { ...QUOTE, refundPercentage: 20, refundAmount: 108 };
+      }
+      throw new ApiError(409, "Conflict");
+    });
+    renderView();
+    const dialog = await openCancelDialog();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Yes, cancel reservation" }));
+    expect(await screen.findByText(/The refund has changed since you opened it/)).toBeInTheDocument();
+    expect(quotes).toBe(2);
+  });
+
   it("HTL-21: other cancel errors stay in the dialog with the backend message", async () => {
     mockApiFetch.mockImplementation(async (path: string) => {
       if (path.endsWith("/cancellation-quote")) return QUOTE;

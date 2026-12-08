@@ -6,7 +6,9 @@
 //    hotel's tiers give on the full total, and shows it.
 // 2. Only the shared confirm dialog's button (GEN-03) sends POST /api/hotel-bookings/:id/cancel
 //    with the refund that was shown (expectedRefundAmount). If the refund changed meanwhile the
-//    backend answers 409; the panel then loads the new quote so the guest can review it again.
+//    backend answers 409; the panel then shows the new quote so the guest can review it again.
+//    The backend also uses 409 for other reasons (already cancelled, check-in reached), so after a
+//    409 a fresh quote is loaded and compared with the one shown, instead of reading the message.
 // 3. On success a toast says what happens to the money and the page reloads its server data, so
 //    the reservation shows as Cancelled with its refund status (PAY-03).
 
@@ -69,6 +71,15 @@ export function CancelReservation({ reservationId }: { reservationId: string }) 
     }
   }
 
+  /** The current quote, or null if the reservation can no longer be cancelled. */
+  async function freshQuote(): Promise<ReservationCancellationQuote | null> {
+    try {
+      return await apiFetch<ReservationCancellationQuote>(`${reservationPath(reservationId)}/cancellation-quote`);
+    } catch {
+      return null;
+    }
+  }
+
   async function cancel(shown: ReservationCancellationQuote) {
     let result: ReservationCancellationResult;
     try {
@@ -77,12 +88,14 @@ export function CancelReservation({ reservationId }: { reservationId: string }) 
         json: { expectedRefundAmount: shown.refundAmount },
       });
     } catch (caught) {
-      // The refund changed since the quote (e.g. a tier boundary passed): show the new one.
-      if (isApiError(caught) && caught.status === 409 && /refund is now/i.test(caught.message)) {
-        setNotice("The refund has changed since you opened it. Please check the new amount and confirm again.");
-        setQuote(null);
-        void loadQuote();
-        return;
+      if (isApiError(caught) && caught.status === 409) {
+        const fresh = await freshQuote();
+        // The refund changed since the quote (e.g. a tier boundary passed): show the new one.
+        if (fresh && fresh.refundAmount !== shown.refundAmount) {
+          setNotice("The refund has changed since you opened it. Please check the new amount and confirm again.");
+          setQuote(fresh);
+          return;
+        }
       }
       throw caught; // the dialog stays open and shows the message
     }

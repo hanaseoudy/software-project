@@ -442,3 +442,21 @@ the two related tests. I reviewed the diff.
 Verification:
 The /airline tests (9) pass; tsc --noEmit and eslint passed locally. Not yet
 tried against the real backend or on a phone-sized screen.
+
+================================================
+Student: Sara Gomaa
+Date: 2026-12-08
+Tool: Claude (Claude Code)
+Related Requirement: HTL-21 (HTL-8 / TASK-182, review fix)
+Prompt:
+"fix this" about the re-review of PR #249: the 409 "refund changed" check in
+cancel-reservation.tsx matched the backend message text.
+How the output was used:
+After any 409 on cancel, the panel now loads a fresh cancellation quote and
+compares its refund with the one shown: if it differs, the new quote is shown
+to confirm again; otherwise the backend message stays in the dialog. The
+check no longer depends on the wording of the message. Added one test with a
+reworded 409 message. I reviewed the diff.
+Verification:
+The hotel booking details tests (19) pass; tsc --noEmit and eslint passed
+locally. Not yet tried against the real backend.
