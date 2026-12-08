@@ -981,3 +981,130 @@ passed locally. Deliberate mutations (removing role="status", ignoring the
 search variant) each made a test fail, then were reverted. Mobile layout and
 screen-reader checks in a real browser were not performed.
 ================================================
+
+Date: 2026-12-05
+Student: Hana Seoudy
+Tool: Claude (Claude Code)
+Related Requirement: FLT-11, FLT-12, FLT-15, FLT-30, GEN-04, GEN-05, GEN-06
+(FLT-1 / TASK-160); FLT-19, FLT-12 (b), FLT-22 (FLT-3 / TASK-162); FLT-21,
+FLT-22, PAY-02 (FLT-4 / TASK-163); PAY-01, FLT-22 (FLT-5 / TASK-164)
+
+Prompt:
+"do FLT-1 FLT-3 FLT-4 FLT-5" with the four task cards from the Milestone 2
+planning (routes, roles, endpoints, dependencies and agreed decisions). Claude
+read the requirement rows in the Mandatory CSV, the backend search, hold,
+summary, policies and payment code, and the existing hotel pages (HTL-1, 3,
+4, 5) to follow the same patterns.
+
+How the output was used:
+Added four pages:
+- /flights (FLT-1): search form (one way or round trip, airports from the
+  predefined list, dates, adults / children / infants, optional cabin, fare
+  range with min <= max, sort by price, duration or departure time). Dynamic
+  SSR results in each airport's local time; the backend returns whole lists,
+  so each list is shown 10 a page. "No flights found" empty state. Round trip
+  shows outbound and return side by side; the outbound choice is kept in the
+  URL and the return must be in the same cabin.
+- /flights/book (FLT-3): per passenger type, name, date of birth, document
+  and optional extra bags up to the airline's maximum and weight; type checked
+  against the age on the local departure date; at least one adult; infants <=
+  adults; seats left; fare (infant 10%) and baggage fee in the total.
+  POST /api/flight-bookings, then the checkout summary.
+- /checkout/flight/[id]/summary (FLT-4): summary from
+  GET /api/flight-bookings/:id/summary, the shared HoldCountdown and
+  PolicyAcceptance; expired, cancelled and paid bookings get a clear message.
+- /checkout/flight/[id]/pay (FLT-5): the shared StripeCardForm, blocked until
+  the policies are accepted, hidden when the hold ends.
+No backend, package or shared-component changes. I reviewed the diff.
+Known gap: the hold endpoint does not check passenger type against date of
+birth (FLT-12 b), so only the frontend checks it.
+
+Verification:
+tsc --noEmit, eslint on the new folders, the full frontend Jest run (95
+suites, 893 tests) and npm run build passed locally. Two deliberate mutations
+(skipping the type/date-of-birth check, allowing a return in another cabin)
+each made tests fail, then were reverted. Not checked in a real browser
+against the running backend, and no real Stripe test payment was made.
+================================================
+
+Date: 2026-12-05
+Student: Hana Seoudy
+Tool: Claude (Claude Code)
+Related Requirement: FLT-12 (b), FLT-19 (FLT-3 / TASK-162)
+
+Prompt:
+"do it on the same branch" (after Claude reported that POST
+/api/flight-bookings did not check the passenger type against the date of
+birth, so only the new frontend form checked it).
+
+How the output was used:
+Added the FLT-12(b) check to FlightBookingsService.createHold: each
+passenger's type must match the age on the outbound flight's local departure
+date (adult 12+, child 2-11, infant under 2), otherwise 400 with a message
+naming the passenger, before any seat is held. The rule is a pure function in
+flight-bookings/utils/birth-date.ts; the Swagger 400 description mentions it.
+Same rule and day as the /flights/book form. I reviewed the diff.
+
+Verification:
+New unit tests for the rule and a createHold test (stubbed models: a wrong
+type is refused and nothing is held; a 12th birthday on the departure day is
+an adult) pass; disabling the check made the createHold test fail. nest build
+passed. Full backend Jest run: 283 tests passed; 102 suites could not start
+because of the known ES-module loading problem in CLAUDE.md (no test failed).
+Not tried against the shared Atlas database.
+================================================
+
+Date: 2026-12-05
+Student: Hana Seoudy
+Tool: Claude (Claude Code)
+Related Requirement: GEN-05, FLT-11 (FLT-1 / TASK-160)
+
+Prompt:
+"update the backend for flight just update the associated end point do not
+modify anything else" (so GET /api/flights/search pages its results instead
+of the /flights page cutting the whole list into pages).
+
+How the output was used:
+Claude found that the change flight page (FLT-16) and the itinerary flight
+tests (ITN-26) rely on the endpoint returning whole lists, so paging is
+opt-in on the same endpoint: with page and/or returnPage, each list comes
+back as { items, total, page, pageSize: 10, totalPages }; without them the
+response is unchanged. Added SearchFlightsPageDto (extends SearchFlightsDto,
+which stays unchanged), a pure paginateFlightSearch helper using the shared
+GEN-05 pagination functions, and Swagger text. The /flights page now asks for
+page/returnPage; a chosen outbound flight on another page is read with
+GET /api/flights/:id. I reviewed the diff.
+
+Verification:
+New backend tests for the helper and the DTO validation pass (8 tests); nest
+build passed; the existing flights.search.spec.ts could not start before and
+after (known ES-module problem). Frontend tsc, eslint, all 95 Jest suites
+(895 tests) and npm run build passed. The e2e tests were not run (they need a
+database).
+================================================
+
+Date: 2026-12-05
+Student: Hana Seoudy
+Tool: Claude (Claude Code)
+Related Requirement: FLT-12 (a, b), FLT-22 (FLT-1 / TASK-160)
+
+Prompt:
+"review the code" before pushing, then "do your recommendation" for the two
+limits Claude found: (1) an outbound flight chosen on another results page
+was only checked for at least one free seat; (2) the departure date cannot be
+before the user's own today, even when the departure airport is still on
+the previous day.
+
+How the output was used:
+(1) Fixed: an outbound choice read with GET /api/flights/:id now needs a seat
+for every adult and child (infants take no seat); otherwise the choice is
+dropped and the user chooses again before entering passengers.
+(2) Left as it is (rare, never books anything wrong, same as hotel search).
+The review found no other code mistakes; my earlier report understated the
+number of new frontend tests (74, not 70). I reviewed the diff.
+
+Verification:
+New page test passes; putting back the old "at least 1 seat" check made it
+fail. Frontend tsc, eslint, all 95 Jest suites (896 tests) and npm run build
+passed.
+================================================
