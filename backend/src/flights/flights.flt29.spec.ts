@@ -124,6 +124,17 @@ describe('FLT-29 moderator flight bookings', () => {
     );
   });
 
+  it('lists Confirmed, Completed (flight departed) and Cancelled bookings, never holds', async () => {
+    await service.getModeratorFlightBookings(flightId.toString(), moderatorId.toString());
+
+    const filter = bookingModel.find.mock.calls[0][0];
+    expect(filter.status.$in).toEqual(
+      expect.arrayContaining(['CONFIRMED', 'COMPLETED', 'CANCELLED']),
+    );
+    expect(filter.status.$in).not.toContain('PENDING_PAYMENT');
+    expect(filter.status.$in).not.toContain('EXPIRED');
+  });
+
   it('returns the owned flight bookings and remaining seats', async () => {
     const report = await service.getModeratorFlightBookings(
       flightId.toString(),
