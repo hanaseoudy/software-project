@@ -853,3 +853,98 @@ I decided: Edit links to /blog/[id]/edit and the empty state to /blog/new (built
 "Preview draft"; the date uses formatPostDate from the post page. Ran locally: npm run lint, npx tsc --noEmit,
 npm test (111 suites, 1061 tests) and npm run build, all passing. Browser and Swagger test: pending.
 ================================================
+Date: 2026-12-08
+Student: Maya Haitham
+Tool: Claude Code
+Related Requirement: BLG-2 (BLG-08)
+
+Prompt:
+Build TASK-217 [BLG-2], the blog tag page /blog/tags/[tag] (Dynamic SSR, Guest and User): clicking a tag lists the
+published posts with that tag using GET /api/tags/:tag/posts, reusing the /blog post card, page size 10, with
+empty/loading/error states, tests, three review passes, a browser and Swagger test and a PR into develop.
+
+How the output was used:
+Code and tests generated with Claude Code and checked against BLG-08, GEN-04, GEN-05 and the backend DTOs.
+I decided: move the /blog card into an exported PostCard (author, excerpt and images optional, optional tag link),
+with no change to /blog. Ran locally: npm run lint, npx tsc --noEmit, npm test (140 suites, 1411 tests) and
+npm run build (/blog/tags/[tag] is dynamic), all passing. Browser and Swagger test results follow in the PR.
+================================================
+Date: 2026-12-08
+Student: Maya Haitham
+Tool: Claude Code
+Related Requirement: BLG-6 (BLG-04, BLG-08, BLG-10, GEN-08)
+
+Prompt:
+Build TASK-220 [BLG-6], the edit post page /blog/[id]/edit (Dynamic SSR + client components, author only): edit
+title, body and tags with the shared post form, publish a draft, add and remove images, delete the post with a
+confirmation (GEN-03), with unit tests, three review passes and a PR into develop.
+
+How the output was used:
+Code and tests generated with Claude Code and checked against BLG-04, BLG-08, BLG-10, GEN-08, GEN-03 and the backend DTOs.
+I decided: only images added on the page can be removed (GET /api/posts/:id has no image ids), small additive form
+props (statuses, hideImages) and a confirmation before removing an image. Ran locally: npm run lint, npx tsc --noEmit,
+npm test (144 suites, 1477 tests) and npm run build. Browser and Swagger checks were not run in this PR.
+================================================
+Date: 2026-12-08
+Student: Maya Haitham
+Tool: Claude Code
+Related Requirement: BLG-8 (BLG-13)
+
+Prompt:
+Build TASK-221 [BLG-8], attach one of my itineraries to a post (bonus, BLG-13): a client section in the shared post
+form on /blog/new and /blog/[id]/edit using PATCH /api/posts/:id/itinerary, with unit tests, three review passes and
+a PR into develop; no servers, no browser and no real backend request.
+
+How the output was used:
+Code and tests generated with Claude Code and checked against the ticket, ITN-03 and the backend controller and DTOs.
+I decided: listMyItineraries in components/blog, Load more for over 10 itineraries, no preselection or remove on the
+edit page (backend does not return the attached itinerary). Ran locally: npm run lint, npx tsc --noEmit, npm test
+(153 suites, 1591 tests) and npm run build. Browser and Swagger checks were not run in this PR.
+================================================
+Date: 2026-12-08
+Student: Maya Haitham
+Tool: Claude Code
+Related Requirement: BLG-4 (BLG-12)
+
+Prompt:
+Build TASK-219 [BLG-4], the public author page /authors/[id] (ISR / static, Guest and User): the author's name,
+join date, published posts (reusing the /blog PostCard) and public itineraries from GET /api/authors/:id, with
+not-found for deactivated authors (ACC-12), empty/error states, unit tests, three review passes and a PR into develop.
+
+How the output was used:
+Code and tests generated with Claude Code and checked against BLG-12, ITN-20, ACC-12, GEN-04, GEN-05 and the backend DTOs.
+I decided: ISR (revalidate 60, no cookies, like /blog/[id]); posts page 2 and up load in the browser; itinerary titles
+link to the planned /explore/[id]. Ran locally: npm run lint, npx tsc --noEmit, npm test (142 suites, 1447 tests)
+and npm run build (/authors/[id] is ISR/SSG), all passing. Browser and Swagger checks were not run in this PR.
+================================================
+Date: 2026-12-08
+Student: Maya Haitham
+Tool: Claude Code
+Related Requirement: BLG-4 (BLG-12, ITN-20) - review fixes for PR #255
+
+Prompt:
+Fix all review comments on PR #255 (TASK-219 [BLG-4] Author page): show itinerary country names instead of codes,
+keep the page ISR/static, look for the same kind of problem across the PR, add tests, and resolve the merge conflict.
+
+How the output was used:
+Code and tests generated with Claude Code and checked against the review comments, ITN-20 and the backend author DTO.
+I decided: names from Intl.DisplayNames(en), because the shared country list is fetched at runtime; no Starts or Joined
+line for an empty date; merged develop keeping both AI log entries. Ran locally: npm run lint, npx tsc --noEmit,
+npm test (150 suites, 1589 tests) and npm run build. Browser and Swagger checks were not run in this PR.
+================================================
+Date: 2026-12-09
+Student: Maya Haitham
+Tool: Claude Code
+Related Requirement: BLG-7 (BLG-03, BLG-01) - review fix after PR #241
+
+Prompt:
+Fix the team leader's feedback on /blog/mine (merged PR #241): "Write a post" only showed when I had no posts.
+New branch from develop and a new PR into develop: always show "Write a post" at the top of My posts, no duplicate
+link in the empty state, check every state has a next step, tests, three review passes; /blog (BLG-1) not changed.
+
+How the output was used:
+Code and tests generated with Claude Code and checked against the leader's comment, BLG-03 and the existing page.
+I decided: the link sits in the page header outside Suspense; the empty state keeps its message without a second
+button; /blog stays unchanged (public cached page). Ran locally: npm run lint, npx tsc --noEmit, npm test
+(155 suites, 1668 tests) and npm run build. Browser and Swagger checks were not run in this PR.
+================================================

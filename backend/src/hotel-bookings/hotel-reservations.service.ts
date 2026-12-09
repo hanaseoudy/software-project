@@ -15,6 +15,7 @@ import {
 } from '../users/schemas/moderatorassignment.schema';
 import { BookingType } from '../payments/enums/payment.enums';
 import { RefundsService } from '../payments/refunds.service';
+import { ReviewsService } from './reviews.service';
 import { User } from '../users/schemas/user.schema';
 import {
   HotelReservationDto,
@@ -67,6 +68,7 @@ export class HotelReservationsService {
     @InjectModel(ModeratorAssignment.name)
     private readonly assignmentModel: Model<ModeratorAssignment>,
     private readonly refunds: RefundsService,
+    private readonly reviews: ReviewsService,
   ) {}
 
   /** Which stored reservations belong to a status (a finished Confirmed stay is Completed). */
@@ -167,10 +169,12 @@ export class HotelReservationsService {
       .exec();
     if (!booking) throw notFound;
 
-    const [[summary], refund] = await Promise.all([
+    const [[summary], refund, review] = await Promise.all([
       this.toSummaries([booking], now),
       // PAY-03: the latest refund of this reservation (null when it was never cancelled or nothing was refunded)
       this.refunds.findByBooking(BookingType.HOTEL, booking._id),
+      // HTL-23: the guest's own rating and review of this reservation, so it can be edited or deleted
+      this.reviews.findMineForReservation(userId, booking._id),
     ]);
     return {
       ...summary,
@@ -182,6 +186,7 @@ export class HotelReservationsService {
           ? (booking.holdExpiresAt?.toISOString() ?? null)
           : null,
       refund,
+      review: review ?? null,
     };
   }
 

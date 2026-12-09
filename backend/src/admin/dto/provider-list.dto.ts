@@ -1,6 +1,21 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { PAGE_SIZE } from '../../common/pagination/pagination';
 
+/** A moderator assigned to a hotel or airline (ACC-13). */
+export class ProviderModeratorDto {
+  @ApiProperty({ example: '6aef52048e9d356647b49fdd' })
+  id!: string;
+
+  @ApiProperty({ example: 'Mona Adel' })
+  name!: string;
+
+  @ApiProperty({ example: 'mona@example.com' })
+  email!: string;
+
+  @ApiProperty({ example: 'active', description: 'Account status, e.g. active or suspended (ACC-15)' })
+  status!: string;
+}
+
 export class AdminAirlineItemDto {
   @ApiProperty({ example: '6aef52048e9d356647b49fdc' })
   id!: string;
@@ -13,6 +28,9 @@ export class AdminAirlineItemDto {
 
   @ApiProperty({ example: true, description: 'false when the admin deactivated the airline (ACC-15)' })
   isActive!: boolean;
+
+  @ApiProperty({ type: [ProviderModeratorDto], description: 'Moderators assigned to this airline; empty if none' })
+  moderators!: ProviderModeratorDto[];
 }
 
 export class AdminHotelItemDto {
@@ -24,6 +42,9 @@ export class AdminHotelItemDto {
 
   @ApiProperty({ example: true, description: 'false when the admin deactivated the hotel (ACC-15)' })
   isActive!: boolean;
+
+  @ApiProperty({ type: [ProviderModeratorDto], description: 'Moderators assigned to this hotel; empty if none' })
+  moderators!: ProviderModeratorDto[];
 }
 
 export class AdminAirlinesPageDto {

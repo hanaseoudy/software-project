@@ -6,12 +6,14 @@
 // Saving is two calls: `onSave` first (it resolves with the post id), then each chosen image goes to
 // `uploadImage` one at a time. When an upload fails the post is not saved again: the failed images
 // stay listed with "Retry failed uploads" (only those) and "Continue without them".
+// BLG-13 (optional): with `itinerarySection` and `attachItinerary`, the chosen itinerary is attached last;
+// when that fails, only the attach is retried ("Retry attaching the itinerary") or skipped.
 // Checks mirror the backend (post-rules.ts, GEN-08 image rules); the backend stays the authority and
 // its 400 field errors are shown next to each field (GEN-02).
 
 import { X } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 
 import { Spinner } from "@/components/feedback";
 import { FormField } from "@/components/forms";
@@ -22,6 +24,7 @@ import { isApiError, type FieldErrors } from "@/lib/api";
 import { IMAGE_LIMITS } from "@/lib/image-validation";
 import { cn } from "@/lib/utils";
 
+import { attachErrorMessage } from "./itinerary-api";
 import {
   groupPostErrors,
   MAX_TAGS,
@@ -39,6 +42,8 @@ export interface PostFormResult {
   status: PostStatus;
   /** Names of chosen images that were not uploaded (the user continued without them). */
   failedImages: string[];
+  /** BLG-13: true only when attaching the chosen itinerary failed and the user continued without it. */
+  itineraryNotAttached?: true;
 }
 
 export interface PostFormProps {
@@ -51,12 +56,30 @@ export interface PostFormProps {
   existingImages?: PostImage[];
   /** Saves the post with the chosen status and resolves with its id. Rejects with ApiError on failure. */
   onSave: (values: PostFormValues, status: PostStatus) => Promise<{ id: string }>;
-  /** Uploads one image to the saved post. Rejects with ApiError on failure. */
-  uploadImage: (postId: string, file: File) => Promise<void>;
+  /** Uploads one image to the saved post (any result is ignored). Rejects with ApiError on failure. */
+  uploadImage: (postId: string, file: File) => Promise<unknown>;
   /** Called once: the post is saved and every image uploaded, or the user continued without failed ones. */
   onDone: (result: PostFormResult) => void;
   labels?: { draft?: string; publish?: string };
   cancelHref?: string;
+  /**
+   * Which save buttons to show (default both). Edit mode of a published post passes ["published"], so it
+   * can only be saved as published and is never turned back into a draft by mistake.
+   */
+  statuses?: PostStatus[];
+  /** Hides the image section, for a page that manages the post's images itself (the edit page, BLG-10). */
+  hideImages?: boolean;
+  /**
+   * BLG-13 (optional): the itinerary section, shown after the tags. `disabled` is true while the post is
+   * being saved and once it is, except after a failed attach (so another itinerary can be chosen);
+   * `errors` holds the backend's 400 field errors of that attach.
+   */
+  itinerarySection?: (state: { disabled: boolean; errors?: FieldErrors }) => ReactNode;
+  /**
+   * BLG-13 (optional): runs once the post is saved and its images are handled. When it fails, the post is
+   * not saved again: "Retry attaching the itinerary" repeats only this step, or the user continues without it.
+   */
+  attachItinerary?: (postId: string) => Promise<unknown>;
 }
 
 interface ChosenImage {
@@ -68,7 +91,15 @@ interface ChosenImage {
   error?: string;
 }
 
-type Phase = "editing" | "saving" | "uploading" | "done";
+type Phase = "editing" | "saving" | "uploading" | "attaching" | "done";
+
+/** BLG-13: attaching the itinerary failed after the post was saved. */
+interface AttachFailure {
+  reason: string;
+  errors?: FieldErrors;
+  /** Images the user already continued without, reported when the form finishes. */
+  failedImages: string[];
+}
 
 const FIELDS = ["title", "content", "tags"] as const;
 
@@ -89,6 +120,10 @@ export function PostForm({
   onDone,
   labels,
   cancelHref,
+  statuses = ["draft", "published"],
+  hideImages = false,
+  itinerarySection,
+  attachItinerary,
 }: PostFormProps) {
   const [title, setTitle] = useState(initialValues?.title ?? "");
   const [content, setContent] = useState(initialValues?.content ?? "");
@@ -103,6 +138,7 @@ export function PostForm({
   const [savingAs, setSavingAs] = useState<PostStatus | null>(null);
   // Set once the post exists: from then on only the images are sent, the post is never saved again.
   const [saved, setSaved] = useState<{ id: string; status: PostStatus } | null>(null);
+  const [attachFailure, setAttachFailure] = useState<AttachFailure | null>(null);
 
   const busy = useRef(false);
   const nextKey = useRef(0);
@@ -133,7 +169,9 @@ export function PostForm({
     setImages((list) => [...list, { key, file, previewUrl }]);
   }
 
-  const working = phase === "saving" || phase === "uploading";
+  // Saving a post that is already published only saves changes: the messages must not say "publishing".
+  const editingPublished = mode === "edit" && initialStatus === "published";
+  const working = phase === "saving" || phase === "uploading" || phase === "attaching";
   const locked = working || saved !== null || phase === "done";
   const failed = images.filter((image) => image.error);
 
@@ -211,10 +249,48 @@ export function PostForm({
     setImages((list) => list.filter((item) => item.key !== image.key));
   }
 
-  function finish(post: { id: string; status: PostStatus }, failedImages: string[]) {
+  function finish(post: { id: string; status: PostStatus }, failedImages: string[], itineraryNotAttached = false) {
     setPhase("done");
-    setStatus(post.status === "published" ? "Your post is published." : "Your draft is saved.");
-    onDone({ id: post.id, status: post.status, failedImages });
+    setStatus(
+      post.status !== "published"
+        ? "Your draft is saved."
+        : editingPublished
+          ? "Your changes are saved."
+          : "Your post is published.",
+    );
+    onDone({ id: post.id, status: post.status, failedImages, ...(itineraryNotAttached ? { itineraryNotAttached: true } : {}) });
+  }
+
+  /** BLG-13: the last step after saving: attach the chosen itinerary (if any), then finish. */
+  async function complete(post: { id: string; status: PostStatus }, failedImages: string[]) {
+    if (!attachItinerary) {
+      finish(post, failedImages);
+      return;
+    }
+    busy.current = true;
+    setPhase("attaching");
+    setStatus("Attaching the itinerary…");
+    try {
+      await attachItinerary(post.id);
+    } catch (error) {
+      busy.current = false;
+      setPhase("editing");
+      setStatus("");
+      setAttachFailure({
+        reason: attachErrorMessage(error),
+        errors: isApiError(error) && error.status === 400 ? error.fieldErrors : undefined,
+        failedImages,
+      });
+      return;
+    }
+    busy.current = false;
+    setAttachFailure(null);
+    finish(post, failedImages);
+  }
+
+  function retryAttach() {
+    if (busy.current || !saved || !attachFailure) return;
+    void complete(saved, attachFailure.failedImages);
   }
 
   async function uploadAll(post: { id: string; status: PostStatus }, queue: ChosenImage[]) {
@@ -235,7 +311,7 @@ export function PostForm({
     }
     busy.current = false;
     if (failedNames.length === 0) {
-      finish(post, []);
+      await complete(post, []);
     } else {
       setPhase("editing");
       setStatus(`Your post is saved, but ${plural(failedNames.length, "image")} could not be uploaded.`);
@@ -267,7 +343,13 @@ export function PostForm({
     busy.current = true;
     setSavingAs(postStatus);
     setPhase("saving");
-    setStatus(postStatus === "published" ? "Publishing your post…" : "Saving your draft…");
+    setStatus(
+      postStatus !== "published"
+        ? "Saving your draft…"
+        : editingPublished
+          ? "Saving your changes…"
+          : "Publishing your post…",
+    );
 
     let post: { id: string; status: PostStatus };
     try {
@@ -397,7 +479,12 @@ export function PostForm({
         </p>
       </div>
 
-      <fieldset className="flex flex-col gap-3">
+      {itinerarySection?.({
+        disabled: attachFailure && !working ? false : locked,
+        errors: attachFailure?.errors,
+      })}
+
+      <fieldset hidden={hideImages} className="flex flex-col gap-3">
         <legend className="mb-2 text-sm font-heading">Images (optional)</legend>
         <p className="text-sm">They are uploaded after the post is saved.</p>
         {existingImages.length > 0 && (
@@ -458,7 +545,7 @@ export function PostForm({
         </p>
       )}
 
-      {saved && failed.length > 0 && phase !== "done" && (
+      {saved && failed.length > 0 && phase !== "done" && phase !== "attaching" && !attachFailure && (
         <div role="alert" className="flex flex-col gap-3 rounded-base border-2 border-border bg-background p-4">
           <p className="font-heading">
             Your post is {saved.status === "published" ? "published" : "saved as a draft"}, but these images were not
@@ -485,9 +572,38 @@ export function PostForm({
               type="button"
               variant="secondary"
               disabled={working}
-              onClick={() => finish(saved, failed.map((image) => image.file.name))}
+              onClick={() => void complete(saved, failed.map((image) => image.file.name))}
             >
               Continue without them
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {saved && attachFailure && phase !== "done" && (
+        <div role="alert" className="flex flex-col gap-3 rounded-base border-2 border-border bg-background p-4">
+          <p className="font-heading">
+            Your post is {saved.status === "published" ? "published" : "saved as a draft"}, but the itinerary was not
+            attached.
+          </p>
+          <p className="text-sm">{attachFailure.reason}</p>
+          <div className="flex flex-wrap gap-3">
+            <Button type="button" disabled={working} onClick={retryAttach}>
+              {phase === "attaching" ? (
+                <>
+                  <Spinner /> Attaching…
+                </>
+              ) : (
+                "Retry attaching the itinerary"
+              )}
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={working}
+              onClick={() => finish(saved, attachFailure.failedImages, true)}
+            >
+              Continue without it
             </Button>
           </div>
         </div>
@@ -499,24 +615,28 @@ export function PostForm({
 
       {!saved && (
         <div className="flex flex-wrap gap-3">
-          <Button type="button" variant="secondary" disabled={working} onClick={() => save("draft")}>
-            {savingAs === "draft" ? (
-              <>
-                <Spinner /> Saving…
-              </>
-            ) : (
-              (labels?.draft ?? "Save draft")
-            )}
-          </Button>
-          <Button type="button" disabled={working} onClick={() => save("published")}>
-            {savingAs === "published" ? (
-              <>
-                <Spinner /> Publishing…
-              </>
-            ) : (
-              (labels?.publish ?? "Publish")
-            )}
-          </Button>
+          {statuses.includes("draft") && (
+            <Button type="button" variant="secondary" disabled={working} onClick={() => save("draft")}>
+              {savingAs === "draft" ? (
+                <>
+                  <Spinner /> Saving…
+                </>
+              ) : (
+                (labels?.draft ?? "Save draft")
+              )}
+            </Button>
+          )}
+          {statuses.includes("published") && (
+            <Button type="button" disabled={working} onClick={() => save("published")}>
+              {savingAs === "published" ? (
+                <>
+                  <Spinner /> {editingPublished ? "Saving…" : "Publishing…"}
+                </>
+              ) : (
+                (labels?.publish ?? "Publish")
+              )}
+            </Button>
+          )}
           {cancelHref && (
             <Link href={cancelHref} className={buttonVariants({ variant: "neutral" })}>
               Cancel

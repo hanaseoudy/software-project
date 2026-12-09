@@ -350,3 +350,34 @@ describe('refundQuote (PAY-03 amount follows the booking policy, project descrip
     expect(refundQuote({ paidAmount: 99.99, daysRemaining: 7.9, flightTiers: airlineTiers }).amount).toBe(50);
   });
 });
+
+describe('RefundsService.findLatestByBookings (FLT-29 moderator bookings list)', () => {
+  const refund = (forBooking: Types.ObjectId, status: RefundStatus) =>
+    makeDoc({ paymentId: forBooking, bookingType: BookingType.FLIGHT, bookingId: forBooking, amount: 90, currency: 'USD', status });
+
+  it("keeps each booking's latest refund, in one query", async () => {
+    const { service, refundModel } = setup();
+    const first = new Types.ObjectId();
+    const second = new Types.ObjectId();
+    const sort = jest.fn().mockResolvedValue([
+      refund(first, RefundStatus.REFUNDED), // newest first
+      refund(first, RefundStatus.FAILED),
+      refund(second, RefundStatus.PENDING),
+    ]);
+    refundModel.find.mockReturnValue({ sort });
+
+    const latest = await service.findLatestByBookings(BookingType.FLIGHT, [first, second]);
+
+    expect(refundModel.find).toHaveBeenCalledTimes(1);
+    expect(refundModel.find).toHaveBeenCalledWith({ bookingType: BookingType.FLIGHT, bookingId: { $in: [first, second] } });
+    expect(sort).toHaveBeenCalledWith({ createdAt: -1 });
+    expect(latest.get(first.toString())?.status).toBe(RefundStatus.REFUNDED);
+    expect(latest.get(second.toString())?.status).toBe(RefundStatus.PENDING);
+  });
+
+  it('does not query for no bookings', async () => {
+    const { service, refundModel } = setup();
+    expect((await service.findLatestByBookings(BookingType.FLIGHT, [])).size).toBe(0);
+    expect(refundModel.find).not.toHaveBeenCalled();
+  });
+});

@@ -70,7 +70,8 @@ export class FlightBookingsController {
   })
   @ApiCreatedResponse({ description: 'Seats held, booking created' })
   @ApiBadRequestResponse({
-    description: 'Invalid passengers, trip type or flight',
+    description:
+      'Invalid passengers (for example a passenger type that does not match the age on the departure date, FLT-12), trip type or flight',
   })
   @ApiUnauthorizedResponse({ description: 'Not authenticated' })
   @ApiForbiddenResponse({
@@ -80,6 +81,43 @@ export class FlightBookingsController {
   @ApiConflictResponse({ description: 'Not enough seats available' })
   hold(@Req() req: AuthenticatedRequest, @Body() dto: HoldFlightBookingDto) {
     return this.flightBookingsService.createHold(req.user!.sub, dto);
+  }
+
+  @Get(':id/seats')
+  @UseGuards(RolesGuard)
+  @Roles(UserRole.USER)
+  @ApiOperation({
+    summary: 'FLT-28: passengers and taken seats for the seat selection step',
+    description:
+      "Your own booking only. Returns each passenger's id, name, type and current seat (infants never get one), " +
+      'whether seats can be chosen now (canSelect: a pending-payment booking whose hold has not expired) and the ' +
+      'seat numbers already taken on its flights by other Confirmed bookings or active holds. One seat number is ' +
+      'used on every flight of the booking, so a seat taken on either flight is listed. Only seat numbers are ' +
+      'returned, never who holds them.',
+  })
+  @ApiParam({ name: 'id', description: 'Flight booking id' })
+  @ApiOkResponse({
+    description: 'Passengers and taken seats',
+    schema: {
+      example: {
+        bookingId: '6afce9de50d54970bd83ecf8',
+        status: 'PENDING_PAYMENT',
+        tripType: 'ONE_WAY',
+        holdExpiresAt: '2026-12-05T10:10:00.000Z',
+        canSelect: true,
+        passengers: [
+          { passengerId: '6b2e8b5f1234567890abcdef', firstName: 'Sara', lastName: 'Gomaa', type: 'ADULT', seatNumber: null },
+        ],
+        occupiedSeats: ['2C', '12A'],
+      },
+    },
+  })
+  @ApiBadRequestResponse({ description: 'Invalid booking ID' })
+  @ApiUnauthorizedResponse({ description: 'Not authenticated' })
+  @ApiForbiddenResponse({ description: 'Only registered users have bookings' })
+  @ApiNotFoundResponse({ description: 'Booking not found or not owned by the user' })
+  seats(@Req() req: AuthenticatedRequest, @Param('id') id: string) {
+    return this.flightBookingsService.getSeats(req.user!.sub, id);
   }
 
   @Patch(':id/seat')

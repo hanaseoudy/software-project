@@ -13,11 +13,13 @@ import { cn } from "@/lib/utils";
 
 import { ProviderActions } from "./provider-actions";
 import {
+  moderatorLabel,
   parseTypeParam,
   PROVIDER_TABS,
   providerLabel,
   providersApiPath,
   providersHref,
+  type ProviderItem,
   type ProviderType,
   type ProvidersPage,
 } from "./provider-types";
@@ -86,13 +88,16 @@ export default async function ProvidersPage({ searchParams }: { searchParams: Pr
                 key={provider.id}
                 className="flex flex-wrap items-center justify-between gap-3 rounded-base border-2 border-border bg-secondary-background p-4 shadow-shadow"
               >
-                <div className="flex flex-wrap items-center gap-3">
-                  <h2 className="font-heading text-base [overflow-wrap:anywhere]">{providerLabel(provider)}</h2>
-                  {provider.isActive ? (
-                    <Badge className="bg-sage text-foreground">Active</Badge>
-                  ) : (
-                    <Badge className="bg-terracotta text-foreground">Deactivated</Badge>
-                  )}
+                <div className="flex min-w-0 flex-col gap-2">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <h2 className="font-heading text-base [overflow-wrap:anywhere]">{providerLabel(provider)}</h2>
+                    {provider.isActive ? (
+                      <Badge className="bg-sage text-foreground">Active</Badge>
+                    ) : (
+                      <Badge className="bg-terracotta text-foreground">Deactivated</Badge>
+                    )}
+                  </div>
+                  {provider.moderators && <Moderators provider={provider} />}
                 </div>
                 <ProviderActions provider={provider} type={type} />
               </li>
@@ -108,6 +113,24 @@ export default async function ProvidersPage({ searchParams }: { searchParams: Pr
         getPageHref={(p) => providersHref(type, p)}
       />
     </Shell>
+  );
+}
+
+/** ACC-13: who runs this hotel or airline. */
+function Moderators({ provider }: { provider: ProviderItem }) {
+  const moderators = provider.moderators ?? [];
+  if (moderators.length === 0) return <p className="text-sm">No moderator assigned</p>;
+  return (
+    <div className="flex flex-col gap-1 text-sm">
+      <span className="font-heading">{moderators.length === 1 ? "Moderator" : "Moderators"}</span>
+      <ul aria-label={`Moderators of ${provider.name}`} className="flex flex-col gap-0.5">
+        {moderators.map((moderator) => (
+          <li key={moderator.id} className="[overflow-wrap:anywhere]">
+            {moderatorLabel(moderator)}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
