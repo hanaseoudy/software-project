@@ -21,6 +21,10 @@ export class MyPostSummaryDto {
 
   @ApiProperty({ example: 1 })
   commentsCount!: number;
+
+  // GEN-10: the author sees that an admin hid the post
+  @ApiProperty({ example: false, description: 'True when an admin hid the post; only its author and admins can open it' })
+  hidden!: boolean;
 }
 
 // GEN-05: one page of MyPostSummaryDto in the shared paginated shape

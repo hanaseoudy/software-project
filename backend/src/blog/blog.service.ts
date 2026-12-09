@@ -95,7 +95,7 @@ export class BlogService {
     const [posts, total] = await Promise.all([
       this.postModel
         .find(filter)
-        .select('title status createdAt likesCount commentsCount')
+        .select('title status createdAt likesCount commentsCount isHidden')
         .sort({ createdAt: -1, _id: -1 })
         .skip(skipFor(page))
         .limit(PAGE_SIZE)
@@ -110,6 +110,7 @@ export class BlogService {
       createdAt: post.createdAt,
       likesCount: post.likesCount ?? 0,
       commentsCount: post.commentsCount ?? 0,
+      hidden: post.isHidden === true,
     }));
     return paginate(items, total, page);
   }
@@ -284,9 +285,12 @@ export class BlogService {
 
   // BLG-02: public post page. 404 for an invalid id, a missing, draft or hidden post,
   // or a post by a deactivated author (ACC-12). Visible comments are shown oldest first (BLG-05).
-  // BE-6 (BLG-03, BLG-04): a logged-in viewer who is the author also gets their own non-hidden draft, with its status.
+  // BE-6 (BLG-03, BLG-04): a logged-in viewer who is the author also gets their own draft, with its status.
+  // GEN-10: hidden content is visible only to its author and admins, so the author also gets their own hidden
+  // post and an admin gets any hidden published post, marked "hidden". Admins still get 404 for other people's drafts.
+  // BLG-10: the author also gets the image ids ("imageItems"), which removing an image needs.
   // The ownership check is part of the query, so anyone else gets the same 404 as for a missing post.
-  async getPublished(postId: string, viewerId?: string): Promise<PublicPostDetailDto> {
+  async getPublished(postId: string, viewerId?: string, viewerIsAdmin = false): Promise<PublicPostDetailDto> {
     if (typeof postId !== 'string' || !OBJECT_ID_PATTERN.test(postId)) {
       throw new NotFoundException('Post not found');
     }
@@ -295,22 +299,21 @@ export class BlogService {
     const filter = viewer
       ? {
           _id: new Types.ObjectId(postId),
-          isHidden: { $ne: true },
-          $or: [{ status: PostStatus.PUBLISHED }, { status: PostStatus.DRAFT, author: viewer }],
+          $or: [VISIBLE_POSTS, { author: viewer }, ...(viewerIsAdmin ? [{ status: PostStatus.PUBLISHED }] : [])],
         }
       : { _id: new Types.ObjectId(postId), ...VISIBLE_POSTS };
     const post = await this.runDb('Could not load the post', () =>
       this.postModel
         .findOne(filter)
-        .select('title author content tags images likesCount createdAt status')
+        .select('title author content tags images likesCount createdAt status isHidden')
         .lean<Post & { _id: Types.ObjectId; createdAt: Date }>()
         .exec(),
     );
     if (!post) {
       throw new NotFoundException('Post not found');
     }
-    const ownDraft =
-      viewer !== undefined && post.status === PostStatus.DRAFT && post.author.toString() === viewer.toString();
+    const isAuthor = viewer !== undefined && post.author.toString() === viewer.toString();
+    const ownDraft = isAuthor && post.status === PostStatus.DRAFT;
     const comments = await this.runDb('Could not load the comments', () =>
       this.commentModel
         .find({ post: post._id, isHidden: { $ne: true } })
@@ -346,6 +349,10 @@ export class BlogService {
         createdAt: comment.createdAt,
       })),
       ...(ownDraft ? { status: post.status } : {}),
+      ...(isAuthor
+        ? { imageItems: (post.images ?? []).map((image) => ({ id: String(image._id), url: image.url })) }
+        : {}),
+      ...(post.isHidden ? { hidden: true } : {}),
     };
   }
 

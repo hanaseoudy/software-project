@@ -16,6 +16,8 @@ export interface MyPostSummary {
   createdAt: string;
   likesCount: number;
   commentsCount: number;
+  /** GEN-10: an admin hid the post; only its author and admins can open it. */
+  hidden: boolean;
 }
 
 export type MyPostsPage = Paginated<MyPostSummary>;

@@ -90,6 +90,7 @@ describe('BlogService', () => {
           createdAt: draft.createdAt,
           likesCount: 0,
           commentsCount: 0,
+          hidden: false,
         },
       ],
       total: 11,

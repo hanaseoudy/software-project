@@ -1,9 +1,9 @@
 "use client";
 
 // GEN-10 / BLG-04: the static page only knows published, visible posts, so a 404 there can
-// still be the logged-in author's own draft. This asks once with the login cookie; the
-// author sees the draft (read only), everyone else a "not found" message.
-// Hidden posts and other people's drafts stay 404 (the backend decides).
+// still be the logged-in author's own draft, or a hidden post that its author or an admin
+// may see. This asks once with the login cookie; they see the post (read only), everyone
+// else a "not found" message. The backend decides who gets which post.
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -34,7 +34,9 @@ function ViewerDraftFallback({ id }: { id: string }) {
       Promise.resolve().then(() => active && setResult({ state: "missing" }));
     } else {
       apiFetch<BlogPost>(`/posts/${encodeURIComponent(id)}`, { authRedirect: false }).then(
-        (post) => active && setResult(post.status === "draft" ? { state: "draft", post } : { state: "missing" }),
+        (post) =>
+          active &&
+          setResult(post.status === "draft" || post.hidden ? { state: "draft", post } : { state: "missing" }),
         () => active && setResult({ state: "missing" }),
       );
     }
