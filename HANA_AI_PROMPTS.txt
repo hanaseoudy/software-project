@@ -1153,6 +1153,45 @@ the deployed site.
 Date: 2026-12-09
 Student: Hana Seoudy
 Tool: Claude (Claude Code)
+Related Requirement: all ACC, FLT, HTL, PAY, BLG and GEN requirements, and the
+Bonus requirements ACC-02, ACC-07, GEN-01-B, FLT-27, FLT-28, HTL-26, BLG-13,
+BON-01, BON-02 (ITN not yet: its pages are not merged)
+
+Prompt:
+"okay now i want to use Playwright what do i do", then "the test we are writing
+make sure it implements all Final_ SP1_Reviewed_Requirements including the bonus
+with the correct implementation", "you can test with the shared data base just
+do not allow any dropping of the table add a .env.example so ik what to put in
+the .env folder before starting", "i would say the deployed", and module by
+module: "continue with payments", "continue with blog", "do GEN we will leave
+ITN for later when its done", "do the 11 bonus requirement", "do not do it the
+ITN bonuses", "keep BLG-13 and the hotel favourites". Finally: "do not commit
+the bug list cut it and put it in my downloads and then commit and push and
+open a pr".
+
+How the output was used:
+Claude added an e2e/ folder with Playwright tests written from the requirement
+text (not from the current behaviour), one spec per module, each test title
+starting with its requirement ID, plus a coverage script. The tests create
+their own "E2E" airline, hotel, moderators, flights and rooms through the
+website and API, pay with Stripe test cards, and delete the posts and
+itineraries they create; they never connect to the database. e2e/.env is
+ignored; .env.example has placeholders only. When a test failed, Claude
+checked the screenshot: wrong selectors were fixed in the test, real website
+problems were kept failing and recorded in a bug list that I keep outside the
+repository. I reviewed the results.
+
+Verification:
+Run against the deployed site (Vercel + Render): accounts 20/20, flights 22/22,
+hotels 20/20, payments 6/6, blog 9/11, general 14/17, bonus 7/9 (1 skipped:
+GEN-01-B needs a test inbox). The failing tests are real website problems,
+listed outside the repository and sent to their owners. ITN tests are not
+written yet.
+==========================================================================
+
+Date: 2026-12-09
+Student: Hana Seoudy
+Tool: Claude (Claude Code)
 Related Requirement: FLT-29
 
 Prompt:
