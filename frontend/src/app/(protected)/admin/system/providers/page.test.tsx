@@ -66,6 +66,40 @@ describe("/admin/system/providers page (ACC-15)", () => {
     expect(screen.getByRole("link", { name: "Create a hotel" })).toHaveAttribute("href", "/admin/system/hotels/new");
   });
 
+  it("shows who runs each provider: its moderators, with a suspended account marked", async () => {
+    mockServerFetch.mockResolvedValue(
+      PAGE([
+        {
+          id: "h1",
+          name: "Nile Palace",
+          isActive: true,
+          moderators: [
+            { id: "u1", name: "Mona Adel", email: "mona@example.com", status: "active" },
+            { id: "u2", name: "Omar Ali", email: "omar@example.com", status: "suspended" },
+          ],
+        },
+        { id: "h2", name: "Sea View", isActive: true, moderators: [] },
+      ]),
+    );
+    await renderPage({ type: "hotel" });
+
+    const moderators = within(screen.getByRole("list", { name: "Moderators of Nile Palace" })).getAllByRole("listitem");
+    expect(moderators.map((item) => item.textContent)).toEqual([
+      "Mona Adel (mona@example.com)",
+      "Omar Ali (omar@example.com), Suspended",
+    ]);
+    expect(screen.getByText("Moderators")).toBeInTheDocument();
+    expect(screen.getByText("No moderator assigned")).toBeInTheDocument();
+  });
+
+  it("shows nothing about moderators when an older backend does not send them", async () => {
+    mockServerFetch.mockResolvedValue(PAGE([{ id: "a1", name: "EgyptAir", code: "MS", isActive: true }]));
+    await renderPage();
+
+    expect(screen.queryByText(/Moderator/)).not.toBeInTheDocument();
+    expect(screen.queryByText("No moderator assigned")).not.toBeInTheDocument();
+  });
+
   it("shows an empty state with a link to create one", async () => {
     mockServerFetch.mockResolvedValue(PAGE([], { totalPages: 0 }));
     await renderPage({ type: "hotel" });

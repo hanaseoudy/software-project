@@ -227,7 +227,7 @@ export class FlightsController {
   @ApiOperation({
     summary: 'View flight bookings and remaining seats (FLT-29)',
     description:
-      'Airline moderators can view CONFIRMED and CANCELLED bookings for a flight operated by their assigned airline.',
+      'Airline moderators can view CONFIRMED and CANCELLED bookings for a flight operated by their assigned airline: each passenger with type, seat and bags (weight, free or extra), the amount paid per booking (fares, baggage fees, total) and its refund status (pending, refunded, failed) if any (PAY-03).',
   })
   @ApiParam({ name: 'id', description: 'MongoDB ObjectId of the flight' })
   @ApiOkResponse({

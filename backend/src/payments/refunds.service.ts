@@ -326,6 +326,26 @@ export class RefundsService {
     return refund ? this.toResponse(refund) : null;
   }
 
+  /**
+   * PAY-03: the latest refund of each booking, keyed by booking ID, in one query (FLT-29 moderator
+   * bookings list). Bookings without a refund are left out.
+   */
+  async findLatestByBookings(
+    bookingType: BookingType,
+    bookingIds: (string | Types.ObjectId)[],
+  ): Promise<Map<string, RefundResponseDto>> {
+    const latest = new Map<string, RefundResponseDto>();
+    if (bookingIds.length === 0) return latest;
+    const refunds = await this.refundModel
+      .find({ bookingType, bookingId: { $in: bookingIds.map((id) => new Types.ObjectId(id)) } })
+      .sort({ createdAt: -1 });
+    for (const refund of refunds) {
+      const key = refund.bookingId.toString();
+      if (!latest.has(key)) latest.set(key, this.toResponse(refund));
+    }
+    return latest;
+  }
+
   private async applyStripeStatus(refund: RefundDocument, stripeRefund: Stripe.Refund): Promise<void> {
     if (stripeRefund.status === 'succeeded') {
       await this.finish(refund, RefundStatus.REFUNDED);

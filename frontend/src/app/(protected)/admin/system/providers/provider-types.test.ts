@@ -1,4 +1,12 @@
-import { parseTypeParam, providerLabel, providersApiPath, providersHref } from "./provider-types";
+import { moderatorLabel, parseTypeParam, providerLabel, providersApiPath, providersHref } from "./provider-types";
+
+describe("ACC-13: moderator label", () => {
+  it("shows the name and email, and the status only when the account is not active", () => {
+    const mona = { id: "u1", name: "Mona Adel", email: "mona@example.com", status: "active" };
+    expect(moderatorLabel(mona)).toBe("Mona Adel (mona@example.com)");
+    expect(moderatorLabel({ ...mona, status: "deactivated" })).toBe("Mona Adel (mona@example.com), Deactivated");
+  });
+});
 
 describe("ACC-15: providers page URL", () => {
   it("reads ?type=, defaulting to airlines", () => {

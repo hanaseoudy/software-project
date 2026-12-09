@@ -303,6 +303,8 @@ export class PaymentsService {
   /**
    * PAY-01: when the hold expires the PaymentIntent is cancelled.
    * Booking status (Expired, releasing inventory) is owned by FLT-22 / HTL-18.
+   * A PaymentIntent that already succeeded is applied as the missed webhook would be (PAY-03:
+   * money taken is either a confirmed booking or a full refund, never neither).
    */
   async cancelExpiredPayments(now = new Date()): Promise<number> {
     if (!this.stripe) return 0;
@@ -315,9 +317,21 @@ export class PaymentsService {
     for (const payment of expired) {
       try {
         if (payment.stripePaymentIntentId) {
-          const intent = await this.stripe.paymentIntents.retrieve(payment.stripePaymentIntentId);
-          if (intent.status === 'succeeded' || intent.status === 'processing') {
-            continue; // money is moving; the webhook decides
+          const intent = await this.stripe.paymentIntents.retrieve(payment.stripePaymentIntentId, {
+            expand: ['latest_charge'],
+          });
+          if (intent.status === 'succeeded') {
+            // The money was taken but the payment_intent.succeeded webhook never arrived (for example
+            // the server was asleep). Apply it here exactly as the webhook would: the booking is
+            // confirmed if it was paid within its hold, otherwise the full amount is refunded.
+            // onSucceeded() only acts on a payment that is not already Succeeded, so a webhook that
+            // arrives later changes nothing.
+            this.logger.warn(`Payment ${payment.id} succeeded in Stripe without a webhook; applying it now`);
+            await this.onSucceeded(intent, this.chargeTime(intent));
+            continue;
+          }
+          if (intent.status === 'processing') {
+            continue; // money is still moving; checked again on the next run
           }
           if (intent.status !== 'canceled') {
             await this.stripe.paymentIntents.cancel(intent.id);
@@ -333,6 +347,12 @@ export class PaymentsService {
       }
     }
     return count;
+  }
+
+  /** When the money was taken: the charge's time, or now if Stripe did not include the charge. */
+  private chargeTime(intent: Stripe.PaymentIntent): Date {
+    const charge = intent.latest_charge;
+    return charge && typeof charge === 'object' ? new Date(charge.created * 1000) : new Date();
   }
 
   private async onSucceeded(intent: Stripe.PaymentIntent, paidAt: Date): Promise<void> {
