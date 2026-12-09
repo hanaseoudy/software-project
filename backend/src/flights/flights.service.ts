@@ -947,7 +947,13 @@ export class FlightsService {
           { returnFlight: flightObjectId },
         ],
         status: {
-          $in: [FlightBookingStatus.CONFIRMED, FlightBookingStatus.CANCELLED],
+          // FLT-29: a Confirmed booking becomes Completed once the flight departs; it still holds
+          // its seats, so the moderator must keep seeing it with its passengers.
+          $in: [
+            FlightBookingStatus.CONFIRMED,
+            FlightBookingStatus.COMPLETED,
+            FlightBookingStatus.CANCELLED,
+          ],
         },
       })
       .sort({ bookingReference: 1 })

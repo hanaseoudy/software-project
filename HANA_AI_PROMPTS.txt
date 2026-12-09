@@ -1187,4 +1187,32 @@ hotels 20/20, payments 6/6, blog 9/11, general 14/17, bonus 7/9 (1 skipped:
 GEN-01-B needs a test inbox). The failing tests are real website problems,
 listed outside the repository and sent to their owners. ITN tests are not
 written yet.
+==========================================================================
+
+Date: 2026-12-09
+Student: Hana Seoudy
+Tool: Claude (Claude Code)
+Related Requirement: FLT-29
+
+Prompt:
+On the airline moderator page /airline/flights/<id>/bookings, flight HAN
+showed "Economy: 98 seats left" but "0 bookings, 0 passengers". I asked:
+"no sth is wrong with flights why cant i see the 2 people booked?", and after
+Claude explained the cause: "yes fix it on a new branch after the flights
+tests".
+
+How the output was used:
+Claude found that GET /api/flights/:id/bookings only listed CONFIRMED and
+CANCELLED bookings. A Confirmed booking becomes COMPLETED once its flight
+departs, so it disappeared from the moderator list while its seats were still
+counted. The query now also lists COMPLETED bookings (never Pending Payment or
+Expired holds); the Swagger description and the page text say "confirmed,
+completed and cancelled". A unit test checks the status filter. I reviewed
+the diff.
+
+Verification:
+Backend: nest build passed; npm test for src/flights and src/flight-bookings
+passed (23 suites, 173 tests). The frontend change is text only; frontend
+tsc/eslint were not run. Not checked on the deployed site until it is merged
+and redeployed.
 ================================================

@@ -6,7 +6,7 @@
 // PAY-01) and, if any, its refund status: pending, refunded or failed (PAY-03).
 //   GET /api/flights/:id/bookings           { flightId, flightNumber, cabinsRemaining[], bookings[] }
 //   GET /api/flights/:id/passengers/export  text/csv (sent by apiFetch as text, saved as a file here)
-// The backend lists CONFIRMED and CANCELLED bookings of the moderator's own airline and answers
+// The backend lists CONFIRMED, COMPLETED and CANCELLED bookings of the moderator's own airline and answers
 // 403 for another airline's flight, 404 for an unknown one (GEN-13).
 
 import { Download } from "lucide-react";
@@ -153,7 +153,7 @@ export function FlightBookings({ flightId }: { flightId: string }) {
       <div className="flex flex-col gap-2">
         <h1 className="text-3xl sm:text-4xl">Bookings of flight {data.flightNumber}</h1>
         <p className="text-sm">
-          Confirmed and cancelled bookings. Cancelled bookings are shown but do not hold seats. Amounts are what each
+          Confirmed, completed and cancelled bookings. Cancelled bookings are shown but do not hold seats. Amounts are what each
           booking paid; a refund badge shows whether its refund is pending, done or failed.
         </p>
       </div>
