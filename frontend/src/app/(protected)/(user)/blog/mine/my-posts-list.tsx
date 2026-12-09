@@ -12,7 +12,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { isApiError, isUnauthorized } from "@/lib/api";
 import { serverFetch } from "@/lib/api/server";
 
-import { myPostsHref, myPostsPath, NEW_POST_HREF, type MyPostsPage } from "./my-posts-data";
+import { myPostsHref, myPostsPath, type MyPostsPage } from "./my-posts-data";
 import { MyPostRow } from "./my-post-row";
 
 export async function MyPostsList({ page }: { page: number }) {
@@ -47,16 +47,13 @@ export async function MyPostsList({ page }: { page: number }) {
         />
       );
     }
+    // No action here: the page header's "Write a post" is always shown just above, and a
+    // second identical link would only repeat it.
     return (
       <EmptyState
         icon={NotebookPen}
         title="You have not written any posts yet"
-        message="Write your first post. You can save it as a draft or publish it."
-        action={
-          <Link href={NEW_POST_HREF} className={buttonVariants()}>
-            Write a post
-          </Link>
-        }
+        message="Use Write a post at the top of the page to start your first one. You can save it as a draft or publish it."
       />
     );
   }
