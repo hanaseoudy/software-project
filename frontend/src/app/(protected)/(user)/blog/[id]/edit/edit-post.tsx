@@ -7,12 +7,22 @@
 //   - a draft: "Save draft" and "Publish" (PATCH status: "published");
 //   - a published post: only "Save changes", so it is never turned back into a draft by mistake.
 // After saving, the author goes to the post page; after deleting (GEN-03 confirmation), to their posts.
+// BLG-13 (optional): a chosen itinerary is attached after saving (PATCH /api/posts/:id/itinerary).
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 
 import { useCurrentUser } from "@/components/auth";
-import { PostForm, uploadPostImage, type PostFormResult, type PostFormValues, type PostStatus } from "@/components/blog";
+import {
+  attachItinerary,
+  PostForm,
+  PostItineraryField,
+  uploadPostImage,
+  type PostFormResult,
+  type PostFormValues,
+  type PostStatus,
+} from "@/components/blog";
 import { ConfirmDialog } from "@/components/dialogs";
 import { LoadingState, useToast } from "@/components/feedback";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -22,6 +32,9 @@ import type { BlogPost } from "@/app/(public)/blog/[id]/post-api";
 import { MY_POSTS_HREF, postHref } from "../../mine/my-posts-data";
 import { deletePost, postChanges, updatePost } from "./edit-post-api";
 import { EditPostImages } from "./edit-post-images";
+
+// BLG-13: GET /api/posts/:id does not say which itinerary is attached, so the current one cannot be shown.
+const ITINERARY_NOTE = "The itinerary attached now is not shown here; choosing one replaces it.";
 
 export function EditPost({ post }: { post: BlogPost }) {
   const { user, status } = useCurrentUser();
@@ -49,13 +62,15 @@ function PostEditor({ post }: { post: BlogPost }) {
   const initialStatus: PostStatus = post.status ?? "published";
   const isDraft = initialStatus === "draft";
   const initial: PostFormValues = { title: post.title, content: post.content, tags: post.tags };
+  const [itineraryId, setItineraryId] = useState("");
 
   function save(values: PostFormValues, status: PostStatus) {
     return updatePost(post.id, postChanges({ values: initial, status: initialStatus }, values, status));
   }
 
-  function done({ status }: PostFormResult) {
-    toast.success(status !== initialStatus ? "Post published" : isDraft ? "Draft saved" : "Changes saved");
+  function done({ status, itineraryNotAttached }: PostFormResult) {
+    const saved = status !== initialStatus ? "Post published" : isDraft ? "Draft saved" : "Changes saved";
+    toast.success(itineraryNotAttached ? `${saved} without the itinerary` : saved);
     router.push(postHref(post.id));
   }
 
@@ -84,6 +99,10 @@ function PostEditor({ post }: { post: BlogPost }) {
             uploadImage={uploadPostImage}
             onDone={done}
             cancelHref={postHref(post.id)}
+            itinerarySection={(state) => (
+              <PostItineraryField value={itineraryId} onChange={setItineraryId} note={ITINERARY_NOTE} {...state} />
+            )}
+            attachItinerary={itineraryId ? (postId) => attachItinerary(postId, itineraryId) : undefined}
           />
         </CardContent>
       </Card>
