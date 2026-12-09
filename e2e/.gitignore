@@ -1,0 +1,8 @@
+node_modules/
+test-results/
+playwright-report/
+playwright/.cache/
+.auth/
+tests/zz-explore.spec.ts
+tests/zz-explore2.spec.ts
+run.cmd
