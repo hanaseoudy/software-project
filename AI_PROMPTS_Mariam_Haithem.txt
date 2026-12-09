@@ -1,0 +1,211 @@
+Date: 2026-11-07
+Student: Mariam Haithem
+Tool: Claude (Claude Sonnet 5.5)
+Related Requirement: HTL-01 (TASK-44)
+Prompt (summary of the conversation):
+I asked AI to implement HTL-01 (hotel profile creation by an admin and editing by the
+assigned hotel moderator) on top of the existing Hotel schema in develop. After AI inspected
+the repo and listed the files it would change, I approved the plan. I asked it to reuse the
+existing ModeratorAssignment collection to decide which moderator owns a hotel, and to prepare
+role checks without login because login (ACC-04) is not in develop yet.
+ 
+How the output was used:
+AI created the hotels controller, service and DTOs (create, update, response), a reusable
+@Roles() decorator and RolesGuard, and unit tests for the service, controller and guard. I
+reviewed the code and updated hotels.module.ts to register the new files and the City, Country
+and ModeratorAssignment models. POST /api/hotels is admin only; PATCH /api/hotels/:id is for the
+assigned hotel moderator only. City and country are validated against the reference data.
+Verification performed:
+Lint and build passed and all unit tests passed under Node 24. E2E tests were not run locally
+(no MongoDB available); they run in CI. Swagger and Postman checks need the login (ACC-04)
+to be merged first.
+ 
+================================================
+ 
+================================================
+ 
+Date: 2026-11-08
+Student: Mariam Haithem
+Tool: Claude (Claude Sonnet 5.5)
+Related Requirement: HTL-09 (TASK-51)
+Prompt (summary of the conversation):
+I asked AI to implement HTL-09 (hotel moderator sets the hotel's check-in and check-out
+times). I asked for one separate branch per ticket. After AI read the Jira ticket and listed
+the files it would change, I approved the plan. The endpoint reuses the same "assigned
+moderator only" check as the hotel edit endpoint from HTL-01.
+ 
+How the output was used:
+AI added PUT /api/hotels/:id/check-times with a DTO that validates both times as 24-hour
+HH:mm, a service method, the controller route with Swagger documentation, and unit tests for
+the DTO, service and controller.
+ 
+Verification performed:
+Lint, build and all unit tests passed under Node 24. Postman and Swagger checks are done by
+the student after pulling the branch (results are added to the pull request).
+ 
+================================================
+ 
+Date: 2026-11-08
+Student: Mariam Haithem
+Tool: Claude (Claude Sonnet 5.5)
+Related Requirement: HTL-10 (TASK-52)
+Prompt (summary of the conversation):
+I asked AI to implement HTL-10 (hotel moderator defines cancellation tiers) on its own branch,
+built on top of the HTL-09 branch so the two do not conflict. After AI read the Jira ticket and
+listed the files it would change, I approved the plan. The endpoint reuses the "assigned
+moderator only" check from HTL-01. The rule for choosing which tier applies (FLT-09) is not in
+the code yet, so this ticket only stores and validates the tiers.
+ 
+How the output was used:
+AI added PUT /api/hotels/:id/cancellation-tiers with a DTO, a service method that validates
+every tier (unique whole-number days >= 0, refund 0-100, one clear message per problem), the
+controller route with Swagger documentation, and unit tests for the DTO, service and controller.
+The new list replaces the old one; an empty list removes all tiers.
+ 
+Verification performed:
+Lint, build and all unit tests passed under Node 24. Postman and Swagger checks are done by
+the student after pulling the branch (results are added to the pull request).
+ 
+Date: 2026-11-08
+Student: Mariam Haithem
+Tool: Claude (Claude Sonnet 5.5)
+Related Requirement: HTL-03 (TASK-46)
+Prompt (summary of the conversation):
+I asked AI to implement HTL-03 (a hotel moderator adds an individually bookable room) on its own
+branch, built on top of the HTL-10 branch. After AI read the Jira ticket and listed the files it
+would change, I approved the plan. The endpoint reuses the "assigned moderator only" check from
+HTL-01 and the existing Room schema, which already has a unique room number per hotel.
+ 
+How the output was used:
+AI added POST /api/hotels/:id/rooms with a DTO that validates the room number, type, beds
+(whole number >= 1), maximum occupancy (whole number >= 1) and price per night (> 0, at most
+2 decimals), a service method that returns 409 for a duplicate room number in the same hotel
+(also when the database unique index rejects a race), the controller route with Swagger
+documentation, and unit tests for the DTO, service and controller.
+ 
+Verification performed:
+Lint, build and all unit tests passed under Node 24. Postman and Swagger checks are done by
+the student after pulling the branch (results are added to the pull request).
+ 
+================================================
+================================================
+================================================
+ 
+Date: 2026-11-08
+Student: Mariam Haithem
+Tool: Claude (Claude Sonnet 5.5)
+Related Requirement: HTL-04 (TASK-47)
+Prompt (summary of the conversation):
+I asked AI to implement HTL-04 (a hotel moderator defines the date ranges when a room can be
+booked, without overlaps) on its own branch, built on top of the HTL-03 branch. The ticket
+depends on HTL-03 (room creation), which is not merged yet. After AI read the Jira ticket and
+the existing RoomAvailability schema, I asked it to continue the same way as the previous
+tickets.
+ 
+How the output was used:
+AI added POST /api/hotels/:id/rooms/:roomId/availability for the assigned hotel moderator. The
+range uses plain dates (YYYY-MM-DD), both days included. The service checks that the dates are
+real, that the end is not before the start, and that the range does not overlap another
+bookable range of the same room (409 with the conflicting dates). It also added the DTOs,
+Swagger documentation and unit tests for the DTO, service and controller.
+ 
+Verification performed:
+Lint, build and all unit tests passed under Node 24. Postman and Swagger checks are done by
+the student after pulling the branch (results are added to the pull request).
+ 
+Date: 2026-11-08
+Student: Mariam Haithem
+Tool: Claude (Claude Sonnet 5.5)
+Related Requirement: HTL-05 (TASK-48)
+Prompt (summary of the conversation):
+I asked AI to continue with the next Hotels ticket, HTL-05: a hotel moderator edits a room's
+beds, occupancy and price; price changes must not affect existing reservations; availability
+cannot be removed for dates with confirmed reservations. The branch is stacked on HTL-04
+because the ticket depends on HTL-03 (rooms) and HTL-04 (bookable ranges).
+ 
+How the output was used:
+AI added PATCH /api/hotels/:id/rooms/:roomId (beds, maxOccupancy, pricePerNight, at least one)
+and DELETE /api/hotels/:id/rooms/:roomId/availability/:rangeId, both for the assigned
+moderator only. A booking already stores its own price per night, so a new room price only
+affects future bookings. Removing a range returns 409 when a CONFIRMED hotel booking for that
+room overlaps it. I reviewed the code and tests and tested it in Postman.
+Verification performed:
+Lint, build and all unit tests passed under Node 24 (140 tests). Postman checks done locally
+with the temporary fake-login test kit (not committed).
+================================================
+ 
+Date: 2026-11-08
+Student: Mariam Haithem
+Tool: Claude (Claude Sonnet 5.5)
+Related Requirement: HTL-02 (TASK-45)
+Prompt (summary of the conversation):
+I asked AI to finish the last Sprint 1 Hotels ticket, HTL-02: a hotel details page showing the
+profile, photos, amenities, check-in/check-out times, cancellation policy, average rating and
+reviews, and the available rooms when dates are provided. The branch is stacked on HTL-05
+because the available-rooms part needs rooms (HTL-03), bookable ranges (HTL-04) and the
+declared dependency HTL-01.
+ 
+How the output was used:
+AI added a public GET /api/hotels/:id with optional checkIn and checkOut query dates. Reviews
+show the 10 most recent visible ones with the reviewer's first name and last initial. When both
+dates are sent, a room is listed only if its bookable ranges cover every night, it is not
+blocked, and no confirmed booking or live hold overlaps the stay. Inactive hotels return 404.
+Invalid or half-given dates return 400 with field errors. I reviewed the code and tests and
+tested it in Postman.
+Verification performed:
+Lint, build and all unit tests passed under Node 24 (165 tests). Postman checks done locally.
+================================================
+ 
+Date: 2026-11-09
+Student: Mariam Haithem
+Tool: Claude (Claude Sonnet 5.5)
+Related Requirement: HTL-01 (TASK-44) review fixes
+Prompt (summary of the conversation):
+The team leader reviewed the HTL-01 pull request and found three critical problems: the hotel
+routes did not use JwtAuthGuard and read user.id instead of user.sub; sending null for a
+required field caused a 500; and hotel photos accepted outside links instead of GEN-08 uploads.
+I asked AI to look at the review comment and fix all three.
+ 
+How the output was used:
+AI added JwtAuthGuard (via AuthModule) in front of RolesGuard, switched the ownership check to
+user.sub, rewrote UpdateHotelDto so a sent null fails validation with a 400, and made create and
+update accept only photos stored by UploadsService (isStoredUrl for the hotel category). I
+reviewed the changes and the new tests.
+Verification performed:
+Lint, build and all unit tests passed under Node 24 (53 tests in the HTL-01 branch).
+ 
+Date: 2026-11-11
+Student: Mariam Haithem
+Tool: Claude (Claude Sonnet 5.5)
+Related Requirement: HTL-09 / HTL-10 (TASK-51, TASK-52) - contract endpoint PUT /api/hotels/:id/policies
+Prompt (summary of the conversation):
+The team leader said the official API contract endpoints must exist (extra endpoints are allowed only
+with a reason). The contract lists PUT /api/hotels/:id/policies for the hotel policies, but the code only
+had PUT /check-times and PUT /cancellation-tiers. I asked AI to add the missing endpoint.
+ 
+How the output was used:
+AI added PUT /api/hotels/:id/policies (moderator of that hotel only). It accepts checkInTime, checkOutTime
+and cancellationTiers in one body; fields that are not sent stay unchanged; an empty body is a 400; the
+tier rules and error format are the same as HTL-10. The two shorter routes are kept as convenience
+routes for one part only. I reviewed the code and the new tests.
+Verification performed:
+Lint, build and all hotel unit tests passed under Node 24.
+================================================
+================================================
+ 
+Date: 2026-11-11
+Student: Mariam Haithem
+Tool: Claude (Claude Sonnet 5.5)
+Related Requirement: HTL-05 (TASK-48) - contract endpoint PATCH /api/hotels/:id/rooms/:roomId/availability
+Prompt (summary of the conversation):
+After the team leader said the API contract endpoints must exist, I asked AI to add the contract endpoint
+for room availability that was still missing in the HTL-05 branch, and to explain why we keep our extra
+DELETE route.
+ 
+How the output was used:
+AI added PATCH /api/hotels/:id/rooms/:roomId/availability (assigned moderator only). Body: rangeId plus
+startDate and/or endDate. The new dates must not overlap another bookable range (409) and days taken out
+of the range must not have a confirmed reservation (409). The DELETE route for removing a whole range is
+kept as a documented extra route. I reviewed the code and the new tests.
+Verification performed:
+Lint, build and all hotel unit tests passed under Node 24.
