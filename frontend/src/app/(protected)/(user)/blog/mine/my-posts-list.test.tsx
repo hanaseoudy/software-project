@@ -170,12 +170,14 @@ describe("MyPostsList (BLG-03, GEN-05)", () => {
     });
   });
 
-  it("GEN-04: no posts at all shows a friendly empty state with a link to write one", async () => {
+  it("GEN-04: no posts at all shows a friendly empty state that points to the header's 'Write a post' (no second identical link)", async () => {
     answer(page([]));
     await renderList();
 
     expect(screen.getByRole("heading", { name: "You have not written any posts yet" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Write a post" })).toHaveAttribute("href", "/blog/new");
+    expect(screen.getByText(/Use Write a post at the top of the page to start your first one\./)).toBeInTheDocument();
+    // The page header always shows "Write a post" (page.test.tsx), so the empty state does not repeat it.
+    expect(screen.queryByRole("link", { name: "Write a post" })).not.toBeInTheDocument();
     expect(screen.queryByRole("list")).not.toBeInTheDocument();
     expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
   });
