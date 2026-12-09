@@ -64,7 +64,7 @@ export function ReferenceSelect({
     <div className={cn("flex w-full flex-col gap-2", className)}>
       <Label htmlFor={selectId}>
         {label}
-        {required && <span aria-hidden="true"> *</span>}
+        {required && <span className="font-base"> (required)</span>}{/* GEN-17: the same as every other field (FormField) */}
       </Label>
       <div className="relative">
         <select

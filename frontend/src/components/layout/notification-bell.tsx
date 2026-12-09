@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { useCurrentUser } from "@/components/auth";
 import { Button } from "@/components/ui/button";
 import { apiFetch } from "@/lib/api";
+import { UNREAD_COUNT_CHANGED } from "./unread-count-events";
 
 export function NotificationBell() {
   const { user } = useCurrentUser();
@@ -14,6 +15,12 @@ export function NotificationBell() {
   const [result, setResult] = useState<{ key: string; count?: number; failed?: boolean } | null>(null);
   const [attempt, setAttempt] = useState(0);
   const key = `${user?.id}:${pathname}:${attempt}`;
+  // GEN-01: load the count again when a page marks notifications as read
+  useEffect(() => {
+    const reload = () => setAttempt(value => value + 1);
+    window.addEventListener(UNREAD_COUNT_CHANGED, reload);
+    return () => window.removeEventListener(UNREAD_COUNT_CHANGED, reload);
+  }, []);
   useEffect(() => {
     if (!user) return;
     let active = true;

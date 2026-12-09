@@ -20,7 +20,8 @@ import { Button } from "@/components/ui/button";
 import { apiFetch, isApiError, type FieldErrors } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
-import { authorHref, COMMENT_MAX_LENGTH, formatPostDate, type PostComment } from "./post-api";
+import { LocalDate } from "./local-date";
+import { authorHref, COMMENT_MAX_LENGTH, type PostComment } from "./post-api";
 import { GuestAction } from "./guest-action";
 
 const textareaClass =
@@ -185,9 +186,7 @@ export function Comments({
                     <span className="font-heading">{comment.author.name}</span>
                   )}{" "}
                   ·{" "}
-                  <time dateTime={comment.createdAt} suppressHydrationWarning>
-                    {formatPostDate(comment.createdAt)}
-                  </time>
+                  <LocalDate value={comment.createdAt} />
                   {mine && <span className="font-heading"> · You</span>}
                 </p>
                 {editingId === comment.id ? (
