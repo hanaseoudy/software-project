@@ -185,3 +185,25 @@ describe("CurrencyPicker (GEN-12)", () => {
     expect(onChange).toHaveBeenCalledWith("EUR", { code: "EUR", name: "Euro" });
   });
 });
+
+describe("required pickers (GEN-17)", () => {
+  it("GEN-17: a required picker says '(required)' like every other field, not '*'", async () => {
+    render(
+      <>
+        <AirportPicker label="From" value="" onChange={() => {}} required />
+        <CurrencyPicker label="Preferred currency" value="" onChange={() => {}} required />
+      </>,
+    );
+    expect(screen.getByLabelText("From (required)")).toBeRequired();
+    expect(screen.getByLabelText("Preferred currency (required)")).toBeRequired();
+    expect(screen.queryByText("*")).not.toBeInTheDocument();
+    expect(screen.queryByText(/\*/)).not.toBeInTheDocument();
+    await screen.findByRole("option", { name: /CAI/ });
+  });
+
+  it("GEN-17: an optional picker has no '(required)'", () => {
+    render(<CountryPicker label="Country" value="" onChange={() => {}} />);
+    expect(screen.getByLabelText("Country")).not.toBeRequired();
+    expect(screen.queryByText(/required/)).not.toBeInTheDocument();
+  });
+});

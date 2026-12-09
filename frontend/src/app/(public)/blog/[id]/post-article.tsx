@@ -6,7 +6,8 @@ import Link from "next/link";
 
 import { Badge } from "@/components/ui/badge";
 
-import { authorHref, formatPostDate, tagHref, type BlogPost } from "./post-api";
+import { LocalDate } from "./local-date";
+import { authorHref, tagHref, type BlogPost } from "./post-api";
 
 export function PostArticle({ post }: { post: BlogPost }) {
   const author = authorHref(post.author);
@@ -30,9 +31,7 @@ export function PostArticle({ post }: { post: BlogPost }) {
             <span className="font-heading">{post.author.name}</span>
           )}{" "}
           ·{" "}
-          <time dateTime={post.createdAt} suppressHydrationWarning>
-            {formatPostDate(post.createdAt)}
-          </time>
+          <LocalDate value={post.createdAt} />
         </p>
         {post.tags.length > 0 && (
           <ul aria-label="Tags" className="flex flex-wrap gap-2">

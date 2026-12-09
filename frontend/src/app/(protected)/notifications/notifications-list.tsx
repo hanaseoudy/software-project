@@ -11,6 +11,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { Spinner, useToast } from "@/components/feedback";
+import { announceUnreadCountChanged } from "@/components/layout/unread-count-events";
 import { Pagination, pageHref } from "@/components/pagination";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -92,6 +93,7 @@ export function NotificationsList({ initial }: { initial: NotificationsPage }) {
       setItems((list) => list.map((n) => (n._id === id ? { ...n, isRead: true } : n)));
       setUnreadCount((count) => Math.max(0, count - 1));
       await reloadCount();
+      announceUnreadCountChanged(); // the navbar bell shows the new count too
       router.refresh();
     } catch (error) {
       toast.error(error);
@@ -108,6 +110,7 @@ export function NotificationsList({ initial }: { initial: NotificationsPage }) {
       setUnreadCount(0);
       toast.success("All notifications marked as read");
       await reloadCount();
+      announceUnreadCountChanged(); // the navbar bell shows the new count too
       router.refresh();
     } catch (error) {
       toast.error(error);

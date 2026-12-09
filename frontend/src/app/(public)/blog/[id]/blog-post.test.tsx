@@ -1,3 +1,4 @@
+import { renderToString } from "react-dom/server";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 import { useCurrentUser } from "@/components/auth";
@@ -8,6 +9,7 @@ import { validateComment } from "./comments";
 import { DraftFallback } from "./draft-fallback";
 import BlogPostPage, { generateMetadata, revalidate } from "./page";
 import { getPublicPost, POST_REVALIDATE_SECONDS, type BlogPost } from "./post-api";
+import { PostArticle } from "./post-article";
 import { PostInteractions } from "./post-interactions";
 
 const push = jest.fn();
@@ -489,4 +491,31 @@ describe("Admin hide / delete on the post page (GEN-10)", () => {
     expect(mockFetch).toHaveBeenCalledWith("/admin/content/post/p1", { method: "DELETE" });
   });
 
+});
+
+describe("post and comment times (BLG-02)", () => {
+  const SAME_MOMENT = "2026-12-01T18:54:00.000Z";
+
+  it("BLG-02: a post and a comment written at the same moment show the same time", async () => {
+    asGuest();
+    const post = { ...POST, createdAt: SAME_MOMENT, comments: [{ id: "c9", author: { id: "x1", name: "Omar Ali" }, text: "Same moment", createdAt: SAME_MOMENT }] };
+    render(
+      <ToastProvider>
+        <PostArticle post={post} />
+        <PostInteractions initial={post} />
+      </ToastProvider>,
+    );
+    const times = document.querySelectorAll(`time[datetime="${SAME_MOMENT}"]`);
+    expect(times).toHaveLength(2);
+    // the viewer's local time, the same for both
+    const local = new Date(SAME_MOMENT).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" });
+    expect(times[0]).toHaveTextContent(local);
+    expect(times[1]).toHaveTextContent(local);
+  });
+
+  it("BLG-02: the server-built (ISR) page does not fix the time in the server's UTC zone", () => {
+    const html = renderToString(<PostArticle post={{ ...POST, createdAt: SAME_MOMENT }} />);
+    // the time is filled in by the browser (local time), not written into the cached page
+    expect(html).toContain(`<time dateTime="${SAME_MOMENT}"></time>`);
+  });
 });
