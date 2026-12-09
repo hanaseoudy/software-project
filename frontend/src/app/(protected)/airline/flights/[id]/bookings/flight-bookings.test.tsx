@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { ToastProvider } from "@/components/feedback";
 import { ApiError, apiFetch } from "@/lib/api";
 
-import { csvFileName, FlightBookings, type FlightBookingsData } from "./flight-bookings";
+import { bagSummary, csvFileName, FlightBookings, type FlightBookingsData } from "./flight-bookings";
 
 jest.mock("@/lib/api", () => {
   const actual = jest.requireActual("@/lib/api");
@@ -24,16 +24,33 @@ const DATA: FlightBookingsData = {
       bookingReference: "BK-AAA111",
       cabinClass: "ECONOMY",
       status: "CONFIRMED",
+      tripType: "ONE_WAY",
       passengers: [
-        { firstName: "Mariam", lastName: "Mashoud", seatNumber: "12A" },
-        { firstName: "Sara", lastName: "Goma", seatNumber: null },
+        {
+          firstName: "Mariam",
+          lastName: "Mashoud",
+          type: "ADULT",
+          seatNumber: "12A",
+          baggage: [
+            { weightKg: 23, isExtra: false },
+            { weightKg: 20, isExtra: true },
+          ],
+        },
+        { firstName: "Sara", lastName: "Goma", type: "CHILD", seatNumber: null, baggage: [] },
       ],
+      payment: { fares: 180, baggageFees: 40, total: 220, currency: "USD" },
+      refund: null,
     },
     {
       bookingReference: "BK-BBB222",
       cabinClass: "BUSINESS",
       status: "CANCELLED",
-      passengers: [{ firstName: "Omar", lastName: "Ali", seatNumber: "2C" }],
+      tripType: "ROUND_TRIP",
+      passengers: [
+        { firstName: "Omar", lastName: "Ali", type: "ADULT", seatNumber: "2C", baggage: [{ weightKg: 30, isExtra: false }] },
+      ],
+      payment: { fares: 900, baggageFees: 0, total: 900, currency: "USD" },
+      refund: { status: "refunded", amount: 900, currency: "USD", processedAt: "2026-12-09T11:45:04.000Z" },
     },
   ],
 };
@@ -84,6 +101,60 @@ describe("FLT-14: flight bookings page (FLT-29)", () => {
     expect(first.getByText("Confirmed")).toBeInTheDocument();
     expect(within(rows[2]).getByText("Cancelled")).toBeInTheDocument();
     expect(screen.getByText("2 bookings, 3 passengers")).toBeInTheDocument();
+  });
+
+  it("shows each passenger's type and bags, what each booking paid, and its refund status", async () => {
+    mockFetch.mockResolvedValueOnce(DATA as never);
+    renderPage();
+    await screen.findByText("BK-AAA111");
+
+    const [, first, second] = screen.getAllByRole("row").map((row) => within(row));
+    expect(first.getByText("(Adult)")).toBeInTheDocument();
+    expect(first.getByText("(Child)")).toBeInTheDocument();
+    expect(first.getByText("1 free bag (23 kg), 1 extra bag (20 kg)")).toBeInTheDocument();
+    expect(first.getByText("No bags")).toBeInTheDocument();
+    expect(first.getByText("USD 220.00")).toBeInTheDocument();
+    expect(first.getByText("Fares USD 180.00 + bags USD 40.00")).toBeInTheDocument();
+    expect(first.queryByText(/Refund/)).not.toBeInTheDocument(); // no refund for a confirmed booking
+
+    expect(second.getByText("Round trip")).toBeInTheDocument();
+    expect(second.getByText("1 free bag (30 kg)")).toBeInTheDocument();
+    expect(second.getByText(/Refunded/).closest("[data-status]")).toHaveAttribute("data-status", "refunded");
+  });
+
+  it.each([
+    ["pending", "Refund pending"],
+    ["failed", "Refund failed"],
+  ] as const)("shows a %s refund", async (status, label) => {
+    const booking = { ...DATA.bookings[1], refund: { status, amount: 900, currency: "USD", processedAt: null } };
+    mockFetch.mockResolvedValueOnce({ ...DATA, bookings: [booking] } as never);
+    renderPage();
+
+    expect((await screen.findByText(new RegExp(label))).closest("[data-status]")).toHaveAttribute("data-status", status);
+  });
+
+  it("still works with an older backend that sends no payment, bags or refund", async () => {
+    mockFetch.mockResolvedValueOnce({
+      ...DATA,
+      bookings: [
+        {
+          bookingReference: "BK-OLD",
+          cabinClass: "ECONOMY",
+          status: "CONFIRMED",
+          passengers: [{ firstName: "Old", lastName: "Shape", seatNumber: null }],
+        },
+      ],
+    } as never);
+    renderPage();
+
+    expect(await screen.findByText("BK-OLD")).toBeInTheDocument();
+    expect(screen.getAllByText("—")).toHaveLength(2); // bags and paid
+  });
+
+  it("summarises bags", () => {
+    expect(bagSummary()).toBe("No bags");
+    expect(bagSummary([{ weightKg: 10, isExtra: false }, { weightKg: 12.5, isExtra: false }])).toBe("2 free bags (22.5 kg)");
+    expect(bagSummary([{ weightKg: 20, isExtra: true }])).toBe("1 extra bag (20 kg)");
   });
 
   it("shows an empty state when the flight has no bookings", async () => {

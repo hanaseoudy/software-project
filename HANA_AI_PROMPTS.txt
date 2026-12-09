@@ -1108,3 +1108,44 @@ New page test passes; putting back the old "at least 1 seat" check made it
 fail. Frontend tsc, eslint, all 95 Jest suites (896 tests) and npm run build
 passed.
 ================================================
+
+Date: 2026-12-09
+Student: Hana Seoudy
+Tool: Claude (Claude Code)
+Related Requirement: PAY-01, PAY-03, FLT-30, FLT-29 (FLT-14), ACC-13 / ACC-15
+
+Prompt:
+After a $90 test payment on flight MS888 was taken by Stripe but never
+confirmed or refunded (its payment_intent.succeeded webhook did not reach the
+backend), I asked: "i am the team leader hana do fix 1 and 2 and aslo add a
+detail if the refund is succesfull or pending or not, in the
+moderator/airlines Add more details in the flight each passenger carrying how
+much bag etc money each on payed, in the admin page admin/system/provider add
+who is the provider related to this hotel/airline all that do in in the same
+branch".
+
+How the output was used:
+(1) PAY-01/PAY-03: the every-minute payment expiry job no longer skips a
+PaymentIntent that already succeeded in Stripe. It applies it the same way the
+webhook does (onSucceeded), using the charge time: the booking is confirmed
+if it was paid within its hold, otherwise the full amount is refunded. The
+existing atomic update means a late webhook does nothing twice. The old test
+"leaves a succeeded PaymentIntent for the webhook" was replaced by tests for
+the new behaviour, as I approved.
+(2) FLT-30: when an airline cancels a flight, "A 100% refund has been
+initiated" is only sent when a refund was created; a failed refund or an
+unpaid booking gets a truthful message, and released unpaid holds are logged.
+(3) FLT-29: GET /api/flights/:id/bookings also returns each passenger's type
+and bags, what each booking paid (fares, baggage fees, total) and its refund
+status; the moderator bookings page shows them. Passport numbers and user IDs
+are still not returned.
+(4) ACC-13/ACC-15: the admin airline and hotel lists also return the assigned
+moderators (name, email, account status); /admin/system/providers shows them.
+I reviewed the diff.
+
+Verification:
+Backend: all 139 Jest suites (1729 tests) and nest build passed; oxlint shows
+only an older warning in flights.module.ts. Frontend: tsc, eslint, all 155
+Jest suites (1659 tests) passed. Not run: e2e tests and a real Stripe test on
+the deployed site.
+================================================

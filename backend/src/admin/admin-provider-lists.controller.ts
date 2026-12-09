@@ -47,7 +47,7 @@ export class AdminAirlinesListController {
   @ApiOperation({
     summary: 'List all airlines (admin, ACC-13 / ACC-15)',
     description:
-      'Admin only. All airlines, active and deactivated, sorted by name, 10 per page (GEN-05). Used to pick the ' +
+      'Admin only. All airlines, active and deactivated, sorted by name, 10 per page (GEN-05), each with its assigned moderators. Used to pick the ' +
       'airline a new moderator is linked to and to deactivate or reactivate an airline.',
   })
   @ApiQuery(PAGE_QUERY)
@@ -73,7 +73,7 @@ export class AdminHotelsListController {
   @ApiOperation({
     summary: 'List all hotels (admin, ACC-13 / ACC-15)',
     description:
-      'Admin only. All hotels, active and deactivated, sorted by name, 10 per page (GEN-05). Used to pick the ' +
+      'Admin only. All hotels, active and deactivated, sorted by name, 10 per page (GEN-05), each with its assigned moderators. Used to pick the ' +
       'hotel a new moderator is linked to and to deactivate or reactivate a hotel. Guests use /api/hotels/search.',
   })
   @ApiQuery(PAGE_QUERY)

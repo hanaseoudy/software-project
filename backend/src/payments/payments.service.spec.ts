@@ -703,13 +703,87 @@ describe('PaymentsService (PAY-01)', () => {
       expect(stripe.paymentIntents.cancel).toHaveBeenCalledWith('pi_1');
     });
 
-    it('leaves a succeeded PaymentIntent for the webhook', async () => {
-      const { service, stripe, paymentModel } = setup();
+    it('leaves a processing PaymentIntent for the next run', async () => {
+      const { service, stripe, paymentModel, refunds } = setup();
       paymentModel.find.mockResolvedValue([makePayment()]);
-      stripe.paymentIntents.retrieve.mockResolvedValue({ id: 'pi_1', status: 'succeeded' });
+      stripe.paymentIntents.retrieve.mockResolvedValue({ id: 'pi_1', status: 'processing' });
 
       expect(await service.cancelExpiredPayments()).toBe(0);
       expect(stripe.paymentIntents.cancel).not.toHaveBeenCalled();
+      expect(paymentModel.updateOne).not.toHaveBeenCalled();
+      expect(refunds.refundUnconfirmedPayment).not.toHaveBeenCalled();
+    });
+
+    describe('a succeeded PaymentIntent whose webhook never arrived (PAY-01 / PAY-03)', () => {
+      const chargedAt = Math.floor(Date.now() / 1000) - 120;
+      const succeeded = (amount = 12050) => ({
+        id: 'pi_1',
+        status: 'succeeded',
+        amount_received: amount,
+        currency: 'usd',
+        latest_charge: { id: 'ch_1', created: chargedAt },
+      });
+
+      it('confirms the booking when it was paid within its hold, using the charge time', async () => {
+        const { service, stripe, paymentModel, bookingModel, refunds } = setup();
+        const payment = makePayment();
+        paymentModel.find.mockResolvedValue([payment]);
+        paymentModel.findOne.mockResolvedValue(payment);
+        stripe.paymentIntents.retrieve.mockResolvedValue(succeeded());
+
+        expect(await service.cancelExpiredPayments()).toBe(0);
+
+        expect(stripe.paymentIntents.retrieve).toHaveBeenCalledWith('pi_1', { expand: ['latest_charge'] });
+        expect(bookingModel.updateOne).toHaveBeenCalledWith(
+          expect.objectContaining({ status: 'PENDING_PAYMENT', holdExpiresAt: { $gte: new Date(chargedAt * 1000) } }),
+          { $set: { status: 'CONFIRMED', payment: payment._id } },
+        );
+        expect(payment.status).toBe(PaymentStatus.SUCCEEDED);
+        expect(payment.paidAt).toEqual(new Date(chargedAt * 1000));
+        expect(stripe.paymentIntents.cancel).not.toHaveBeenCalled();
+        expect(refunds.refundUnconfirmedPayment).not.toHaveBeenCalled();
+      });
+
+      it('refunds the full amount when the booking was no longer pending (hold ended or flight cancelled)', async () => {
+        const { service, stripe, paymentModel, bookingModel, refunds } = setup();
+        const payment = makePayment();
+        paymentModel.find.mockResolvedValue([payment]);
+        paymentModel.findOne.mockResolvedValue(payment);
+        bookingModel.updateOne.mockResolvedValue({ modifiedCount: 0 });
+        stripe.paymentIntents.retrieve.mockResolvedValue(succeeded());
+
+        await service.cancelExpiredPayments();
+
+        expect(payment.status).toBe(PaymentStatus.SUCCEEDED);
+        expect(refunds.refundUnconfirmedPayment).toHaveBeenCalledWith(payment, 120.5, 'Booking not confirmed: hold ended');
+        expect(stripe.paymentIntents.cancel).not.toHaveBeenCalled();
+      });
+
+      it('does nothing twice when the webhook already handled the payment', async () => {
+        const { service, stripe, paymentModel, bookingModel, refunds } = setup();
+        // find() saw it Pending, but the webhook marked it Succeeded before this run applied it.
+        paymentModel.find.mockResolvedValue([makePayment()]);
+        paymentModel.findOne.mockResolvedValue(makePayment({ status: PaymentStatus.SUCCEEDED }));
+        stripe.paymentIntents.retrieve.mockResolvedValue(succeeded());
+
+        await service.cancelExpiredPayments();
+
+        expect(bookingModel.updateOne).not.toHaveBeenCalled();
+        expect(refunds.refundUnconfirmedPayment).not.toHaveBeenCalled();
+      });
+
+      it('uses the current time when Stripe did not include the charge', async () => {
+        const { service, stripe, paymentModel } = setup();
+        const payment = makePayment();
+        paymentModel.find.mockResolvedValue([payment]);
+        paymentModel.findOne.mockResolvedValue(payment);
+        stripe.paymentIntents.retrieve.mockResolvedValue({ ...succeeded(), latest_charge: 'ch_1' });
+        const before = Date.now();
+
+        await service.cancelExpiredPayments();
+
+        expect(payment.paidAt.getTime()).toBeGreaterThanOrEqual(before);
+      });
     });
   });
 

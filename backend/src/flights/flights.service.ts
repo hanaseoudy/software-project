@@ -406,6 +406,11 @@ export class FlightsService {
     });
 
     const passengerUserIds = new Set<string>();
+    // PAY-03: each passenger is told what actually happened to their money, so the message never
+    // says a refund was started when it was not.
+    const refundStartedUserIds = new Set<string>();
+    const refundNotStartedUserIds = new Set<string>();
+    const nothingToRefundUserIds = new Set<string>();
 
     for (const booking of bookings) {
       const seatCount = booking.passengers.filter(
@@ -434,16 +439,19 @@ export class FlightsService {
           providerInitiated: true,
         });
 
+        const userId = booking.user.toString();
         try {
-          await this.refundsService.issueRefund({
+          const refund = await this.refundsService.issueRefund({
             bookingType: BookingType.FLIGHT,
             bookingId: booking._id,
             amount: quote.amount,
             appliedPolicy: quote.appliedPolicy,
             reason: cancellationReason,
           });
+          (refund ? refundStartedUserIds : nothingToRefundUserIds).add(userId);
         } catch (error) {
           // The flight and this booking stay cancelled. One Stripe failure must not stop the rest.
+          refundNotStartedUserIds.add(userId);
           this.logger.error(
             `Booking ${String(booking._id)} cancelled but the refund failed: ${
               error instanceof Error ? error.message : String(error)
@@ -460,9 +468,13 @@ export class FlightsService {
           );
         }
 
-        passengerUserIds.add(booking.user.toString());
+        passengerUserIds.add(userId);
       } else if (booking.status === FlightBookingStatus.PENDING_PAYMENT) {
-        // Release pending seat hold[cite: 7]
+        // Release pending seat hold[cite: 7]. Nothing is refunded here: if the passenger had in fact
+        // paid (a missed Stripe webhook), the PAY-01 expiry job refunds that payment in full.
+        this.logger.warn(
+          `Booking ${String(booking._id)} was awaiting payment when flight ${flight.flightNumber} was cancelled; its hold was released without a refund`,
+        );
         booking.status = FlightBookingStatus.EXPIRED;
         booking.cancelledAt = now;
         booking.cancellationReason = cancellationReason;
@@ -481,20 +493,27 @@ export class FlightsService {
     }
 
     // 3. Send in-app notifications to all passengers with Confirmed bookings (GEN-01)
-    if (passengerUserIds.size > 0) {
-      await this.notificationsService.createForMany(
-        Array.from(passengerUserIds),
-        {
-          type: NotificationType.BOOKING_CANCELLED, // verify exact enum key in notification.enums.ts
-          title: 'Flight Cancelled',
-          message: `Your flight ${flight.flightNumber} has been cancelled by the airline. A 100% refund has been initiated.`,
-          metadata: {
-            flightId: String(flight._id),
-            flightNumber: flight.flightNumber,
-            reason: cancellationReason,
-          },
+    const cancelledMessage = `Your flight ${flight.flightNumber} has been cancelled by the airline.`;
+    const notices: [Set<string>, string][] = [
+      [refundStartedUserIds, `${cancelledMessage} A 100% refund has been initiated.`],
+      [
+        refundNotStartedUserIds,
+        `${cancelledMessage} Your refund could not be started automatically. Please contact support.`,
+      ],
+      [nothingToRefundUserIds, `${cancelledMessage} No payment was taken, so there is nothing to refund.`],
+    ];
+    for (const [userIds, message] of notices) {
+      if (userIds.size === 0) continue;
+      await this.notificationsService.createForMany(Array.from(userIds), {
+        type: NotificationType.BOOKING_CANCELLED,
+        title: 'Flight Cancelled',
+        message,
+        metadata: {
+          flightId: String(flight._id),
+          flightNumber: flight.flightNumber,
+          reason: cancellationReason,
         },
-      );
+      });
     }
 
     const populated = await flight.populate([
@@ -777,6 +796,12 @@ export class FlightsService {
   async getModeratorFlightBookings(flightId: string, moderatorId: string) {
     const flight = await this.loadModeratorFlight(flightId, moderatorId);
     const bookings = await this.findModeratorFlightBookings(flightId);
+    // PAY-03: the refund status (pending, refunded, failed) of each booking, in one query.
+    const refunds = await this.refundsService.findLatestByBookings(
+      BookingType.FLIGHT,
+      bookings.map((booking) => booking._id),
+    );
+    const round2 = (value: number) => Math.round(value * 100) / 100;
 
     return {
       flightId: String(flight._id),
@@ -788,16 +813,41 @@ export class FlightsService {
           cabin.totalSeats - cabin.bookedSeats - cabin.heldSeats,
         ),
       })),
-      bookings: bookings.map((booking) => ({
-        bookingReference: booking.bookingReference ?? null,
-        cabinClass: booking.cabinClass,
-        status: booking.status,
-        passengers: booking.passengers.map((passenger) => ({
-          firstName: passenger.firstName,
-          lastName: passenger.lastName,
-          seatNumber: passenger.seatNumber ?? null,
-        })),
-      })),
+      bookings: bookings.map((booking) => {
+        const refund = refunds.get(String(booking._id));
+        const baggageFees = round2(booking.baggageFees ?? 0);
+        return {
+          bookingReference: booking.bookingReference ?? null,
+          cabinClass: booking.cabinClass,
+          status: booking.status,
+          tripType: booking.tripType,
+          // PAY-01 charges the seat fares plus the baggage fees, for the whole booking.
+          payment: {
+            fares: round2(booking.totalPrice),
+            baggageFees,
+            total: round2(round2(booking.totalPrice) + baggageFees),
+            currency: booking.currency,
+          },
+          refund: refund
+            ? {
+                status: refund.status,
+                amount: refund.amount,
+                currency: refund.currency,
+                processedAt: refund.processedAt ?? null,
+              }
+            : null,
+          passengers: booking.passengers.map((passenger) => ({
+            firstName: passenger.firstName,
+            lastName: passenger.lastName,
+            type: passenger.type,
+            seatNumber: passenger.seatNumber ?? null,
+            baggage: (passenger.baggage ?? []).map((bag) => ({
+              weightKg: bag.weightKg,
+              isExtra: !!bag.isExtra,
+            })),
+          })),
+        };
+      }),
     };
   }
 
