@@ -1853,3 +1853,159 @@ Related requirement: ITN-08 (BE-7)
 Prompt: Inspect the PDF route and API consumers, request approval for exactly seven files, then move the day ID into the reorder JSON body. Update Swagger, Postman, README and tests. Use isolated MongoDB and leave Git unpublished.
 How the output was reviewed and used: Compared the change with PDF section 8.8 and the reviewed requirements. Added the literal PATCH /api/itineraries/:id/days/reorder before the dynamic day route, validated dayId in the request DTO, and preserved the service and transaction logic. Checked the new body, validation, access rules, retired-route 404, persisted order and derived dates/groups, generated Swagger and the Postman request. Itinerary unit tests: 542 passed. Isolated integration tests: 313 passed. Zero failed or skipped in these runs. Build, lint (four existing warnings), Postman JSON validation and git diff --check passed. Shared Atlas was not used.
 ================================================
+ 
+================================================
+Date: 2026-11-11
+Student: Seif Allam
+Tool: ChatGPT (OpenAI)
+Related Requirement: ITN-01 (TASK-67), ACC-04, GEN-12
+ 
+Prompt (summary of the conversation):
+Help me implement itinerary CRUD in NestJS and Mongoose with JWT-protected
+create, update and delete endpoints, title/country/date validation, ownership
+checks and PRIVATE visibility by default. Help me test the API using Swagger
+and Postman. Address team leader feedback about null values in PATCH,
+invalid calendar dates, duplicate/lowercase/unknown country codes,
+consistent validation errors and deletion of dependent records.
+ 
+How the output was used:
+Used ChatGPT guidance to prepare itinerary controller, service, module and
+DTOs, and to troubleshoot authentication, reference-data seeding and API
+testing. ChatGPT provided revised DTOs, a strict calendar-date validator
+and service changes to reject null/invalid dates and country selections
+with clearer error messages. Related-record and image cleanup on deletion
+was identified as requiring further schema and upload-service review.
+ 
+Verification status:
+Build and endpoint tests for the latest validation changes have not yet
+been confirmed. Deletion cleanup remains pending; do not mark it complete.
+================================================
+ 
+================================================
+Date: 2026-11-16
+Student: Seif Allam
+Tool: ChatGPT / Codex (OpenAI)
+Related Requirement: ITN-07; dependency ITN-05; preserved ITN-01 and ITN-03
+ 
+Prompt (summary of the conversation):
+Inspect the reviewed requirements and project PDF, synchronize the ITN-07
+branch with approved develop changes, and implement authenticated owner-only
+day deletion. Keep the unique (itineraryId, dayNumber) index and schemas.
+Investigate real MongoDB transaction behavior before choosing a design.
+Atomically delete dependent activities, budget entries and transport costs,
+preserve surviving IDs, renumber ascending, derive dates, and return surviving
+budget totals separated by currency. Coordinate day creation/deletion and
+whole-itinerary deletion, protect day updates from stale numbering, bound
+transaction retries, and test rollback and concurrency without using Atlas.
+ 
+How the output was used:
+Read the mandatory CSV and PDF sections 6.5, 8.8 and 11. After approval,
+fast-forwarded ITN-07 to develop containing merged ITN-03 and ITN-05. Initial
+index-removal proposal was rejected after isolated MongoDB 8.0.20 replica-set
+probes demonstrated safe ascending renumbering with the unique index intact.
+Implemented the DELETE endpoint and Swagger responses in the existing
+itinerary controller/service. Coordinated writers through an actual parent
+__v increment inside the transaction. Used five attempts with exponential
+backoff for labelled transient errors; ambiguous commits retry commit only,
+with bounded retries and HTTP 503 if still uncertain. Used decimal aggregation
+for native-currency totals, counting each source record once. Full budget
+summary and FXRatesAPI conversion remain ITN-14 / ITN-18 work.
+ 
+Verification:
+- npm run build: passed after npm ci restored merged locked dependencies.
+- npm run lint: passed, with five warnings in unchanged airline/flight files.
+- ITN-07 unit tests: 6 passed.
+- Isolated local MongoDB replica-set integration tests: 26 passed, including
+  first/middle/last/only deletion, auth/ownership, stable references, dates,
+  currencies, injected failures, real E11000 rollback, overlapping writers,
+  the 60-day limit and bounded HTTP 409 exhaustion.
+- Jest used NODE_OPTIONS=--experimental-vm-modules for installed ESM packages.
+- Full unit suite: 439 passed, 3 failed in unchanged BlogService tests whose
+  provider mocks omit LikeModel (and other required model dependencies).
+- Additional test-inclusive TypeScript check: itinerary files had no errors;
+  45 existing errors in hotels.service.spec.ts and one in app.e2e-spec.ts remain.
+- No schema/index migration, Atlas access, unrelated source edits or commits.
+================================================
+ 
+================================================
+Date: 2026-11-16
+Student: Seif Allam
+Tool: ChatGPT / Codex (OpenAI)
+Related Requirement: ITN-07 (transaction retry review correction)
+ 
+Prompt (summary of the conversation):
+Make the smallest correction to stale commitUncertain state after an uncertain
+commit followed by a definitive transient failure. Prioritize the unknown-result
+label when both MongoDB labels occur, keep retries bounded, and prevent replay
+while a commit outcome remains uncertain. Add focused regression coverage.
+ 
+How the output was used:
+Changed only the commit-error classification in the existing retry helper.
+Each latest commit response now recomputes uncertainty. Unknown results,
+including dual-label errors, retry commit only; a definitive transient failure
+allows the existing bounded whole-transaction retry path. Non-retryable errors
+propagate without replay. Deletion, numbering, ownership and budget logic were
+unchanged. Added eight focused test cases to the original six unit tests.
+ 
+Verification:
+The exact uncertain-then-definitive-transient regression failed before the fix.
+After the fix, all 14 ITN-07 unit tests and 26 isolated local MongoDB 8.0.20
+replica-set integration tests passed. Build and lint passed; lint retained five
+existing airline/flight warnings. No schema migration, Atlas access or commits.
+================================================
+ 
+================================================
+Date: 2026-11-17
+Student: Seif Allam
+Tool: ChatGPT / Codex (OpenAI)
+Related Requirement: ITN-10; dependency ITN-05; GEN-12 currency reference data
+ 
+Prompt (summary of the conversation):
+Implement itinerary activity creation, partial update and deletion using the
+three official endpoints, authenticated ownership checks, strict field and
+money validation, supported currencies and Swagger documentation. Allow null
+to clear time or cost, with cost removal also clearing currency. Reject empty
+PATCH and unsupported input fields. Preserve images for ITN-12 and store costs
+only on Activity records for ITN-14 compatibility, without FX conversion.
+Create an independent worktree from develop, preserve all ITN-07 work, and
+investigate/test parent-document transaction coordination without importing
+ITN-07 commits or connecting to shared Atlas.
+ 
+How the output was used:
+Read the mandatory CSV, project PDF and existing schemas/API conventions.
+Created feature/ITN-10-activity-management in a separate worktree from develop
+at a652ddc. Implemented activity DTOs, response mapping, controller/service and
+module registration for the existing Currency schema. Every activity mutation
+writes the owned parent __v before authoritative child reads in one transaction.
+PATCH/DELETE perform discovery-only reads first, then recheck parent/day/activity
+after that write. Transient failures and ambiguous commits have separate bounded
+retry paths, prioritizing uncertainty when both MongoDB error labels occur.
+No Activity schema, existing itinerary service/controller, dependency manifest,
+ITN-12 image management or ITN-18 conversion changes were needed.
+ 
+Concurrency compatibility and limits:
+Develop has no day-deletion endpoint. Committed integration tests label their
+coordinated day-deletion routine as a protocol fixture. A separate temporary
+probe loaded the actual unmerged ITN-07 service at runtime and passed 30 local
+concurrency trials (10 each for activity create/update/delete versus removeDay),
+with no orphan activities and stable surviving day IDs/numbering. No ITN-07
+source or commits were added to this branch. Future day/reorder writers must
+follow the same parent-write protocol; arbitrary direct database writes are
+outside that guarantee. Tests used a single-node MongoDB 8.0.20 replica set;
+primary failover was not tested.
+ 
+Verification:
+- Build passed; lint passed with five existing airline/flight warnings.
+- Final focused unit tests: 41 passed across DTO, controller and service suites.
+- Final isolated API integration tests: 45 passed, including actual JWT/session
+  authentication, authorization, partial PATCH, null clearing, zero cost,
+  supported currencies, strict HH:mm (including a trailing-newline regression),
+  dependent-parent races, duplicate deletion and injected database failures.
+- Broader unit suite before the final strict-time regression addition:
+  609 passed, 3 failed in existing BlogService provider-mock tests.
+- Additional test-inclusive type check found no activity errors after correcting
+  a new test type; 45 existing hotel-test errors and one app E2E error remain.
+- Jest used NODE_OPTIONS=--experimental-vm-modules for ESM dependencies.
+- No Atlas access, migrations, unrelated source edits, commits or pushes.
+- Original ITN-07 checkout and its two pending AI-log deletions were preserved.
+================================================
