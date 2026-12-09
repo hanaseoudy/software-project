@@ -131,6 +131,13 @@ describe("DraftFallback (BLG-04, GEN-10)", () => {
     expect(await screen.findByText("Draft: only you can see this post")).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1, name: "Three days in Luxor" })).toBeInTheDocument();
   });
+
+  it("GEN-10: the author or an admin sees a hidden post, labelled as hidden", async () => {
+    viewerPost = { hidden: true };
+    render(<DraftFallback id="p1" />);
+    expect(await screen.findByText("Hidden by an admin: only its author and admins can see this post")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Three days in Luxor" })).toBeInTheDocument();
+  });
 });
 
 describe("Likes (BLG-06)", () => {

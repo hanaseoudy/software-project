@@ -46,6 +46,11 @@ const PUBLISHED: BlogPost = {
   content: "We started at Karnak.",
   tags: ["egypt", "history"],
   images: ["/api/uploads/post/old-1.jpg", "/api/uploads/post/old-2.jpg"],
+  // BLG-10: sent only to the author, with the ids that removing an image needs
+  imageItems: [
+    { id: "o1", url: "/api/uploads/post/old-1.jpg" },
+    { id: "o2", url: "/api/uploads/post/old-2.jpg" },
+  ],
   likesCount: 3,
   likedByMe: false,
   comments: [],
@@ -119,10 +124,17 @@ describe("/blog/[id]/edit editor (BLG-6: BLG-04, BLG-08, BLG-10, GEN-08, GEN-03)
       expect(screen.getByText("2 / 5 images (JPG or PNG, max 5 MB each)")).toBeInTheDocument();
     });
 
-    it("images the post already had have no remove control (their ids are not in GET /api/posts/:id)", () => {
-      renderEditor();
-      const images = within(screen.getByRole("list", { name: "Images of this post" }));
-      expect(images.queryByRole("button")).not.toBeInTheDocument();
+    it("BLG-10: an image the post already had can be removed (DELETE with its id from imageItems)", async () => {
+      mockApiFetch.mockResolvedValueOnce({ message: "Image removed", images: [{ id: "o2", url: "/api/uploads/post/old-2.jpg" }] });
+      const { container } = renderEditor();
+
+      const dialog = await openDialog(screen.getByRole("button", { name: "Remove image 1 of the post" }));
+      fireEvent.click(within(dialog).getByRole("button", { name: "Remove image" }));
+
+      await waitFor(() => expect(container.querySelector('img[src="/api/uploads/post/old-1.jpg"]')).toBeNull());
+      expect(mockApiFetch).toHaveBeenCalledWith("/posts/p%201/images/o1", { method: "DELETE" });
+      expect(screen.getByRole("img", { name: "Image 1 of the post" })).toHaveAttribute("src", "/api/uploads/post/old-2.jpg");
+      expect(screen.getByText("1 / 5 images (JPG or PNG, max 5 MB each)")).toBeInTheDocument();
     });
 
     it("a published post offers only 'Save changes': no Publish and no Save draft", () => {

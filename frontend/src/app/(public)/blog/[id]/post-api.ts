@@ -33,6 +33,10 @@ export interface BlogPost {
   comments: PostComment[];
   /** Only when the author opens their own draft. */
   status?: "draft" | "published";
+  /** BLG-10: only for the post's author: the images with the ids that removing one needs. */
+  imageItems?: { id: string; url: string }[];
+  /** GEN-10: only when an admin hid the post; only its author and admins receive it. */
+  hidden?: boolean;
 }
 
 /** BLG-05: the backend trims the text and accepts 1 to 500 characters. */

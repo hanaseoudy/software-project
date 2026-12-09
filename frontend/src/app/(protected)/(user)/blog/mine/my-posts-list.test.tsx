@@ -19,6 +19,7 @@ const post = (id: string, extra: object = {}) => ({
   createdAt: "2026-11-09T12:00:00.000Z",
   likesCount: 3,
   commentsCount: 1,
+  hidden: false,
   ...extra,
 });
 // The backend's GEN-05 page shape.
@@ -83,6 +84,16 @@ describe("MyPostsList (BLG-03, GEN-05)", () => {
     expect(within(item).getByRole("link", { name: "Edit: Unfinished trip" })).toHaveAttribute("href", "/blog/d1/edit");
     expect(within(item).getByRole("link", { name: "Preview draft: Unfinished trip" })).toHaveAttribute("href", "/blog/d1");
     expect(within(item).queryByRole("link", { name: /^View/ })).not.toBeInTheDocument();
+  });
+
+  it("GEN-10: a post hidden by an admin is labelled 'Hidden by an admin'; others are not", async () => {
+    answer(page([post("h1", { title: "Hidden trip", hidden: true }), post("p2", { title: "Visible trip" })]));
+    await renderList();
+
+    const [hidden, visible] = items();
+    expect(within(hidden).getByText("Hidden by an admin")).toBeInTheDocument();
+    expect(within(hidden).getByText("Published")).toBeInTheDocument();
+    expect(within(visible).queryByText("Hidden by an admin")).not.toBeInTheDocument();
   });
 
   it("BLG-03: drafts and published posts are shown together, in the backend's order, with the total and singular counts", async () => {

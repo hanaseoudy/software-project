@@ -106,7 +106,7 @@ function PostEditor({ post }: { post: BlogPost }) {
           />
         </CardContent>
       </Card>
-      <EditPostImages postId={post.id} imageUrls={post.images} />
+      <EditPostImages postId={post.id} initialImages={post.imageItems ?? []} />
       <section aria-labelledby="delete-post-heading" className="flex flex-col items-start gap-3 rounded-base border-2 border-border bg-background p-5">
         <h2 id="delete-post-heading" className="text-2xl">
           Delete this post

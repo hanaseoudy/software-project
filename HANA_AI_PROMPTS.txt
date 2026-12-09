@@ -1216,3 +1216,29 @@ passed (23 suites, 173 tests). The frontend change is text only; frontend
 tsc/eslint were not run. Not checked on the deployed site until it is merged
 and redeployed.
 ================================================
+
+Date: 2026-12-09
+Student: Hana Seoudy
+Tool: Claude (Claude Code)
+Related Requirement: BLG-10, GEN-10
+
+Prompt:
+"do a pr fixing mayas mistakes" (the blog bugs found by the Playwright tests).
+
+How the output was used:
+Claude checked the requirement text, then the code. BLG-10: authors could not
+remove images a post already had, because GET /api/posts/:id gave only image
+URLs; the author now also gets "imageItems" (ids and URLs) and the edit page
+offers Remove for every image. GEN-10: a post hidden by an admin returned 404
+to its author and to admins; now the author and admins get it with
+"hidden": true, the post page and My posts show a "Hidden by an admin" label,
+and everyone else still gets 404. The BLG-13 report was Claude's own test
+mistake (attaching works), so nothing was changed for it. One old frontend test
+that expected no Remove button on existing images was replaced, because it
+contradicts BLG-10. I reviewed the changes.
+
+Verification:
+Backend: build passed, 140 suites / 1736 tests passed (new tests for hidden
+posts, image ids and the admin flag). Frontend: tsc, eslint, build and 155
+suites / 1670 tests passed. Not yet checked on the deployed site.
+================================================

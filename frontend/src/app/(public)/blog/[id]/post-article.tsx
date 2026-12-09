@@ -16,6 +16,9 @@ export function PostArticle({ post }: { post: BlogPost }) {
         {post.status === "draft" && (
           <Badge className="bg-mustard font-heading">Draft: only you can see this post</Badge>
         )}
+        {post.hidden && (
+          <Badge className="bg-mustard font-heading">Hidden by an admin: only its author and admins can see this post</Badge>
+        )}
         <h1 className="text-3xl [overflow-wrap:anywhere] sm:text-4xl">{post.title}</h1>
         <p className="text-sm">
           By{" "}

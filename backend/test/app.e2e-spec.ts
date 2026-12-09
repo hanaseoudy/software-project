@@ -182,6 +182,8 @@ describe('Backend regressions against disposable MongoDB', () => {
         likedByMe: false,
         comments: [],
         status: 'draft',
+        // BLG-10: only the author gets the image ids, which removing an image needs
+        imageItems: [{ id: expect.any(String), url: draft.imageUrl }],
       });
     }, 30000);
 
@@ -213,7 +215,7 @@ describe('Backend regressions against disposable MongoDB', () => {
       expect(live.body.status).toBe('draft');
     }, 30000);
 
-    it('BE-6, BLG-02: a published post returns the same body to a guest and to its author, with no "status" key', async () => {
+    it('BE-6, BLG-02: a published post returns the same body to a guest and to its author (plus the author-only image ids), with no "status" key', async () => {
       const author = await register();
       const authorCookie = cookies(await login(author.email).expect(200));
       const created = await request(app.getHttpServer()).post('/api/posts').set('Cookie', authorCookie)
@@ -223,7 +225,8 @@ describe('Backend regressions against disposable MongoDB', () => {
       expect(Object.keys(asGuest.body).sort()).toEqual(PUBLIC_POST_KEYS);
       expect(asGuest.body).not.toHaveProperty('status');
       expect(asGuest.body).toMatchObject({ title: 'Published', content: 'Public body', tags: ['egypt'], images: [] });
-      expect(asAuthor.body).toEqual(asGuest.body);
+      // BLG-10: the author also gets "imageItems" (the image ids); everything else is the same
+      expect(asAuthor.body).toEqual({ ...asGuest.body, imageItems: [] });
     }, 30000);
 
     it('BLG-06 (TASK-218): likedByMe is true after liking, false after unliking, and false for guests and other users', async () => {
@@ -246,14 +249,61 @@ describe('Backend regressions against disposable MongoDB', () => {
       expect((await getPost(id, readerCookie).expect(200)).body).toMatchObject({ likedByMe: false, likesCount: 0 });
     }, 30000);
 
-    it('BE-6: the author\'s hidden draft still returns 404 to the author', async () => {
+    // GEN-10: "Hidden content is visible only to its author and admins."
+    it('GEN-10: the author\'s hidden draft is still returned to the author, marked hidden; a guest gets 404', async () => {
       const author = await register();
       const authorCookie = cookies(await login(author.email).expect(200));
       const draft = await createDraft(authorCookie);
       await getPost(draft.id, authorCookie).expect(200);
       await db.model('Post').updateOne({ _id: draft.id }, { $set: { isHidden: true } });
-      await expectNotFound(draft.id, authorCookie);
+      const response = await getPost(draft.id, authorCookie).expect(200);
+      expect(response.body).toMatchObject({ status: 'draft', hidden: true });
       await expectNotFound(draft.id);
+    }, 30000);
+
+    it('GEN-10, BLG-10: a hidden published post: author and admin 200 marked hidden (ids for the author only), others 404', async () => {
+      const server = app.getHttpServer();
+      const author = await register();
+      const other = await register();
+      const admin = await register('admin');
+      const authorCookie = cookies(await login(author.email).expect(200));
+      const otherCookie = cookies(await login(other.email).expect(200));
+      const adminCookie = cookies(await login(admin.email).expect(200));
+      const created = await request(server).post('/api/posts').set('Cookie', authorCookie)
+        .send({ title: 'Hidden one', content: 'Body', status: 'published' }).expect(201);
+      const id = created.body.id as string;
+      const png = await sharp({ create: { width: 2, height: 2, channels: 3, background: 'red' } }).png().toBuffer();
+      const image = await request(server).post(`/api/posts/${id}/images`).set('Cookie', authorCookie)
+        .attach('image', png, { filename: 'hidden.png', contentType: 'image/png' }).expect(201);
+      await db.model('Post').updateOne({ _id: id }, { $set: { isHidden: true } });
+
+      const asAuthor = await getPost(id, authorCookie).expect(200);
+      expect(asAuthor.body).toMatchObject({ id, hidden: true, imageItems: [{ id: image.body.id, url: image.body.url }] });
+      expect(asAuthor.body).not.toHaveProperty('status');
+
+      const asAdmin = await getPost(id, adminCookie).expect(200);
+      expect(asAdmin.body).toMatchObject({ id, hidden: true, images: [image.body.url] });
+      expect(asAdmin.body).not.toHaveProperty('imageItems');
+
+      await expectNotFound(id, otherCookie);
+      await expectNotFound(id);
+
+      // BLG-03: My posts tells the author which posts are hidden
+      const mine = await request(server).get('/api/posts/mine').set('Cookie', authorCookie).expect(200);
+      expect(mine.body.items).toEqual([expect.objectContaining({ id, hidden: true })]);
+      // BLG-10: the author can remove the image the post already had, using the id from imageItems
+      await request(server).delete(`/api/posts/${id}/images/${image.body.id}`).set('Cookie', authorCookie).expect(200);
+      expect((await getPost(id, authorCookie).expect(200)).body.imageItems).toEqual([]);
+    }, 30000);
+
+    it('GEN-10: an admin still gets 404 for someone else\'s hidden draft', async () => {
+      const author = await register();
+      const admin = await register('admin');
+      const authorCookie = cookies(await login(author.email).expect(200));
+      const adminCookie = cookies(await login(admin.email).expect(200));
+      const draft = await createDraft(authorCookie);
+      await db.model('Post').updateOne({ _id: draft.id }, { $set: { isHidden: true } });
+      await expectNotFound(draft.id, adminCookie);
     }, 30000);
 
     it('BE-6, ACC-12: a draft whose author is deactivated returns 404, also with the author\'s old cookie', async () => {

@@ -34,6 +34,7 @@ const post = (id: string) => ({
   createdAt: "2026-11-09T12:00:00.000Z",
   likesCount: 0,
   commentsCount: 0,
+  hidden: false,
 });
 // The backend's GEN-05 page shape.
 const postsPage = (count: number, page: number, total: number) => ({
