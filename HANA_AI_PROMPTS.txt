@@ -1345,3 +1345,22 @@ Verification:
 nest build and oxlint clean. Dry run stopped correctly because the FX cache is empty (the live backend
 had no FX_RATES_API_URL, now added on Render). A real run is still needed after the Render deploy.
 ================================================
+
+Date: 2026-12-11
+Student: Hana Seoudy
+Tool: Claude (Claude Code)
+Related Requirement: GEN-12 (TASK-107) documentation; ITN-18, GEN-08 settings
+
+Prompt:
+"update .env.example update read me and add the website link https://software-project-three-lemon.vercel.app/"
+
+How the output was used:
+Claude compared the variables the code reads with .env.example and added the missing optional ones
+(PORT, NODE_ENV, UPLOADS_DIR, commented out), noted that FX needs both URL and key, and added the
+deployed site to FRONTEND_URL and the BACKEND_URL note in frontend/.env.example. README: live website
+section, Milestone 2 line, hosting row, FX rows and a "Run the website" step. Only placeholder values;
+no secrets. I reviewed the diff.
+
+Verification:
+Documentation and example files only; checked every .env.example value is a placeholder.
+================================================

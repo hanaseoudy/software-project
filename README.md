@@ -2,7 +2,15 @@
 
 GIU Software Project I (Winter 2026). This web platform combines flight booking, hotel booking, itinerary planning, budgeting and a travel blog.
 
-**Milestone 1 (backend and API), due 20/11:** a NestJS REST API on MongoDB Atlas, documented and demonstrated through Swagger UI. Every mandatory endpoint in section 8 of the project description is implemented. The Next.js frontend is Milestone 2 (11/12).
+**Milestone 1 (backend and API), due 20/11:** a NestJS REST API on MongoDB Atlas, documented and demonstrated through Swagger UI. Every mandatory endpoint in section 8 of the project description is implemented.
+
+**Milestone 2 (frontend and integration), due 11/12:** the Next.js website, connected to the API.
+
+## Live website
+
+**https://software-project-three-lemon.vercel.app/**
+
+The website runs on Vercel and the API on Render's free plan, with the shared MongoDB Atlas database. After a quiet period the API sleeps, so the first page can take about a minute to load; after that it is fast.
 
 ## Team
 
@@ -23,7 +31,8 @@ GIU Software Project I (Winter 2026). This web platform combines flight booking,
 |---|---|
 | Model | MongoDB Atlas with Mongoose schemas |
 | Controller and services | NestJS (TypeScript), class-validator |
-| View | Next.js (Milestone 2) |
+| View | Next.js App Router, React (Milestone 2) |
+| Hosting | Website on Vercel, API on Render, database on MongoDB Atlas |
 | API docs | Swagger UI (`@nestjs/swagger`) |
 | Payments | Stripe, test mode only |
 | Auth | JWT in secure httpOnly cookies (no localStorage or sessionStorage) |
@@ -78,8 +87,8 @@ Then fill in the values. `.env` is git-ignored, so never commit it.
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_FIRST_NAME`, `ADMIN_LAST_NAME` | The admin account created by the admin seed (ACC-18) |
 | `STRIPE_SECRET_KEY` | Stripe **test** secret key (`sk_test_...`) |
 | `STRIPE_WEBHOOK_SECRET` | Stripe webhook signing secret (`whsec_...`) |
-| `FX_RATES_API_URL` | FXRatesAPI endpoint: `https://api.fxratesapi.com/latest` (ITN-18) |
-| `FX_RATES_API_KEY` | Your FXRatesAPI key. **Required:** without it, `budget-summary?convert=preferred` returns 503. |
+| `FX_RATES_API_URL` | FXRatesAPI endpoint: `https://api.fxratesapi.com/latest` (ITN-18). **Required**, like the key |
+| `FX_RATES_API_KEY` | Your FXRatesAPI key. **Required:** without the key or the URL, the API is never called and `budget-summary?convert=preferred` returns 503. |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | Optional email notifications. Leave `SMTP_HOST` empty to use a free Ethereal test inbox; the links are printed in the server log. |
 | `FRONTEND_URL` | Website address used in email links |
 | `PORT` | Optional API port (default: 3000) |
@@ -109,6 +118,19 @@ npm run build && npm run start:prod
 The API is served at `http://localhost:3000/api`.
 
 The backend connects to the shared Atlas database on startup. If it can't connect, see [Troubleshooting](#troubleshooting).
+
+### 5. Run the website
+
+In a second terminal, from the repository root:
+
+```bash
+cd frontend
+npm install
+cp .env.example .env.local   # BACKEND_URL=http://localhost:3000 and your Stripe test publishable key
+npm run dev
+```
+
+The website is served at `http://localhost:3001` and sends its `/api` requests to the backend in `BACKEND_URL`. The deployed version is at https://software-project-three-lemon.vercel.app/.
 
 ## Using Swagger UI
 
