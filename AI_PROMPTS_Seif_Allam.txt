@@ -2009,3 +2009,47 @@ Verification:
 - No Atlas access, migrations, unrelated source edits, commits or pushes.
 - Original ITN-07 checkout and its two pending AI-log deletions were preserved.
 ================================================
+
+================================================
+Date: 2026-12-11
+Student: Seif Allam
+Tool: OpenAI Codex
+Related Requirement: ITN-03, GEN-04, GEN-05, GEN-16, GEN-17
+Task: TASK-191 [ITN-1] - My Itineraries List
+
+Prompt (accurate summary of the supplied task):
+Inspect repository instructions, official requirements and PDF section 9, shared frontend
+dependencies, authentication, itinerary APIs and routes. Implement the authenticated
+My Itineraries list using dynamic SSR, newest-updated-first order, ten-row pagination,
+countries, UTC start dates, day counts, visibility, supported navigation and creation.
+Reuse the design system and shared feedback; test loading, empty, errors, session
+recovery, roles, navigation, pagination and mobile accessibility. Do not change the
+backend or shared AI log, and do not commit, push or create a PR.
+
+How the output was reviewed and used:
+Inspected FND components, httpOnly-cookie serverFetch, protected/user layouts, the
+existing creation/editor routes and the backend response. Confirmed the backend sorts
+updatedAt DESC and id DESC before pagination; preserved its order without inventing
+an updatedAt response field. Added server-rendered cards and streamed loading feedback
+with existing EmptyState, ErrorState, SessionRecovery, Pagination, Card, Badge and
+button styles. Used Intl country names without extra API calls and UTC date formatting.
+Added 38 focused mocked-API tests. Reviewed actual desktop and 375px Chrome screenshots.
+
+Verification:
+- Full frontend Jest regression suite: 1715 passed, 0 failed, 0 skipped (159 suites).
+  This includes all 38 new task tests; an initial pagination-test scoping error was fixed.
+- TypeScript: passed (tsc --noEmit --incremental false).
+- Frontend lint: passed without warnings.
+- Production Next.js build: passed; /itineraries is a dynamic route.
+- Production Chrome checks: 10 passed, 0 failed; desktop/mobile, fields, pagination,
+  keyboard editor navigation, creation, empty/error/loading, expired session and guest.
+  Used disposable loopback mock API only, no database and no browser runtime errors.
+- git diff --check: passed before log append; repeated after append.
+
+Integration limitation:
+The dedicated /itineraries/[id] detail page is not implemented in this branch.
+Cards temporarily open the existing /itineraries/[id]/edit route and explicitly label
+the action Open itinerary editor. Full read-only detail navigation remains a dependency
+to resolve before claiming that part of ITN-03 is complete. No detail page was added.
+No Atlas access, backend/shared component/config changes, commits, pushes or PRs.
+================================================
