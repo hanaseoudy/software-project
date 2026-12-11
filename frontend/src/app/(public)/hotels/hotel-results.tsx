@@ -16,13 +16,17 @@ import { nights, searchQuery, type HotelSearchResult, type HotelSearchValues } f
 interface Props {
   data: Paginated<HotelSearchResult>;
   values: HotelSearchValues;
+  /** Optional route builder for a feature page that uses this HTL-1 renderer. */
+  resultsHref?: (page: number) => string;
+  /** Optional detail query when the caller already owns the stay dates. */
+  detailQuery?: string;
 }
 
 function plural(count: number, one: string, many = `${one}s`) {
   return `${count} ${count === 1 ? one : many}`;
 }
 
-export function HotelResults({ data, values }: Props) {
+export function HotelResults({ data, values, resultsHref, detailQuery }: Props) {
   if (data.items.length === 0) {
     return (
       <EmptyState
@@ -46,7 +50,7 @@ export function HotelResults({ data, values }: Props) {
   }
 
   const stay = nights(values.checkIn, values.checkOut);
-  const detailsQuery = new URLSearchParams({ checkIn: values.checkIn, checkOut: values.checkOut }).toString();
+  const detailsQuery = detailQuery ?? new URLSearchParams({ checkIn: values.checkIn, checkOut: values.checkOut }).toString();
 
   return (
     <section aria-labelledby="results-heading" className="flex flex-col gap-4">
@@ -117,7 +121,7 @@ export function HotelResults({ data, values }: Props) {
         page={data.page}
         totalPages={data.totalPages}
         label="Hotel results pages"
-        getPageHref={(page) => `/hotels?${searchQuery(values, page)}`}
+        getPageHref={(page) => resultsHref?.(page) ?? `/hotels?${searchQuery(values, page)}`}
       />
     </section>
   );
