@@ -8,6 +8,13 @@ import { isApiError } from "@/lib/api";
 
 import { explorePath, type ExploreResult, type ExploreValues } from "./explore-data";
 
+const regionNames = new Intl.DisplayNames(["en"], { type: "region" });
+/** Country codes (ISO 3166, e.g. "EG") as names; unknown codes stay as they are. */
+export function countryName(code: string): string {
+  try { return regionNames.of(code) ?? code; } catch { return code; }
+}
+export const publicItineraryHref = (id: string) => `/explore/${encodeURIComponent(id)}`;
+
 function formatDate(value: string): string {
   const date = new Date(`${value}T00:00:00Z`);
   return Number.isNaN(date.getTime()) ? value : new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: "UTC" }).format(date);
@@ -28,13 +35,13 @@ export function ExploreResults({ data, values }: { data: ExploreResult; values: 
       <ul aria-label="Public itinerary results" className="grid gap-5 md:grid-cols-2">
         {data.items.map((item) => (
           <li key={item.id} className="flex min-w-0 flex-col gap-3 rounded-base border-2 border-border bg-background p-5 shadow-shadow">
-            <h2 className="text-2xl [overflow-wrap:anywhere]">{item.title}</h2>
+            <h2 className="text-2xl [overflow-wrap:anywhere]"><Link href={publicItineraryHref(item.id)} className="underline">{item.title}</Link></h2>
             <dl className="grid gap-2 text-sm sm:grid-cols-2">
               <div><dt className="font-heading">Duration</dt><dd>{item.dayCount} {item.dayCount === 1 ? "day" : "days"}</dd></div>
               <div><dt className="font-heading">Starts</dt><dd><time dateTime={item.startDate}>{formatDate(item.startDate)}</time></dd></div>
-              <div className="sm:col-span-2"><dt className="font-heading">Countries</dt><dd>{item.countryIds.length ? item.countryIds.join(", ") : "Not specified"}</dd></div>
+              <div className="sm:col-span-2"><dt className="font-heading">Countries</dt><dd>{item.countryIds.length ? item.countryIds.map(countryName).join(", ") : "Not specified"}</dd></div>
             </dl>
-            <p className="mt-auto text-sm">Public itinerary summary</p>
+            <Link href={publicItineraryHref(item.id)} className={`mt-auto self-start ${buttonVariants({ variant: "secondary" })}`} aria-label={`View itinerary: ${item.title}`}>View itinerary</Link>
           </li>
         ))}
       </ul>

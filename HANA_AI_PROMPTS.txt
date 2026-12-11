@@ -1278,3 +1278,23 @@ Verification:
 Itinerary page tests: 5 suites / 86 tests passed; tsc and eslint clean.
 Not checked on the deployed site.
 ================================================
+
+Date: 2026-12-11
+Student: Hana Seoudy
+Tool: Claude (Claude Code)
+Related Requirement: ITN-21 / ITN-9 (TASK-197), GEN-02, GEN-05
+
+Prompt:
+"#270 fix" the Claude review: backend 400 field errors only shown as a generic error; cards have
+no link to the detail view and show raw country codes; tests cover only URL helpers.
+
+How the output was used:
+Claude showed backend field errors under each filter (and no page error for a 400), linked each
+card and a View itinerary button to /explore/<id> (the public page from PR #274), showed country
+names instead of ISO codes, and added page tests for cards, pagination links, empty states, field
+errors and backend failure. I reviewed the diff.
+
+Verification:
+tsc --noEmit and eslint clean; jest 167 suites / 1857 tests passed (6 new). Not checked in a
+browser; the card links open a page only after PR #274 is merged.
+================================================
