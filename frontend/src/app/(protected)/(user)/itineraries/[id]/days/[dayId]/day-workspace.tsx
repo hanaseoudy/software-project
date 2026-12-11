@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { apiFetch, ApiError, type ApiFetchInit } from "@/lib/api";
 import { ConfirmDialog } from "@/components/dialogs";
@@ -61,7 +62,7 @@ export function DayWorkspace({ initial }: { initial: DayData }) {
       <h1 className="font-display text-3xl sm:text-4xl">Day {data.day.dayNumber}</h1>
       <time dateTime={data.day.date}>{formatAirportDate(data.day.date, "UTC")}</time>
       <Button type="button" variant="secondary" disabled={pending} onClick={() => void refresh()} className="self-start">Refresh day</Button>
-      <p className="text-sm">The itinerary overview is not available yet.</p>
+      <Link href={`/itineraries/${encodeURIComponent(data.itineraryId)}`} className="self-start text-sm underline">Back to itinerary overview</Link>
     </header>
     {pending && <p role="status" className="flex items-center gap-2"><Spinner />Updating your day...</p>}
     {error != null && <ErrorState error={error} onRetry={refresh} hideBack />}
