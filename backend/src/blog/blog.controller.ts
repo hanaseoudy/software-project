@@ -35,6 +35,8 @@ import {
 } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import type { AuthenticatedRequest } from '../common/guards/jwt-auth.guard';
+import { OptionalJwtAuthGuard } from '../common/guards/optional-jwt-auth.guard';
+import { UserRole } from '../users/schemas/user.schema';
 import { ValidationErrorResponseDto } from '../auth/dto/validation-error-response.dto';
 import { BlogService } from './blog.service';
 import { CreatePostDto } from './dto/create-post.dto';
@@ -150,20 +152,35 @@ export class BlogController {
 
   // Declared after GET /posts/mine so "mine" is not treated as an id
   @Get(':id')
+  @UseGuards(OptionalJwtAuthGuard)
+  @ApiCookieAuth()
   @ApiOperation({
-    summary: 'Open a published post (BLG-02)',
+    summary: 'Open a published post, or my own draft or hidden post (BLG-02, BLG-03, BLG-04, GEN-10)',
     description:
-      'Public, no login needed. Shows title, author, date, body, tags, images, like count and the visible ' +
-      'comments oldest first. Drafts, hidden posts and posts of deactivated authors return 404.',
+      'Public, no login needed. Shows title, author, date, body, tags, images, like count, likedByMe (BLG-06: ' +
+      'whether the logged-in user liked the post; false for guests) and the visible ' +
+      'comments oldest first. Login is optional: if the login cookie is present and valid and the logged-in user ' +
+      'is the author, their own draft is returned too, with the same fields plus "status" (for the editor, BE-6). ' +
+      'A missing, expired or invalid cookie is treated as a guest and never returns 401. For everyone else ' +
+      '(guests, other users and admins) drafts return 404. GEN-10: a post hidden by an admin is returned only to its ' +
+      'author and to admins, with "hidden": true; everyone else gets 404. BLG-10: the author also gets "imageItems", ' +
+      'the images with their ids, used to remove them. Posts of deactivated authors return 404.',
   })
   @ApiParam({ name: 'id', description: 'Post id (MongoDB ObjectId)', example: '6650f1c2a1b2c3d4e5f60711' })
-  @ApiOkResponse({ description: 'The post page', type: PublicPostDetailDto })
+  @ApiOkResponse({
+    description:
+      'The post page; "status" is included only when the author opens their own draft, "imageItems" only for the ' +
+      'author, and "hidden" only when the post is hidden (author and admins only)',
+    type: PublicPostDetailDto,
+  })
   @ApiNotFoundResponse({
-    description: 'Invalid post id, or the post does not exist, is a draft or is hidden',
+    description:
+      'Invalid post id, or the post does not exist, is hidden and the requester is neither its author nor an admin, ' +
+      'or is a draft and the requester is not its author',
     type: ErrorResponseDto,
   })
-  findOne(@Param('id') id: string): Promise<PublicPostDetailDto> {
-    return this.blogService.getPublished(id);
+  findOne(@Req() req: AuthenticatedRequest, @Param('id') id: string): Promise<PublicPostDetailDto> {
+    return this.blogService.getPublished(id, this.optionalUserId(req), req.user?.role === UserRole.ADMIN);
   }
 
   @Patch(':id')
@@ -350,9 +367,15 @@ export class BlogController {
 
   // The user id always comes from the authenticated token, never from the body or query
   private requireUserId(req: AuthenticatedRequest): string {
+    const userId = this.optionalUserId(req);
+    if (!userId) throw new UnauthorizedException('Not authenticated');
+    return userId;
+  }
+
+  // BE-6: the same lookup without throwing, for routes where login is optional (undefined means a guest)
+  private optionalUserId(req: AuthenticatedRequest): string | undefined {
     const user = req.user as (AuthenticatedRequest['user'] & { userId?: unknown; id?: unknown; _id?: unknown }) | undefined;
     const userId = user?.userId ?? user?.id ?? user?._id ?? user?.sub;
-    if (!userId) throw new UnauthorizedException('Not authenticated');
-    return String(userId);
+    return userId ? String(userId) : undefined;
   }
 }

@@ -1,0 +1,1040 @@
+AI usage log - Mariam Mashoud
+
+================================================
+Date: 2026-11-30
+Student: Mariam Mashoud
+Tool: Claude
+Related Requirement: ACC-07 (planning ID ACC-13 / TASK-158: forgot password page)
+
+Prompt (summary of the conversation):
+Jira task ACC-13 (frontend only, bonus): the /forgot-password page, where a guest enters an
+email and gets a reset link. Uses POST /api/auth/forgot-password. Depends on FND-1, FND-2,
+FND-3 and FND-7, which are all merged in develop. Build it with the shared FormField,
+Spinner and API client, in a branch of its own, with tests.
+
+How the output was used:
+Added the page under src/app/(auth)/forgot-password (a server page with the title and a
+client form). The form checks the email like ForgotPasswordDto does, sends it trimmed, and
+shows the backend's own answer on success without saying whether an account exists. The
+backend's field errors show next to the email and other errors show above the buttons.
+"Back to login" and "Use a different email" let the guest leave without losing the form.
+
+Verification:
+9 new tests (validation, the request body, the same screen for any email, the fallback
+sentence, going back, field errors from the backend, a server error and unknown errors). The whole
+frontend suite (434), tsc and eslint pass. npm run build cannot run in my environment (no
+access to Google Fonts), so it is left to CI. Not yet checked in a browser.
+================================================
+
+================================================
+Date: 2026-11-30
+Student: Mariam Mashoud
+Tool: Claude
+Related Requirement: FLT-01, GEN-08 (FLT-15 / TASK-174: admin create airline page)
+
+Prompt (summary of the conversation):
+Jira task FLT-15 (frontend only, "build first"): the /admin/system/airlines/new page where
+an admin creates an airline profile (name, code and a logo, JPG or PNG, max 5 MB) with
+POST /api/airlines and POST /api/airlines/:id/logo. Depends on FND-1, FND-2, FND-3, FND-7
+and FND-8 (all merged).
+
+How the output was used:
+Added the page under src/app/(protected)/admin/system/airlines/new, built like the admin hotel
+page (HTL-15): a server page and a client form with name (30 characters), code (2 to 3
+capital letters or digits) and an optional description (100 characters). The backend's field
+errors, and its 409 for a taken name or code, show next to the right field. After creating,
+the page offers "Create an airline moderator" and "Create another airline".
+While reading the backend I found that POST /api/airlines/:id/logo is only open to the
+airline's own moderator (@Roles MODERATOR and an ownership check), so an admin would always
+get 403. I did not add a logo button that cannot work and did not change the backend. The
+page says that the logo is added by the airline's moderator, as the hotel page does for
+photos, and the PR asks the team leader how to handle it.
+
+Verification:
+15 new tests (validation, the request body, success and the next step, creating another one,
+a taken name or code, backend field errors, other errors, a second submit while saving).
+The whole frontend suite, tsc and eslint pass. npm run build cannot run in my environment
+(no access to Google Fonts), so it is left to CI. Not yet checked in a browser.
+================================================
+
+================================================
+Date: 2026-11-30
+Student: Mariam Mashoud
+Tool: Claude
+Related Requirement: ACC-07 (planning ID ACC-14 / TASK-159: reset password page)
+
+Prompt (summary of the conversation):
+Jira task ACC-14 (frontend only, bonus): the /reset-password page. It reads ?token= from the
+reset email link and sets a new password with POST /api/auth/reset-password. Depends on FND-1,
+FND-2, FND-3 and FND-7 (all merged).
+
+How the output was used:
+Added the page in the (public) group, where the README puts /reset-password (people open it
+from an email link, also while logged in). The server page reads the token from searchParams
+and passes it to a client form with the new password and a confirmation field. The checks
+mirror ResetPasswordWithTokenDto (8 characters, a letter and a digit, 72 bytes counted in
+UTF-8). Backend field errors show next to the field; a wrong, used or expired link (400)
+shows above the buttons with a link to /forgot-password. Without a token the page explains
+and links to /forgot-password. On success it shows the backend message and a link to /login.
+A test found that jsdom has no TextEncoder, so the byte length is counted with a small
+function instead of changing the Jest config.
+
+Verification:
+13 new tests (password rules at the boundaries, bytes vs characters, the request body, a bad
+link, field errors, a missing token, a second submit while saving). The whole frontend suite,
+tsc and eslint pass. npm run build cannot run in my environment (no Google Fonts), so it is
+left to CI. Not yet checked in a browser.
+================================================
+
+================================================
+Date: 2026-12-01
+Student: Mariam Mashoud
+Tool: Claude
+Related Requirement: ACC-07 (review fix for TASK-159 / PR #212)
+
+Prompt (summary of the conversation):
+Asked Claude to apply every open review comment on PR #212. The code comments (tests named
+after ACC-07, token parsing and network-error tests) were already fixed in ef0ce72; the PR
+also had a merge conflict in AI_PROMPTS.txt, so the automatic review could not run.
+
+How the output was used:
+Merged the latest develop into the branch. AI_PROMPTS.txt keeps develop's entries unchanged
+with this task's entries after them (nothing removed). No code changed.
+
+Verification:
+Only AI_PROMPTS.txt conflicted; no source or test file changed in the merge.
+================================================
+
+================================================
+Date: 2026-11-30
+Student: Mariam Mashoud
+Tool: Claude
+Related Requirement: FLT-08, FLT-09 (FLT-11 / TASK-170: airline policies page)
+
+Prompt (summary of the conversation):
+Jira task FLT-11 (frontend only): the /airline/policies page for an airline moderator. Extra
+baggage: price per extra bag (> 0) and max extra bags per passenger (>= 0). Cancellation
+tiers: days-before-departure threshold (unique, >= 0) and refund % (0 to 100), with add and
+remove rows. Uses PUT /api/airlines/:id/baggage-policy, PUT /api/airlines/:id/cancellation-policy
+and the airline id from /auth/me (providerId).
+
+How the output was used:
+Added the page under src/app/(protected)/airline/policies: a server page and a client
+component with two cards that save separately. It reads the moderator's airline with
+GET /api/airlines/:id (the endpoint the backend has for one airline) to fill the forms.
+The client checks mirror SetBaggagePolicyDto and SetCancellationPolicyDto; backend errors,
+also nested ones like rules.1.refundPercent, show next to their fields. Saving no tiers is
+allowed because the backend and FLT-09 say that no tier means a 0% refund. Tier rows are
+removed locally and only saved with the Save button, so there is no separate confirm dialog.
+
+Verification:
+22 new tests (both validations at their boundaries, the loaded values, the exact PUT bodies,
+add and remove tiers, no tiers, duplicate days, backend field errors, 403, a second submit
+while saving, no airline linked). The whole frontend suite, tsc and eslint pass. npm run build
+cannot run in my environment (no Google Fonts), so it is left to CI. Not yet checked in a browser.
+================================================
+
+================================================
+Date: 2026-11-30
+Student: Mariam Mashoud
+Tool: Claude
+Related Requirement: FLT-05, FLT-06, FLT-30 (FLT-13 / TASK-172: edit flight page)
+
+Prompt (summary of the conversation):
+Jira task FLT-13 (frontend only): /airline/flights/[id] where an airline moderator edits the
+times, the cabin prices and the seat counts of a Scheduled flight (seats cannot go below
+booked + held) and cancels the flight with a confirmation (GEN-03). Uses GET /api/flights/:id,
+PATCH /api/flights/:id, PATCH /api/flights/:id/cabins/:cabinId and POST /api/flights/:id/cancel.
+
+How the output was used:
+Added the page under src/app/(protected)/airline/flights/[id]: a server page and a client
+component with three cards (times, one form per cabin, cancel flight). I read the backend
+first: GET returns departureLocalTime and arrivalLocalTime in each airport's zone, so the
+fields are filled with those and only the changed times are sent; the arrival-after-departure
+check compares UTC with the existing localToUtcMs helper of the create page. The cancel button
+uses the shared ConfirmDialog and sends { confirm: true }. A flight that is not Scheduled shows
+a message and no forms (FLT-30).
+After the automatic review I changed three things: the page now refetches after a save without
+clearing the flight, so unsaved edits in the other forms are kept (GEN-14); the "departure in the
+past" check runs only when the departure was changed; and the airports can be changed with two
+pickers (a changed airport is sent with its time, and the backend's 409 is shown when there is a
+booking).
+
+Verification:
+29 new tests (times in UTC, airports, keeping unsaved edits, the booked + held boundary, the exact PATCH and POST bodies, only
+changed fields are sent, backend field errors, 409, the confirm dialog, a cancelled flight).
+The whole frontend suite, tsc and eslint pass. npm run build cannot run in my environment (no
+Google Fonts), so it is left to CI. Not yet checked in a browser.
+================================================
+
+================================================
+Date: 2026-11-30
+Student: Mariam Mashoud
+Tool: Claude
+Related Requirement: FLT-17, GEN-06 (FLT-2 / TASK-161: flight details page)
+
+Prompt (summary of the conversation):
+Jira task FLT-2 (frontend only): the public /flights/[id] page. It shows the airline, the
+flight number, the airports, the local departure and arrival times, the duration, each cabin
+with its price, seats left and baggage allowance, the airline's cancellation policy and a
+"Book" button. Uses GET /api/flights/:id. Guests who press Book go to login and come back.
+
+How the output was used:
+Added the page under src/app/(public)/flights/[id]: a server page (dynamic SSR, serverFetch,
+ApiError caught and not re-thrown, 404 and 400 go to the 404 page) and a presentational
+FlightDetails component. Times use the shared formatAirportDateTime with each airport's zone;
+the duration comes from the two UTC instants. Each cabin with seats left has a Book link to
+/flights/book?flight=<id>&cabin=<CABIN>; that page belongs to FLT-3 (another teammate) and its
+query is not decided yet, so the PR asks to confirm it. The guest return to the page after login
+is done by the (user) layout guard of /flights/book, not by this page.
+
+Verification:
+14 new tests (helpers, local times in each zone, cabins, Book links, sold out, tiers, no tiers,
+a cancelled flight, the page's 404 and error cases). The whole frontend suite, tsc and eslint
+pass. npm run build cannot run in my environment (no Google Fonts), so it is left to CI. Not
+yet checked in a browser.
+================================================
+
+================================================
+Date: 2026-11-30
+Student: Mariam Mashoud
+Tool: Claude
+Related Requirement: FLT-29, ACC-11 (FLT-14 / TASK-173: flight bookings and passengers page)
+
+Prompt (summary of the conversation):
+Jira task FLT-14 (frontend only): /airline/flights/[id]/bookings for an airline moderator.
+Per flight: the bookings (reference, passenger names, cabin, seats, status Confirmed or
+Cancelled), the seats remaining per cabin and the passenger list with "Export CSV". Uses
+GET /api/flights/:id/bookings and GET /api/flights/:id/passengers/export.
+
+How the output was used:
+Added the page under src/app/(protected)/airline/flights/[id]/bookings: a server page and a
+client component. I read the backend first: the list answers { flightNumber, cabinsRemaining,
+bookings[{ bookingReference, cabinClass, status, passengers[{ firstName, lastName, seatNumber }] }] },
+and the export answers text/csv. The table uses the shared BookingStatusBadge. apiFetch returns
+the CSV as text, which the page saves as a file named like the backend's. The backend's 403 (another
+airline's flight) and 404 are shown with the shared error state and a retry.
+
+Verification:
+8 new tests (the data, seats per cabin, rows with names, seats and status, an empty state, 403, 404
+with a retry, the exact export request and the saved file, a failed export, the edit link). The whole
+frontend suite, tsc and eslint pass. npm run build cannot run in my environment (no Google Fonts), so
+it is left to CI. Not yet checked in a browser.
+================================================
+
+================================================
+Date: 2026-11-30
+Student: Mariam Mashoud
+Tool: Claude
+Related Requirement: FLT-27 (optional) (FLT-16 / TASK-175: change flight page)
+
+Prompt (summary of the conversation):
+Jira task FLT-16 (frontend only, bonus): /bookings/flights/[id]/change, where a user changes their
+booking to another flight with a price quote. Uses GET /api/flight-bookings/:id/change-quote,
+PATCH /api/flight-bookings/:id/change-flight and GET /api/flight-bookings/:id/changes/:changeId.
+
+How the output was used:
+Added the page under src/app/(protected)/(user)/bookings/flights/[id]/change. I read the backend
+first: the booking comes from GET /flight-bookings/:id, other flights come from GET /flights/search
+(one search per leg, with the leg's own airports, the booked party and the booked cabin), the quote
+says current, proposed, difference and an outcome, and the PATCH needs confirm true. The user picks
+a date, a flight per leg, checks the price, and confirms. A same or lower fare is applied at once.
+A higher fare needs a card payment of the difference with a clientSecret, and the shared
+StripeCardForm only pays whole bookings (POST /api/payments). Following CLAUDE.md (do not write a page
+copy of a shared piece) the page does not send a change that needs payment: it shows the amount and
+says so, and the PR asks the team leader how to proceed. GET /changes/:changeId is only needed after
+that payment, so it is not called yet.
+
+Verification:
+14 new tests (search query, the change input, a confirmed-only booking, 404, date check, search
+results filtered by cabin, no flights, a lower fare change with the exact PATCH body, the same fare,
+a higher fare sends nothing, quote 400, change 409, choosing another flight clears the quote). The
+whole frontend suite, tsc and eslint pass. npm run build cannot run in my environment (no Google
+Fonts), so it is left to CI. Not yet checked in a browser.
+================================================
+
+================================================
+Date: 2026-11-30
+Student: Mariam Mashoud
+Tool: Claude
+Related Requirement: HTL-08, ACC-04 (HTL-9 / TASK-183: hotel moderator home)
+
+Prompt (summary of the conversation):
+Jira task HTL-9 (frontend only): /hotel, the hotel moderator's home with each room's status for a
+chosen date range (Available, Booked with reservation reference, Blocked) and links to the profile,
+policies, rooms and reservations. Uses GET /api/hotels/:id/availability and the providerId of /auth/me.
+
+How the output was used:
+Added src/app/(protected)/hotel/{page.tsx, hotel-home.tsx, hotel-home.test.tsx}. I read the backend
+RoomStatusQueryDto and RoomStatusPageDto first (startDate and endDate in YYYY-MM-DD, 10 rooms per
+page, periods per room with a reservation reference for BOOKED). The hotel id comes from the
+current user (providerId), as in the create-room page. Days with no period are shown as "Not open for
+booking", not given a status the backend did not send.
+
+Verification:
+13 new tests (default range, range checks, links, request path and page, the three statuses and the
+reference, pending payment, field errors, pagination, empty, error, no hotel linked, loading). The
+new tests, tsc and eslint pass. npm run build cannot run in my environment (no Google Fonts), so it
+is left to CI. Not yet checked in a browser.
+================================================
+
+================================================
+Date: 2026-11-30
+Student: Mariam Mashoud
+Tool: Claude
+Related Requirement: HTL-01, GEN-08 (HTL-10 / TASK-184: hotel profile page)
+
+Prompt (summary of the conversation):
+Jira task HTL-10 (frontend only): /hotel/profile, where the hotel moderator edits the hotel's name,
+address, city and country, description, photos (up to 5, JPG/PNG, 5 MB each), star class and
+amenities. Uses GET and PATCH /api/hotels/:id, POST /api/hotels/:id/images, the countries and cities
+pickers and the providerId of /auth/me.
+
+How the output was used:
+Added src/app/(protected)/hotel/profile/{page.tsx, hotel-profile.tsx, hotel-profile.test.tsx}. I
+read the backend UpdateHotelDto (all fields optional, country and city are ids, images is the list
+of URLs, at most 5) and the upload route (field "images", one JPG/PNG up to 5 MB each). The form
+follows the admin create-hotel form and reuses the shared pickers, FormField, ConfirmDialog and
+ImageUpload. Photos change on their own (upload, remove with a confirmation), so the Save button does
+not send them, and an upload refreshes only the photo list, never the form being edited.
+
+Verification:
+15 new tests (client checks and limits, the PATCH body, load, save with the exact body, field errors,
+an error no field shows, 403, amenities, photo removal with confirmation, upload as form data,
+wrong file type, load error, no hotel linked). The whole frontend suite, tsc and eslint pass. npm run
+build cannot run in my environment (no Google Fonts), so it is left to CI. Not yet checked in a browser.
+================================================
+
+================================================
+Date: 2026-12-01
+Student: Mariam Mashoud
+Tool: Claude
+Related Requirement: none (log housekeeping for PRs #209, #211-#219)
+
+Prompt (summary of the conversation):
+All my open PRs had a merge conflict in the shared AI_PROMPTS.txt, because each one
+appended an entry at its end. Asked Claude to move my entries to a personal log, as
+CLAUDE.md section 8 prefers, so the PRs stop conflicting.
+
+How the output was used:
+Merged the latest develop into each PR branch and took develop's AI_PROMPTS.txt unchanged.
+Moved the entries these PRs had added to the shared log, word for word, into this file.
+The same file is committed on every branch, so merging the PRs in any order does not
+conflict. My entries that were already on develop stay in AI_PROMPTS.txt. No code changed.
+
+Verification:
+On each branch: AI_PROMPTS.txt is identical to develop's, no entry was lost, and the
+frontend type-check and tests were run before pushing.
+================================================
+
+Date: 2026-12-01
+Student: Mariam Mashoud
+Tool: Claude
+Related Requirement: FLT-27 (FLT-16 / TASK-175: change flight page), PAY-01
+
+Prompt (summary of the conversation):
+The team leader sent a reminder on PR #217 and the review left the higher-fare case open:
+PATCH change-flight returns a Stripe clientSecret for the fare difference, but the shared
+StripeCardForm (PAYC-1) can only start a whole booking payment. Asked Claude to make all the
+changes so a higher fare can be paid and the change completed.
+
+How the output was used:
+Added StripePresetPaymentForm next to StripeCardForm in components/payments: it pays a
+clientSecret the backend already created, offers "Try again" on the same clientSecret after a
+card error, and calls onPaid once Stripe accepts the card. StripeCardForm itself is unchanged
+(only its Stripe/Elements setup moved into a small shared wrapper). The change page now sends the
+change for a higher fare too, shows the shared HoldCountdown and the card form for the
+difference, then follows GET /api/flight-bookings/:id/changes/:changeId until COMPLETED (success),
+EXPIRED or FAILED (booking unchanged, money refunded by the backend), with "Choose a flight again".
+When the 10-minute hold runs out the card form is removed. This touches a shared component, so it
+is flagged in the PR for the team leader and the PAYC-1 author.
+
+Verification:
+4 new tests for the shared form (pays the given clientSecret without calling the backend, retry
+after a declined card, incomplete card, Stripe not configured) and 5 new or updated page tests
+(PATCH body and payment step, polling until COMPLETED, FAILED message and restart, hold running
+out, 409 when a change is already waiting). The old test "a higher fare sends no change request"
+was replaced, because that behaviour was changed on purpose. tsc, eslint and the whole frontend
+suite pass. Not tested in a browser or against Stripe.
+ 
+================================================
+Date: 2026-11-08
+Student: Mariam Mashoud
+Tool: Claude
+Related Requirement: HTL-18 (TASK-58)
+ 
+Prompt (summary of the conversation):
+Help me implement HTL-18: hold all selected rooms together for 10 minutes as
+one PENDING_PAYMENT reservation, reject the whole request if any room overlaps
+a confirmed reservation, an unexpired hold or a blocked range, release unpaid
+holds when they expire, and validate that check-out is after check-in and
+check-in is not in the past.
+ 
+How the output was used:
+Used the generated HoldHotelBookingDto, RoomLock schema, HotelBookingsService
+and HotelBookingsController after reviewing them against HTL-18 and HTL-16.
+The service runs the overlap checks and the booking insert inside one MongoDB
+transaction, and updates a per-room lock document inside it so two concurrent
+holds on the same room cannot both succeed. An expired hold is ignored by the
+overlap check (holdExpiresAt <= now). The per-room adults rule was changed to
+"at least one adult in the whole reservation" to match HTL-16. Swagger
+documents the 201, 400, 404 and 409 responses.
+ 
+Verification:
+TypeScript type-check (tsc --noEmit) passed. Tested POST /api/hotel-bookings
+locally against MongoDB Atlas with a test hotel and 2 rooms: in Swagger 201
+(PENDING_PAYMENT, totalPrice 600), 409 on the same dates again, and 400 when
+check-out is before check-in; in Postman 201 and 409. A temporary fixed user id
+was used for local testing only and was not committed. (The auth guard and the
+expiry cron job were added afterwards, see the next entry.)
+ 
+================================================
+Date: 2026-11-13
+Student: Mariam Mashoud
+Tool: Claude
+Related Requirement: HTL-18 (TASK-58) - review fixes on PR #42
+ 
+Prompt (summary of the conversation):
+The team leader reviewed PR #42 and asked for 4 fixes: (1) every request
+returned 401, so add JwtAuthGuard, import AuthModule and use req.user.sub;
+(2) make sure every night of the stay is inside an available range; (3) reject
+invalid dates such as 2027-02-30 and timestamps with time zones, accepting only
+real YYYY-MM-DD dates; (4) implement hold expiry so expired holds become EXPIRED.
+ 
+How the output was used:
+Merged develop into the branch. Controller now uses @UseGuards(JwtAuthGuard)
+and req.user.sub; HotelBookingsModule imports AuthModule. Added a pure helper
+isStayFullyAvailable (assumes the end date of an available range is inclusive)
+used inside the transaction together with the existing blocked check. Added a
+pure parseCalendarDate helper and an @IsCalendarDate DTO decorator (the service
+re-checks the dates). Added HotelHoldExpiryService (@Cron every minute marks
+PENDING_PAYMENT holds with holdExpiresAt <= now as EXPIRED), ScheduleModule in
+AppModule and the @nestjs/schedule dependency.
+ 
+Verification:
+Unit tests for the two helpers pass (11 tests, jest). tsc --noEmit and oxlint
+show no errors in the changed files (tsc still reports errors in the existing
+hotels.service.spec.ts, not part of this PR). Not yet tested against MongoDB
+Atlas: the guarded endpoint, the availability check and the cron job must be
+tested locally after a real login.
+================================================
+================================================
+ 
+================================================
+Date: 2026-11-14
+Student: Mariam Mashoud
+Tool: Claude
+Related Requirement: FLT-22 (TASK-39)
+ 
+Prompt (summary of the conversation):
+Help me implement FLT-22 using our existing Flight (with Cabin seat counters) and
+FlightBooking schemas: atomically hold the requested seats only if enough remain,
+create a PENDING_PAYMENT booking held for 10 minutes, expire it automatically
+if payment does not happen, and never allow concurrent requests to book more
+seats than available. Guide me step by step in NestJS + MongoDB.
+ 
+How the output was used:
+Used the generated HoldFlightBookingDto, FlightBookingsService, FlightBookingsController,
+FlightBookingsModule and FlightHoldExpiryService after reviewing them against FLT-22.
+The seat check (totalSeats - bookedSeats - heldSeats >= requested seats) and the
+heldSeats increment happen in one atomic updateOne, so concurrent requests cannot
+oversell. Infants do not take a seat; for round trips the first leg is released if
+the second leg fails. The booking is created as PENDING_PAYMENT with
+holdExpiresAt = now + 10 minutes, and a @Cron job (every minute) marks expired
+holds as EXPIRED and releases their seats. After the leader's review the endpoint uses
+JwtAuthGuard (userId from the JWT payload), ApiCookieAuth and AuthModule; round trips
+are rejected unless the return flight is a different flight on the reverse route that
+departs after the outbound arrives; future passenger birth dates are rejected.
+ 
+Verification:
+Tested POST /api/flight-bookings/hold in Postman against a test flight with 2
+economy seats: 201 with PENDING_PAYMENT on the first hold, 409 when the seats
+were exhausted. Tested 401 without login, round-trip and future-birth-date 400 errors, validation errors (400) and the documented responses in
+Swagger. The TypeScript build compiles with no errors.
+================================================
+ 
+================================================
+Date: 2026-11-13 (updated 2026-11-16)
+Student: Mariam Mashoud
+Tool: Claude
+Related Requirement: FLT-19 (TASK-37) - passenger details and extra baggage
+ 
+Prompt (summary of the conversation):
+I asked how to implement FLT-19: the user enters each passenger's full name, date of birth and
+passport/ID number, optionally adds extra baggage per passenger up to the airline's maximum, and the
+baggage fee is added to the booking total. After FLT-22 was merged, the leader asked me to connect it to
+createHold(): use the airline baggage policy (FLT-08) and the cabin allowance (FLT-04) and add the fees.
+ 
+How the output was used:
+AI added PassengerDetailsDto (class-validator + Swagger), pure helpers in utils/baggage-fees.ts (policy
+check, per-passenger fee, total) and utils/birth-date.ts (strict YYYY-MM-DD, real day, not in the future),
+with jest specs. The helpers have no @nestjs imports because some existing suites on develop fail on an
+ES-module import error. For the leader's review I added calculateLegBaggageFees() and
+assertFreeBagsWithinAllowance() and called them from FlightBookingsService.createHold(): for each flight leg
+the free bags are checked against the cabin's freeBags and maxBagWeightKg, the extra bags against the
+airline's baggagePolicy (extraBagPrice, maxExtraBagsPerPassenger) and the cabin's max weight; a broken rule
+returns 400. The fees of all legs are saved in booking.baggageFees, kept apart from totalPrice (the seat
+fares) because PAY-01 already charges totalPrice + baggageFees, so adding them to totalPrice as well would
+charge the user twice. I reviewed the code and the tests.
+ 
+Verification:
+npx jest src/flight-bookings: 2 suites, 22 tests passed. tsc and oxlint report no errors in the
+flight-bookings files. Postman screenshots of the hold endpoint are attached to the PR.
+================================================
+ 
+================================================
+Date: 2026-11-16
+Student: Mariam Mashoud
+Tool: Claude
+Related Requirement: FLT-21 (TASK-38)
+ 
+Prompt (summary of the conversation):
+Help me implement FLT-21: show a booking summary (flight, passengers, baggage,
+total) before payment, for a flight booking created by FLT-22 (hold). It
+depends on FLT-19 (passenger details and baggage fees).
+ 
+How the output was used:
+Used the generated GET /api/flight-bookings/:id/summary endpoint (JwtAuthGuard,
+only the booking's owner can read it; 404 otherwise, 400 for an invalid id).
+FlightBookingsService.getSummary loads the booking, its outbound and optional
+return flight with airline and airport details, and a pure helper
+buildBookingSummary builds the response: flights (one segment per leg),
+passengers with their baggage, extra bag count and fees, and pricing where
+total = seat fares + baggage fees (the same amount PAY-01 charges). It also
+returns holdExpiresAt and canPay (pending booking whose hold has not ended).
+Baggage fees come from the booking's baggageFees field, which FLT-19 will fill
+when it is connected to the hold endpoint.
+ 
+Verification:
+6 jest tests for buildBookingSummary pass; tsc --noEmit and oxlint show no
+errors in the changed files. Postman screenshots are attached to the PR.
+ 
+================================================
+Date: 2026-11-08
+Student: Mariam Mashoud
+Tool: Claude
+Related Requirement: GEN-11 (TASK-103)
+ 
+Prompt (summary of the conversation):
+Help me implement GEN-11: flight bookings and hotel reservations follow
+Pending Payment -> Confirmed -> Completed, with Pending Payment -> Expired
+(hold timeout) and Confirmed -> Cancelled as the only other transitions. Build
+it standalone, without depending on FLT-22, HTL-18 or PAY-01.
+ 
+How the output was used:
+Used the generated shared helper (BookingStatus, the allowed-transition map,
+canTransitionBooking, assertBookingTransition, isTerminalBookingStatus and
+InvalidBookingTransitionError) and its unit tests after reviewing them against
+GEN-11. The helper has no framework dependency, so callers map the error to a
+409. Existing schemas and enums were not changed. Note: FlightBookingStatus on
+develop has HELD and no COMPLETED, so wiring flights to this helper needs a
+decision from the leader.
+ 
+Verification:
+New unit tests (9) pass, and tsc and oxlint pass. Five other existing test
+suites on develop (app, users, blog) fail on a Jest ES module issue that is
+unrelated to this change. The helper is not wired into the booking services
+yet, so no endpoint was tested in Swagger or Postman.
+ 
+Date: 2026-11-17
+Student: Mariam Mashoud
+Tool: Claude
+Related Requirement: GEN-11 (TASK-103) - review fixes on PR #44
+ 
+Prompt (summary of the conversation):
+The leader asked for three changes: add COMPLETED to FlightBookingStatus, remove
+the unused HELD and make PENDING_PAYMENT the schema default, and add two hourly
+jobs that move CONFIRMED bookings to COMPLETED (hotel reservations once checkOut
+has passed, flight bookings once their last flight has arrived, i.e. the return
+flight for round trips). Both jobs must filter on status CONFIRMED, and be
+registered in HotelBookingsModule and FlightBookingsModule.
+ 
+How the output was used:
+Used the generated changes after reviewing them. FlightBookingStatus now has
+COMPLETED and no HELD, default PENDING_PAYMENT (no code used HELD). New
+HotelCompletionService and FlightCompletionService run every hour with @Cron;
+the hotel job updates CONFIRMED reservations with checkOut <= now, the flight job
+finds CONFIRMED bookings whose last flight (returnFlight, else outboundFlight)
+has arrivalTime <= now and updates them with status CONFIRMED re-checked in the
+update, so a booking cancelled in between is never completed. Both are
+registered as providers in their modules. The policies spec used HELD as an
+example of a rejected status, so it now uses COMPLETED. develop was also merged
+into the branch (AI_PROMPTS.txt conflict resolved by keeping all entries).
+ 
+Verification:
+New unit tests for both jobs pass together with the 9 GEN-11 transition tests,
+and tsc passes (only the existing hotels.service.spec errors on develop remain).
+The jobs run on a schedule, so there is no endpoint to test in Swagger or Postman.
+================================================
+ 
+================================================
+Date: 2026-11-17
+Student: Mariam Mashoud
+Tool: Claude
+Related Requirement: FLT-22, HTL-16/18 - booking creation restricted to registered users (review on PR #44)
+ 
+Prompt (summary of the conversation):
+The leader asked that booking creation is only allowed for registered users:
+add RolesGuard and @Roles(UserRole.USER) next to JwtAuthGuard on the booking
+creation routes of flight-bookings.controller.ts and hotel-bookings.controller.ts,
+only on those routes (not the whole controllers), so moderator/admin booking
+management stays accessible.
+ 
+How the output was used:
+Used the generated change after reviewing it. POST /flight-bookings/hold and
+POST /hotel-bookings now have @UseGuards(RolesGuard) and @Roles(UserRole.USER)
+at method level; the class-level JwtAuthGuard still runs first. The existing
+RolesGuard was reused (401 when unauthenticated, 403 for MODERATOR/ADMIN). A 403
+response was added to the Swagger docs of both routes. The summary route was not
+changed.
+ 
+Verification:
+tsc passes (only the existing hotels.service.spec errors on develop remain).
+Expected: registered user 201, moderator/admin 403, no login 401.
+================================================
+ 
+================================================
+Date: 2026-11-16
+Student: Mariam Mashoud
+Tool: Claude
+Related Requirement: HTL-17 (TASK-57)
+ 
+Prompt (summary of the conversation):
+The leader tested HTL-17 together with PAY-01: PAY-01 already sets the hotel
+booking to CONFIRMED on the Stripe webhook and then calls its booking-confirmed
+hook, so my confirmAfterPayment() saw a Confirmed booking, returned early and
+created no reference and no notification. Help me change HTL-17 so PAY-01
+confirms and HTL-17 adds its part afterwards.
+ 
+How the output was used:
+Replaced confirmAfterPayment() with finalizeConfirmed(bookingId): one
+findOneAndUpdate on { _id, status: CONFIRMED, bookingReference: { $exists:
+false } } that sets the reference (retried on a duplicate key) and sends the
+BOOKING_CONFIRMED notification only if the update matched, so repeated webhooks
+do not notify twice. The service now implements OnModuleInit, injects
+PaymentsService and registers on onBookingConfirmed() for hotel bookings.
+HotelBookingsModule imports PaymentsModule and NotificationsModule and keeps the
+HTL-18 changes. Wrote unit tests for finalizeConfirmed and the hook.
+ 
+Verification:
+Wrote 8 jest tests for finalizeConfirmed and the hook registration (reference
+added and notification sent; filter matches only CONFIRMED without a reference;
+no notification when nothing matches; invalid id; retry on duplicate key;
+notification failure does not undo the confirmation; the hook ignores flight
+bookings). They pass, and tsc --noEmit and oxlint show no errors in the changed
+files, on a local merge of this branch with PAY-01 (#72), because PaymentsService
+is not in develop yet. The PR will compile on develop once #72 is merged.
+ 
+Follow-up (2026-11-17): the leader also suggested a small hourly job as a safety
+net. HotelBookingConfirmationService.finalizeMissedConfirmations() (@Cron every
+hour) finds CONFIRMED hotel reservations without a bookingReference (e.g. the
+server restarted right after payment, or the hook failed) and calls
+finalizeConfirmed for each, so it gets its reference and notification. Errors on
+one reservation are logged and do not stop the others. 3 new unit tests cover it.
+develop was merged into the branch (AI_PROMPTS.txt and hotel-bookings.module.ts
+conflicts resolved by keeping both sides). The hook name/shape from PAY-01 (#71)
+still has to be checked once #71 is merged.
+================================================
+ 
+================================================
+Date: 2026-11-18
+Student: Mariam Mashoud
+Tool: Claude
+Related Requirement: FLT-23 (TASK-40) - flight confirmation, booking reference and PDF e-ticket
+ 
+Prompt (summary of the conversation):
+Help me implement FLT-23: after successful payment the flight booking is
+Confirmed (done by PAY-01), the held seats become booked seats, a unique booking
+reference is generated, a confirmation page is available, an in-app notification
+with the booking details is sent, and the user can download an e-ticket (PDF).
+Use the onBookingConfirmed hook of PAY-01 (PaymentsService), the same way as HTL-17.
+ 
+How the output was used:
+Used the generated code after reviewing it against FLT-23 and PAY-01.
+FlightBookingConfirmationService registers on PaymentsService.onBookingConfirmed
+(flight bookings only). finalizeConfirmed gives a CONFIRMED booking without a
+reference a unique FLT-XXXXXXXX reference in one atomic update (so a repeated
+webhook changes nothing), turns the held seats into booked seats on the outbound
+and return flight (infants have no seat), and sends the BOOKING_CONFIRMED
+notification. If the seats cannot be converted, the reference is removed and the
+already converted seats are put back so a retry starts clean. A notification
+failure never undoes the confirmation. An hourly job finishes CONFIRMED bookings
+that still have no reference (server restart or failed hook), as in HTL-17.
+New owner-only endpoints: GET /flight-bookings/:id/confirmation (summary plus
+reference) and GET /flight-bookings/:id/e-ticket (PDF made with pdfkit, added to
+package.json). Both return 409 until the booking is confirmed.
+ 
+Verification:
+New unit tests (confirmation service, reference generator, PDF) pass together with
+the other flight-bookings tests, and tsc and oxlint show no errors in the changed
+files. Not tested end to end against Stripe; the hook is covered with mocks.
+ 
+================================================
+Date: 2026-11-18
+Student: Mariam Mashoud
+Tool: Claude
+Related Requirement: FLT-26 (TASK-42) - user flight cancellation and policy-based refund
+ 
+Prompt (summary of the conversation):
+Help me implement FLT-26: a registered user cancels their own Confirmed flight
+booking any time before departure, after viewing the refund amount computed from
+the airline tiers (FLT-09) and confirming. The booking becomes Cancelled, its
+seats return to inventory and a refund is created (PAY-03). Cancellation after
+departure is blocked. Dependencies: FLT-23, FLT-09, PAY-03.
+ 
+How the output was used:
+Used the generated code after reviewing it against FLT-26, FLT-09 and PAY-03.
+GET /flight-bookings/:id/cancellation-quote shows the refund (refundQuote() from
+PAY-03 with the airline cancellationPolicy rules of FLT-09 and the whole days
+left until the outbound flight departs). POST /flight-bookings/:id/cancel needs
+{ "confirm": true } and only works for the owner's CONFIRMED booking before
+departure (409 otherwise). Cancelling is one atomic update (CONFIRMED ->
+CANCELLED, checked with assertBookingTransition from GEN-11), so a second request
+at the same time does nothing; then the seats go back (booked seats, or held seats
+if FLT-23 did not convert them yet; infants have no seat), the refund is created
+with RefundsService.issueRefund (a 0% tier creates none) and a BOOKING_CANCELLED
+notification is sent. If the refund cannot be created, the booking stays cancelled
+and the response carries a warning. The refund follows the tiers of the airline of
+the outbound flight. This PR is based on FLT-23 (#140), which adds the booking
+reference and the held -> booked seat conversion.
+ 
+Verification:
+New unit tests (18) pass and tsc and oxlint show no errors in the changed files.
+Not tested end to end against Stripe; the refund call is covered with mocks.
+ 
+Date: 2026-11-19
+Student: Mariam Mashoud
+Tool: Claude
+Related Requirement: FLT-23 (review fixes on PR #140)
+ 
+Prompt (summary of the conversation):
+The reviewer (Hana) asked for two changes on PR #140: (1) seat inventory: the
+modifiedCount check always succeeds because Mongoose updates updatedAt, so a booking
+could be confirmed without converting held seats into booked seats (double booking
+risk); use $elemMatch in the update filter and verify matchedCount; (2) e-ticket:
+show the airport name and IATA code instead of the airport database ID.
+ 
+How the output was used:
+The held->booked update now filters on the flight AND a cabin with enough held seats
+($elemMatch on cabinClass and heldSeats >= seats) and checks matchedCount, so it fails
+(and the earlier conversions are rolled back) when no seat could be converted. The
+rollback filter also requires enough booked seats. The e-ticket prints "airport name
+(IATA code)" for departure and arrival.
+ 
+Verification:
+Confirmation service tests pass (12), including a new test where nothing matches but
+modifiedCount is 1 (updatedAt): the confirmation now fails. tsc shows no new errors.
+ 
+================================================
+Date: 2026-11-18
+Student: Mariam Mashoud
+Tool: Claude
+Related Requirement: FLT-27 (TASK-43) - confirmed flight change with fare adjustment (bonus)
+ 
+Prompt (summary of the conversation):
+Help me implement FLT-27: a registered user can change the date or flight of a
+Confirmed flight booking (same route and cabin), paying any fare difference via
+Stripe or receiving a refund of a lower fare, subject to seat availability.
+Dependencies: FLT-26, FLT-22, PAY-01, PAY-03.
+ 
+How the output was used:
+Used the generated code after reviewing it against FLT-27 and the existing
+payment code. GET /flight-bookings/:id/change-quote and POST
+/flight-bookings/:id/change (confirm: true) work for the owner's CONFIRMED booking
+with a booking reference, before departure. The new flight must fly the same route
+as the one it replaces (the return flight must depart after the outbound arrives),
+be bookable (scheduled, airline active) and have the booked cabin. The whole
+booking is priced again on the final flights with the FLT-22 / FLT-19 rules and
+compared with the current total. Same or lower price: the change is applied at once
+(seats of the new flights are held atomically, then the old seats go back and the
+new ones become booked) and a lower fare is refunded with a new
+RefundsService.issueFareDifferenceRefund (the payment stays Succeeded, so FLT-26
+still works later). Higher price: the new seats are held for 10 minutes, a separate
+Stripe PaymentIntent for the difference is created (PaymentsService.createFarePayment)
+and the booking only changes when the Stripe webhook reports it paid (checked for
+amount and time; otherwise the payment is refunded and the seats released). Unpaid
+changes expire after 10 minutes (cron). A booking can have one change waiting for
+payment at a time (partial unique index). FLT-26 now refunds from the current
+booking total (capped at the original payment). Checked by me: PAY-01 / PAY-03
+behaviour is unchanged (existing tests still pass).
+ 
+Verification:
+New unit tests (service, utils, payments and refunds additions) pass, and the full
+suite passes on Node 24 except blog.service.spec, which already failed before this
+change. tsc and oxlint show no errors in the changed files. Not tested end to end
+against Stripe (no keys here): the Stripe calls are covered with mocks.
+ 
+Date: 2026-11-19
+Student: Mariam Mashoud
+Tool: Claude
+Related Requirement: FLT-27 (review fixes on PR #143)
+ 
+Prompt (summary of the conversation):
+The reviewer (Hana) asked for two changes on PR #143: (1) remove index: true from
+the booking field in flight-change.schema.ts to prevent a duplicate index definition
+and protect the unique pending-change constraint; (2) fix the immediate-change
+response, which showed PENDING_PAYMENT although the change had already been applied.
+ 
+How the output was used:
+Removed index: true from the booking field; the partial unique index on booking
+(only one PENDING_PAYMENT change per booking) is now the only index on that key. A
+change that is applied at once (same or lower fare) now answers with status COMPLETED
+instead of the stale in-memory PENDING_PAYMENT.
+ 
+Verification:
+Added status assertions to the three immediate-change tests (lower fare, same fare,
+refund warning); they failed before the fix and pass now (36 tests in the flight
+change spec). tsc and prettier show no errors in the changed files.
+ 
+Date: 2026-11-18
+Student: Mariam Mashoud
+Tool: Claude
+Related Requirement: ACC-17 (TASK-24) - admin read-only booking overview
+ 
+Prompt (summary of the conversation):
+Help me implement ACC-17: an admin can view a read-only list of all flight and
+hotel bookings (reference, user, provider, dates, amount, status), filterable by
+type, status and date range. Dependencies: FLT-23, HTL-17.
+ 
+How the output was used:
+Used the generated code after reviewing it against ACC-17 and the existing
+ACC-14 accounts list (same style: admin-only guards, GEN-05 page size 10).
+GET /admin/bookings (admin only, 401/403 otherwise) merges flight bookings and
+hotel reservations, newest first, with the total of both. Filters: type (flight
+or hotel), status (the GEN-11 statuses) and from/to. Each row has type, id,
+reference (null until payment confirmed the booking), user (name, email),
+provider (hotel or airline name), start and end date (check-in/check-out, or
+first departure and last arrival), amount (flights: fares plus baggage fees, the
+amount PAY-01 charges) with currency, status and createdAt. The requirement does
+not say which date the "date range" is about, so from/to filter the date the
+booking was created (whole days, UTC); this is stated in the Swagger description
+and the PR. Nothing is written to the database; only find and count are used.
+The reference of flight bookings is filled by FLT-23 (#140); until it is merged
+the flight rows show a null reference.
+ 
+Verification:
+New unit tests (17) pass and tsc and oxlint show no errors in the changed files.
+Tested in Postman and Swagger with an admin account (see the PR).
+ 
+=========================================Date: 2026-11-19
+Student: Mariam Mashoud
+Tool: Claude
+Related Requirement: ITN-28 (Itineraries) - export or print an itinerary as PDF (bonus)
+
+Prompt (summary of the conversation):
+Help me implement ITN-28: the system shall allow a user to export or print an
+itinerary as PDF. Dependency: ITN-03 (itinerary details).
+
+How the output was used:
+Used the generated code after reviewing it against ITN-28 and ITN-03. New endpoint
+GET /itineraries/:id/pdf for the logged-in owner only (401 without login; 404 for a
+missing, invalid or someone else's itinerary, with the same answer so ids cannot be
+probed). The PDF has the title, countries, first and last date, and for every day
+its date, city, notes and activities (time, name, description, cost), with page
+numbers; long itineraries continue on more pages. By default the file is
+downloaded; ?inline=true opens it in the browser so it can be printed (any other
+value is a 400 in the GEN-02 format). The file name is a safe ASCII name made from
+the title. The PDF is built like the FLT-23 e-ticket (pdfkit), read only, no data is
+changed. Limitation: the standard PDF font only draws Latin-1, so characters such as
+Arabic are shown as "?" (documented in Swagger).
+
+Verification:
+New unit tests (23) pass, and tsc and oxlint show no errors in the new files. A
+sample PDF was rendered and checked visually. Tested in Postman (see the PR).
+ 
+================================================
+Date: 2026-11-18
+Student: Mariam Mashoud
+Tool: Claude
+Related Requirement: BON-02 (TASK-favourites) - hotel and public-itinerary favourites (bonus)
+ 
+Prompt (summary of the conversation):
+Help me implement BON-02: a registered user can save hotels and public
+itineraries to a favourites list and view it. Dependencies: HTL-11, ITN-21.
+ 
+How the output was used:
+Used the generated code after reviewing it against BON-02 and the existing hotel
+(HTL-02) and public itinerary (ITN-20) rules. New favourites module with
+PUT /favourites/:type/:id (save; saving twice changes nothing), DELETE
+/favourites/:type/:id and GET /favourites (newest first, 10 per page with GEN-05,
+optional ?type=hotel|itinerary), all for registered users only (401 without
+login, 403 for other roles) and each user only sees and changes their own list. Only
+an active hotel or a Public, non-hidden itinerary can be saved (404 otherwise).
+The list shows name, stars, rating and first photo for hotels and title, countries
+and start date for itineraries. If an item becomes unavailable later (hotel
+deactivated, itinerary made private or hidden, or deleted) it stays in the list as
+available: false without details, so a private itinerary is never leaked and the
+user can still remove it. A unique index (user, type, item) prevents duplicates
+even for two requests at the same time (upsert).
+ 
+Verification:
+New unit tests (14) pass and tsc and oxlint show no errors in the changed files.
+Tested in Postman (see the PR).
+ 
+================================================
+Date: 2026-11-18
+Student: Mariam Mashoud
+Tool: Claude
+Related Requirement: BON-01 (Accounts & Admin) - admin analytics: bookings and revenue per provider (bonus)
+ 
+Prompt (summary of the conversation):
+Help me implement BON-01: the system shall provide an admin analytics dashboard
+showing bookings and revenue per provider over a selected period. Dependency: ACC-17.
+ 
+How the output was used:
+Used the generated code after reviewing it against BON-01 and the ACC-17 booking
+overview. New admin-only endpoint GET /admin/analytics/providers with optional type
+(flight = airlines, hotel = hotels), from and to (whole days, UTC, by the date the
+booking was created; no dates = all time) and page (10 per page, GEN-05). One row per
+provider with bookings, cancelled, revenue and average booking value, highest revenue
+first, plus a summary of all providers of the selection. Bookings and revenue count
+confirmed and completed bookings only; cancelled bookings are counted separately and
+are not revenue. A flight booking belongs to the airline of its outbound flight, and
+the flight amount is seat fares plus baggage fees (the amount PAY-01 charges). The
+numbers are calculated in the database (aggregation), so no booking is loaded one by
+one. The endpoint only reads data. 401 without login, 403 for non-admins.
+ 
+Verification:
+New unit tests (16) pass, and tsc and oxlint show no errors in the changed files.
+Tested in Postman (see the PR).
+================================================
+ 
+================================================
+Date: 2026-11-19
+Student: Mariam Mashoud
+Tool: Claude
+Related Requirement: FLT-19 / FLT-21 (review request: POST /api/flight-bookings)
+
+Prompt (summary of the conversation):
+The reviewer (Hana) said the endpoint POST /api/flight-bookings from the requirements
+table does not exist and asked me to add it. In develop the same step (passenger
+details, baggage, seat hold) is POST /api/flight-bookings/hold.
+
+How the output was used:
+Checked in develop that no POST /api/flight-bookings existed, then registered the
+existing handler on both paths (@Post(['', 'hold'])): POST /api/flight-bookings and
+the old POST /api/flight-bookings/hold, with the same body, response, guards and
+role check. No new logic and no change for existing clients. Swagger summary updated.
+
+Verification:
+New controller spec (2 tests): both paths are registered on the one handler, and it
+creates the booking for the logged-in user. Whole flight-bookings test folder passes
+(118 tests). Tested in Postman (see the PR).
+================================================
+ 
+================================================
+Date: 2026-11-27
+Student: Mariam Mashoud
+Tool: Claude
+Related Requirement: GEN-16 (FND-7 / TASK-139: shared loading, success and error feedback)
+
+Prompt (summary of the conversation):
+Jira task FND-7 (frontend only, depends on FND-1): loading states (skeletons or
+spinners), success toasts ("Saved") and error messages with a recovery option (retry,
+go back), as shared components that the feature pages reuse.
+
+How the output was used:
+Added frontend/src/components/feedback/ with Spinner, LoadingState (spinner, skeleton
+rows or card), ErrorState (title and message from the ApiError, Try again that shows a
+spinner while it runs, Go back link or browser back) and a ToastProvider with
+useToast() (success, error, info, optional action such as Retry, auto close after 4 s
+or 8 s for errors). Added the shadcn-style Skeleton to components/ui. No new library:
+the toast is written with React context and the existing Neobrutalism theme tokens.
+Mounted the ToastProvider in the root layout and added app/error.tsx and app/loading.tsx
+as the default error and loading pages. Added a GEN-16 section to /design-system.
+ErrorState shows only an ApiError's message; any other error gets a generic text, so
+raw technical errors are not shown to users.
+
+Verification:
+18 new tests (components/feedback/feedback.test.tsx plus one design-system test); the
+whole frontend suite passes (144 tests), tsc and eslint are clean. npm run build could
+not be run in my environment because it cannot reach Google Fonts, so it is left to CI.
+Related Requirement: FLT-27 (optional) (BE-8: rename the change route)
+
+Prompt (summary of the conversation):
+Task BE-8 from Jira (approved by the team leader on 2026-11-25): the flight change
+endpoint must be PATCH /api/flight-bookings/:id/change-flight instead of
+POST /api/flight-bookings/:id/change, because the path and method in the project PDF
+differ from the code. Update the controller, Swagger, tests and docs together.
+
+How the output was used:
+Changed the one handler decorator from @Post(':id/change') to @Patch(':id/change-flight')
+(same body, guards, role check, response codes and service call). Updated the Swagger
+text that mentioned the old route (the changeId parameter) and the two places in the
+README that listed it. GET :id/change-quote and GET :id/changes/:changeId are not
+changed. There is no docs/postman folder in develop yet, so there was no Postman
+collection to update.
+
+Verification:
+3 new controller spec tests: the route is PATCH :id/change-flight, nothing answers on
+POST :id/change any more, and the handler passes the user, booking id and body to the
+change service. Whole flight-bookings test folder passes (125 tests), oxlint clean.
+================================================
+ 
+================================================
+Date: 2026-11-27
+Student: Mariam Mashoud
+Tool: Claude
+Related Requirement: GEN-12 (FND-10 / TASK-142: shared reference-data pickers)
+
+Prompt (summary of the conversation):
+Jira task FND-10 (frontend only, depends on FND-1 and BE-1): airport, country, city
+and currency pickers from the seeded data. Airports from GET /api/airports, countries
+and cities from the new endpoints, currencies from a frontend copy of the backend's
+fixed SupportedCurrency list (agreed decision, no new endpoint).
+
+How the output was used:
+Added frontend/src/components/reference-data/: AirportPicker, CountryPicker, CityPicker
+(optionally only the cities of one country) and CurrencyPicker, built on one accessible
+labelled select with loading, "Try again" and backend field-error states. The countries
+and cities endpoints are paginated with page size 10, so the loaders read every page and
+cache the result for the session; a failed request is not cached. Because the backend
+uses both ids and codes, each picker has a valueKey prop (airports iataCode or id,
+countries code or id, cities cityId or id) and onChange also returns the whole record.
+The currency list is in currencies.ts and a test compares it with the backend enum, so
+the two cannot drift apart. The components do not depend on the FND-7 feedback
+components, which are in a separate PR. Added a GEN-12 section to /design-system
+(a client demo that loads the real lists) so the pickers can be tried and screenshotted.
+
+Verification:
+24 new tests (API loaders and cache, the four pickers, the currency list against the
+backend enum); the whole frontend suite passes (149 tests), tsc and eslint are clean.
+Not checked against the running backend or in a browser, and npm run build cannot run
+in my environment (no access to Google Fonts), so it is left to CI.
+================================================
+ 
+================================================
+Date: 2026-11-30
+Student: Mariam Mashoud
+Tool: Claude
+Related Requirement: FLT-03, FLT-04, FLT-02, GEN-06 (FLT-12 / TASK-171: create flight page)
+
+Prompt (summary of the conversation):
+Jira task FLT-12 (frontend only, "build first"): the /airline/flights/new page for airline
+moderators. Flight number, departure and arrival airport from the predefined list,
+departure and arrival date-times in each airport's local time, and cabins from Economy,
+Premium Economy, Business and First (each once) with seats, price, free bags and maximum kg
+per bag. Errors to show: same airports, arrival not after departure, past departure and a
+duplicate flight number that day. Two calls: POST /api/flights, then POST
+/api/flights/:id/cabins. Depends on FND-1, FND-2, FND-3, FND-7 and FND-10 (all merged).
+
+How the output was used:
+Added the page under src/app/(protected)/airline/flights/new: a server page and a client form
+that reuses AirportPicker, FormField, the feedback components and apiFetch. A small helper
+(local-time.ts) turns an airport-local time into UTC with Intl so the form can check
+"arrival after departure (compared in UTC)" and "departure in the past" before sending, as
+the backend does. The backend's messages for the flight (same airports, arrival, past
+departure, duplicate number) are shown next to their fields. If the flight is created but a
+cabin fails, the flight is kept and only the missing cabins are sent again. My first version
+also required at least one cabin; the automatic PR review pointed out that this is not in
+FLT-03 or FLT-04 (and CLAUDE.md says not to invent rules), so it was removed.
+
+Verification:
+23 new tests (the checks, the local-to-UTC helper, the request bodies, a flight without
+cabins, the duplicate number and past-departure errors, the field errors, a cabin that fails
+and is retried without creating the flight again, and a second submit while saving). Two
+tests caught real mistakes: the duplicate-number message was not matched to its field, and
+the form could be submitted again while it was saving; both are fixed. The whole frontend
+suite (448), tsc and eslint pass. npm run build cannot run in my environment (no access to
+Google Fonts), so it is left to CI. Not yet checked in a browser.
+================================================

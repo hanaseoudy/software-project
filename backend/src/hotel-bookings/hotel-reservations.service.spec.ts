@@ -12,6 +12,7 @@ import {
   ReservationViewStatus,
 } from './dto/reservation-views.dto';
 import { HotelReservationsService } from './hotel-reservations.service';
+import { ReviewsService } from './reviews.service';
 import { HotelBooking } from './schemas/hotel-booking.schema';
 
 const execResult = <T>(value: T) => ({ exec: () => Promise.resolve(value) });
@@ -35,6 +36,7 @@ describe('HotelReservationsService (HTL-20 / HTL-22)', () => {
   const roomModel = { find: jest.fn() };
   const userModel = { find: jest.fn() };
   const refunds = { findByBooking: jest.fn() };
+  const reviews = { findMineForReservation: jest.fn() };
   const assignmentModel = { exists: jest.fn() };
 
   const userId = new Types.ObjectId();
@@ -89,6 +91,7 @@ describe('HotelReservationsService (HTL-20 / HTL-22)', () => {
         { provide: getModelToken(User.name), useValue: userModel },
         { provide: getModelToken(ModeratorAssignment.name), useValue: assignmentModel },
         { provide: RefundsService, useValue: refunds },
+        { provide: ReviewsService, useValue: reviews },
       ],
     }).compile();
     service = moduleRef.get(HotelReservationsService);
@@ -227,6 +230,25 @@ describe('HotelReservationsService (HTL-20 / HTL-22)', () => {
       expect(refunds.findByBooking).toHaveBeenCalledWith('hotel', cancelled._id);
     });
 
+    it("includes the guest's own review so it can be edited or deleted (HTL-23)", async () => {
+      const completed = booking({ status: 'COMPLETED' });
+      const review = { id: 'rv1', reservationId: completed._id.toString(), hotelId: hotelId.toString(), rating: 4, comment: 'Clean' };
+      bookingModel.findOne.mockReturnValue({ lean: () => execResult(completed) });
+      reviews.findMineForReservation.mockResolvedValue(review);
+      lookups();
+      const details = await service.getMine(userId.toString(), completed._id.toString(), NOW);
+      expect(details.review).toEqual(review);
+      expect(reviews.findMineForReservation).toHaveBeenCalledWith(userId.toString(), completed._id);
+    });
+
+    it('shows review null when the guest has not reviewed the reservation', async () => {
+      bookingModel.findOne.mockReturnValue({ lean: () => execResult(booking()) });
+      reviews.findMineForReservation.mockResolvedValue(null);
+      lookups();
+      const details = await service.getMine(userId.toString(), new Types.ObjectId().toString(), NOW);
+      expect(details.review).toBeNull();
+    });
+
     it('shows refund null when the reservation has no refund', async () => {
       bookingModel.findOne.mockReturnValue({ lean: () => execResult(booking()) });
       refunds.findByBooking.mockResolvedValue(null);
@@ -235,14 +257,45 @@ describe('HotelReservationsService (HTL-20 / HTL-22)', () => {
       expect(details.refund).toBeNull();
     });
 
-    it('looks the reservation up by id AND owner, and only among real reservations', async () => {
+    it('looks the reservation up by id AND owner, among held (HTL-18) and real reservations, never expired ones', async () => {
       bookingModel.findOne.mockReturnValue({ lean: () => execResult(null) });
       const id = new Types.ObjectId();
       await service.getMine(userId.toString(), id.toString(), NOW).catch(() => undefined);
       const filter = bookingModel.findOne.mock.calls[0][0];
       expect(filter._id).toEqual(id);
       expect(filter.user).toEqual(userId);
-      expect(filter.status.$in).toEqual(['CONFIRMED', 'COMPLETED', 'CANCELLED']);
+      expect(filter.status.$in).toEqual(['PENDING_PAYMENT', 'CONFIRMED', 'COMPLETED', 'CANCELLED']);
+      expect(filter.status.$in).not.toContain('EXPIRED');
+    });
+
+    it('HTL-18 / PAY-02: returns a held reservation with its status and holdExpiresAt for the checkout summary', async () => {
+      const holdExpiresAt = new Date('2026-11-10T09:40:00.000Z');
+      const held = booking({ status: 'PENDING_PAYMENT', bookingReference: undefined, policiesAcceptedAt: undefined, holdExpiresAt });
+      bookingModel.findOne.mockReturnValue({ lean: () => execResult(held) });
+      refunds.findByBooking.mockResolvedValue(null);
+      lookups();
+      const details = await service.getMine(userId.toString(), held._id.toString(), NOW);
+      expect(details).toMatchObject({
+        status: 'PENDING_PAYMENT',
+        holdExpiresAt: '2026-11-10T09:40:00.000Z',
+        bookingReference: null,
+        policiesAcceptedAt: null,
+        totalPrice: 660,
+        nights: 3,
+        adults: 3,
+        children: 1,
+      });
+      expect(details.rooms).toHaveLength(2);
+    });
+
+    it('HTL-18: holdExpiresAt is null once the reservation is no longer waiting for payment', async () => {
+      const paid = booking({ holdExpiresAt: new Date('2026-11-10T09:40:00.000Z') });
+      bookingModel.findOne.mockReturnValue({ lean: () => execResult(paid) });
+      refunds.findByBooking.mockResolvedValue(null);
+      lookups();
+      const details = await service.getMine(userId.toString(), paid._id.toString(), NOW);
+      expect(details.status).toBe('CONFIRMED');
+      expect(details.holdExpiresAt).toBeNull();
     });
 
     it('returns 404 for another guest\'s reservation or an unknown id', async () => {

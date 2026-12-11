@@ -83,6 +83,33 @@ export class FavouritesController {
     return this.favouritesService.list(req.user!.sub, query);
   }
 
+  @Get(':type/:id')
+  @ApiOperation({
+    summary: 'BON-02: is this hotel or itinerary in your favourites?',
+    description:
+      'For the Save button on a hotel page or a public itinerary page: one check instead of reading the whole list. favourite is true when it is saved (also when the item is no longer available), false otherwise.',
+  })
+  @ApiParam({ name: 'type', enum: ['hotel', 'itinerary'] })
+  @ApiParam({ name: 'id', description: 'Hotel id or itinerary id' })
+  @ApiOkResponse({
+    description: 'Saved or not',
+    schema: {
+      example: { type: 'hotel', id: '665f1c2e8b3c4a0012345678', favourite: true },
+    },
+  })
+  @ApiBadRequestResponse({ description: 'Invalid type or id' })
+  @ApiUnauthorizedResponse({ description: 'Not authenticated' })
+  @ApiForbiddenResponse({
+    description: 'Only registered users have favourites',
+  })
+  status(
+    @Req() req: AuthenticatedRequest,
+    @Param('type') type: string,
+    @Param('id') id: string,
+  ) {
+    return this.favouritesService.status(req.user!.sub, type, id);
+  }
+
   @Put(':type/:id')
   @HttpCode(200)
   @ApiOperation({

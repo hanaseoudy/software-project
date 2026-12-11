@@ -18,6 +18,8 @@ import {
 } from '@nestjs/common';
 import {
   ApiBody,
+  ApiExtraModels,
+  getSchemaPath,
   ApiConsumes,
   ApiCookieAuth,
   ApiCreatedResponse,
@@ -46,6 +48,8 @@ import {
   MAX_IMAGE_SIZE_BYTES,
 } from '../uploads/uploads.constants';
 import type { UploadedImage } from '../uploads/uploads.service';
+
+import { PaginationQueryDto, PaginatedResponseDto } from '../common/pagination/pagination';
 
 const activityImageOptions = imageUploadOptions(ImageCategory.ACTIVITY);
 
@@ -91,6 +95,22 @@ const errors = (
 @Controller()
 export class ActivitiesController {
   constructor(private readonly activities: ActivitiesService) {}
+
+  @Get('itineraries/:id/days/:dayId/activities')
+  @ApiOperation({ summary: 'List owned day activities (ITN-5 / ITN-10)', description: 'Private and Public itineraries are owner-only here. Timed activities first, ordered by time then ID; untimed activities last by ID. Read-only snapshot, ten rows per page.' })
+  @ApiParam({ name: 'id', description: 'Owned itinerary ObjectId' })
+  @ApiParam({ name: 'dayId', description: 'Day ObjectId belonging to the itinerary' })
+  @ApiQuery({ name: 'page', required: false, type: Number, description: 'Positive integer, defaults to 1; page size 10' })
+  @ApiExtraModels(PaginatedResponseDto, ActivityResponseDto)
+  @ApiOkResponse({ schema: { allOf: [
+    { $ref: getSchemaPath(PaginatedResponseDto) },
+    { properties: { items: { type: 'array', items: { $ref: getSchemaPath(ActivityResponseDto) } } } },
+  ] } })
+  @errors('Malformed itinerary/day ID or invalid page')
+  list(@Req() req: AuthenticatedRequest, @Param('id') id: string,
+    @Param('dayId') dayId: string, @Query() query: PaginationQueryDto) {
+    return this.activities.list(req.user!.sub, id, dayId, query.page ?? 1);
+  }
 
   @Get('activities/:id')
   @ApiOperation({

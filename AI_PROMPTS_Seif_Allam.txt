@@ -1,4 +1,27 @@
 ================================================
+
+Task: TASK-213 [ITN-8] / ITN-26 — Itinerary Flight Search
+Date: 2026-12-11
+Student: Seif Allam
+AI tool: OpenAI Codex
+
+Prompt summary:
+Implement the authenticated owner-only dynamic SSR itinerary flight-search route at
+/itineraries/[id]/flights using the verified itinerary-flight backend contract, AirportPicker,
+FLT-1 results and booking flow; add overview navigation, tests, verification and no backend changes.
+
+How the output was reviewed and used:
+Inspected CLAUDE.md, AGENTS.md, official requirements, backend controller/DTO/service/response,
+airport reference data, FLT-1 search/results/detail/booking flow, itinerary overview and shared
+feedback/auth/UI components. Confirmed that the backend derives destinations from the first-day
+city and accepts tripType, departureDate, returnDate, outboundPage and returnPage. Implemented
+the route, date defaults, URL query handling, owner-scoped SSR reads, reusable FLT-1 results
+navigation, form validation and overview link. No backend or unrelated task changes were made.
+
+Verification:
+Focused helper and existing overview/FLT tests, full frontend tests, TypeScript, lint, production
+build and browser checks were run or reported with their actual outcomes in the final response.
+No commit, push or PR was created.
 Date: 2026-11-14
 Student: Seif Allam
 Tool: ChatGPT (OpenAI)
@@ -1844,3 +1867,467 @@ PR description draft: Add owner-controlled booking associations with live snapsh
 Limitations: manual duplicate purchases cannot be inferred, cancelled costs are excluded rather than treated as a refund ledger, snapshot overlap is possible, and large-link-count production performance was not benchmarked. Full unrelated backend suites were not run.
 Only the approved 21 files changed, including this worktree personal log. Previous entries preserved. Shared AI_PROMPTS.txt, booking lifecycle services and other worktrees untouched. No commit, push or PR.
 ================================================
+
+================================================
+Date: 2026-11-29
+Student: Seif Allam
+Tool: OpenAI Codex
+Related requirement: ITN-08 (BE-7)
+Prompt: Inspect the PDF route and API consumers, request approval for exactly seven files, then move the day ID into the reorder JSON body. Update Swagger, Postman, README and tests. Use isolated MongoDB and leave Git unpublished.
+How the output was reviewed and used: Compared the change with PDF section 8.8 and the reviewed requirements. Added the literal PATCH /api/itineraries/:id/days/reorder before the dynamic day route, validated dayId in the request DTO, and preserved the service and transaction logic. Checked the new body, validation, access rules, retired-route 404, persisted order and derived dates/groups, generated Swagger and the Postman request. Itinerary unit tests: 542 passed. Isolated integration tests: 313 passed. Zero failed or skipped in these runs. Build, lint (four existing warnings), Postman JSON validation and git diff --check passed. Shared Atlas was not used.
+================================================
+ 
+================================================
+Date: 2026-11-11
+Student: Seif Allam
+Tool: ChatGPT (OpenAI)
+Related Requirement: ITN-01 (TASK-67), ACC-04, GEN-12
+ 
+Prompt (summary of the conversation):
+Help me implement itinerary CRUD in NestJS and Mongoose with JWT-protected
+create, update and delete endpoints, title/country/date validation, ownership
+checks and PRIVATE visibility by default. Help me test the API using Swagger
+and Postman. Address team leader feedback about null values in PATCH,
+invalid calendar dates, duplicate/lowercase/unknown country codes,
+consistent validation errors and deletion of dependent records.
+ 
+How the output was used:
+Used ChatGPT guidance to prepare itinerary controller, service, module and
+DTOs, and to troubleshoot authentication, reference-data seeding and API
+testing. ChatGPT provided revised DTOs, a strict calendar-date validator
+and service changes to reject null/invalid dates and country selections
+with clearer error messages. Related-record and image cleanup on deletion
+was identified as requiring further schema and upload-service review.
+ 
+Verification status:
+Build and endpoint tests for the latest validation changes have not yet
+been confirmed. Deletion cleanup remains pending; do not mark it complete.
+================================================
+ 
+================================================
+Date: 2026-11-16
+Student: Seif Allam
+Tool: ChatGPT / Codex (OpenAI)
+Related Requirement: ITN-07; dependency ITN-05; preserved ITN-01 and ITN-03
+ 
+Prompt (summary of the conversation):
+Inspect the reviewed requirements and project PDF, synchronize the ITN-07
+branch with approved develop changes, and implement authenticated owner-only
+day deletion. Keep the unique (itineraryId, dayNumber) index and schemas.
+Investigate real MongoDB transaction behavior before choosing a design.
+Atomically delete dependent activities, budget entries and transport costs,
+preserve surviving IDs, renumber ascending, derive dates, and return surviving
+budget totals separated by currency. Coordinate day creation/deletion and
+whole-itinerary deletion, protect day updates from stale numbering, bound
+transaction retries, and test rollback and concurrency without using Atlas.
+ 
+How the output was used:
+Read the mandatory CSV and PDF sections 6.5, 8.8 and 11. After approval,
+fast-forwarded ITN-07 to develop containing merged ITN-03 and ITN-05. Initial
+index-removal proposal was rejected after isolated MongoDB 8.0.20 replica-set
+probes demonstrated safe ascending renumbering with the unique index intact.
+Implemented the DELETE endpoint and Swagger responses in the existing
+itinerary controller/service. Coordinated writers through an actual parent
+__v increment inside the transaction. Used five attempts with exponential
+backoff for labelled transient errors; ambiguous commits retry commit only,
+with bounded retries and HTTP 503 if still uncertain. Used decimal aggregation
+for native-currency totals, counting each source record once. Full budget
+summary and FXRatesAPI conversion remain ITN-14 / ITN-18 work.
+ 
+Verification:
+- npm run build: passed after npm ci restored merged locked dependencies.
+- npm run lint: passed, with five warnings in unchanged airline/flight files.
+- ITN-07 unit tests: 6 passed.
+- Isolated local MongoDB replica-set integration tests: 26 passed, including
+  first/middle/last/only deletion, auth/ownership, stable references, dates,
+  currencies, injected failures, real E11000 rollback, overlapping writers,
+  the 60-day limit and bounded HTTP 409 exhaustion.
+- Jest used NODE_OPTIONS=--experimental-vm-modules for installed ESM packages.
+- Full unit suite: 439 passed, 3 failed in unchanged BlogService tests whose
+  provider mocks omit LikeModel (and other required model dependencies).
+- Additional test-inclusive TypeScript check: itinerary files had no errors;
+  45 existing errors in hotels.service.spec.ts and one in app.e2e-spec.ts remain.
+- No schema/index migration, Atlas access, unrelated source edits or commits.
+================================================
+ 
+================================================
+Date: 2026-11-16
+Student: Seif Allam
+Tool: ChatGPT / Codex (OpenAI)
+Related Requirement: ITN-07 (transaction retry review correction)
+ 
+Prompt (summary of the conversation):
+Make the smallest correction to stale commitUncertain state after an uncertain
+commit followed by a definitive transient failure. Prioritize the unknown-result
+label when both MongoDB labels occur, keep retries bounded, and prevent replay
+while a commit outcome remains uncertain. Add focused regression coverage.
+ 
+How the output was used:
+Changed only the commit-error classification in the existing retry helper.
+Each latest commit response now recomputes uncertainty. Unknown results,
+including dual-label errors, retry commit only; a definitive transient failure
+allows the existing bounded whole-transaction retry path. Non-retryable errors
+propagate without replay. Deletion, numbering, ownership and budget logic were
+unchanged. Added eight focused test cases to the original six unit tests.
+ 
+Verification:
+The exact uncertain-then-definitive-transient regression failed before the fix.
+After the fix, all 14 ITN-07 unit tests and 26 isolated local MongoDB 8.0.20
+replica-set integration tests passed. Build and lint passed; lint retained five
+existing airline/flight warnings. No schema migration, Atlas access or commits.
+================================================
+ 
+================================================
+Date: 2026-11-17
+Student: Seif Allam
+Tool: ChatGPT / Codex (OpenAI)
+Related Requirement: ITN-10; dependency ITN-05; GEN-12 currency reference data
+ 
+Prompt (summary of the conversation):
+Implement itinerary activity creation, partial update and deletion using the
+three official endpoints, authenticated ownership checks, strict field and
+money validation, supported currencies and Swagger documentation. Allow null
+to clear time or cost, with cost removal also clearing currency. Reject empty
+PATCH and unsupported input fields. Preserve images for ITN-12 and store costs
+only on Activity records for ITN-14 compatibility, without FX conversion.
+Create an independent worktree from develop, preserve all ITN-07 work, and
+investigate/test parent-document transaction coordination without importing
+ITN-07 commits or connecting to shared Atlas.
+ 
+How the output was used:
+Read the mandatory CSV, project PDF and existing schemas/API conventions.
+Created feature/ITN-10-activity-management in a separate worktree from develop
+at a652ddc. Implemented activity DTOs, response mapping, controller/service and
+module registration for the existing Currency schema. Every activity mutation
+writes the owned parent __v before authoritative child reads in one transaction.
+PATCH/DELETE perform discovery-only reads first, then recheck parent/day/activity
+after that write. Transient failures and ambiguous commits have separate bounded
+retry paths, prioritizing uncertainty when both MongoDB error labels occur.
+No Activity schema, existing itinerary service/controller, dependency manifest,
+ITN-12 image management or ITN-18 conversion changes were needed.
+ 
+Concurrency compatibility and limits:
+Develop has no day-deletion endpoint. Committed integration tests label their
+coordinated day-deletion routine as a protocol fixture. A separate temporary
+probe loaded the actual unmerged ITN-07 service at runtime and passed 30 local
+concurrency trials (10 each for activity create/update/delete versus removeDay),
+with no orphan activities and stable surviving day IDs/numbering. No ITN-07
+source or commits were added to this branch. Future day/reorder writers must
+follow the same parent-write protocol; arbitrary direct database writes are
+outside that guarantee. Tests used a single-node MongoDB 8.0.20 replica set;
+primary failover was not tested.
+ 
+Verification:
+- Build passed; lint passed with five existing airline/flight warnings.
+- Final focused unit tests: 41 passed across DTO, controller and service suites.
+- Final isolated API integration tests: 45 passed, including actual JWT/session
+  authentication, authorization, partial PATCH, null clearing, zero cost,
+  supported currencies, strict HH:mm (including a trailing-newline regression),
+  dependent-parent races, duplicate deletion and injected database failures.
+- Broader unit suite before the final strict-time regression addition:
+  609 passed, 3 failed in existing BlogService provider-mock tests.
+- Additional test-inclusive type check found no activity errors after correcting
+  a new test type; 45 existing hotel-test errors and one app E2E error remain.
+- Jest used NODE_OPTIONS=--experimental-vm-modules for ESM dependencies.
+- No Atlas access, migrations, unrelated source edits, commits or pushes.
+- Original ITN-07 checkout and its two pending AI-log deletions were preserved.
+================================================
+
+================================================
+Date: 2026-12-11
+Student: Seif Allam
+Tool: OpenAI Codex
+Task: ITN-5 - Itinerary Day Page and Authorized Activity List Dependency
+Related Requirements: ITN-05, ITN-10, ITN-12, ITN-14, GEN-08, GEN-05, GEN-17, ACC-11
+
+Prompt (accurate summaries of the supplied requests):
+Implement the authenticated owner itinerary day page with dynamic SSR, city/notes
+editing, persisted activity CRUD, optional time/cost/currency, image uploads/removal
+and daily budget CRUD. Verify actual contracts and reuse shared components. Test
+desktop/mobile layouts and failures using isolated mocks/databases; preserve existing
+contracts, update the personal AI log, and do not commit, push or create a PR.
+After inspection identified no private owner activity-list endpoint, explicitly
+authorize one backend addition: GET /api/itineraries/:id/days/:dayId/activities?page=1.
+Use JWT cookies, owner/day checks, existing serialization, deterministic ordering
+and GEN-05 pagination; complete the frontend without further planning approval.
+
+How the output was reviewed and used:
+Inspected the official CSV/PDF, repository instructions, shared auth/API/forms/image
+components, itinerary routes and activity/budget DTOs. Activity description is required;
+optional time/cost clear with null; image upload field is image. Added only the
+authorized GET endpoint. Ownership, day association, count and rows share a read-only
+primary snapshot. Ordering is timed-first, time ascending, then ID; page size 10.
+Existing activity CRUD/upload contracts, schemas, indexes and transactions are unchanged.
+Implemented the day page with CityPicker, CurrencyPicker, FormField, Card, Badge,
+Button, ConfirmDialog, ImageUpload, pagination, shared feedback and UTC/money formatters.
+Activities use server pagination; the existing unpaginated budget list uses ten-row
+client pagination. Activity images remain separate from edit payloads. Multipart requests
+do not manually set Content-Type. Day currency totals come from the existing authoritative
+budget-summary endpoint; no totals are computed from a partial activity page.
+Mutations are locked while pending and refetch authoritative data. Uncertain failures
+are not blindly replayed; failed refreshes block writes. Fixed a CRLF insertion issue
+caught by backend tests, and a production SSR error-message serialization issue caught
+by Chrome; retained assertions and added a plain-message boundary regression test.
+
+Verification:
+- Backend activity/itinerary/image/budget unit regressions: 548 passed, 0 failed, 0 skipped.
+- Isolated MongoDB integration: 235 passed, 0 failed, 0 skipped across activities and
+  itineraries suites. Includes real JWT/ownership, Private records, pagination/order,
+  cross-day/itinerary rejection, validation, Swagger, and existing CRUD/images/budgets.
+- Used installed MongoDB 8.3 with a new temporary replica set on 127.0.0.1:33177.
+  Test setup generated isolated database names and upload directories; no Atlas access.
+  The dedicated replica set was stopped after testing.
+- Focused frontend tests: 64 passed, 0 failed, 0 skipped across 3 suites.
+- Full frontend suite: 1741 passed, 0 failed, 0 skipped across 159 suites.
+- Backend/frontend builds, frontend TypeScript, frontend lint and git diff --check passed.
+- Backend lint passed with four warnings in unchanged airline/flight/hotel-booking files.
+- Production Chrome: 11 passed, 0 failed, no runtime errors. Local mock API only.
+  Covered desktop/375px mobile, day edits, activity creation/optional clearing, image
+  multipart upload/previews/rejection/removal, budgets, API error/retry and access denial.
+  Reviewed screenshots of desktop, mobile and error states.
+
+Limitations and scope:
+The sole authorized deviation from frontend-only Jira scope is the new owner GET.
+The current branch does not include TASK-193 overview and milestone2-planning is absent.
+The UI explicitly notes the unavailable overview. The branch still contains
+TASK-YOUR_ACTUAL_JIRA_NUMBER; no Jira number was guessed and the branch was not renamed.
+Composite page data uses separate existing GETs; only the new activity-list response
+is one shared database snapshot. No schemas, indexes, migrations, dependencies, shared
+AI log, unrelated pages, booking/payment/flight/hotel behavior, commits, pushes or PRs
+were changed. All previous personal-log bytes were preserved.
+================================================
+Date: 2026-12-11
+Student: Seif Allam
+Tool: OpenAI Codex
+Task: TASK-193 [ITN-3] - Itinerary Overview Page
+Related Requirements: ITN-01, ITN-03, ITN-05, ITN-07, ITN-08, ITN-09, ITN-20, ACC-11
+
+Prompt (accurate summary of the supplied task):
+Implement the owner-only dynamic SSR itinerary overview at /itineraries/[id]. Inspect
+the requirements, PDF, protected routes, editor, ITN-1 patterns, actual backend DTOs
+and BE-7 reorder contract. Display days, backend-derived dates, canonical city groups
+and native-currency budget subtotals. Add visibility changes, confirmed itinerary/day
+deletion, city-picker day creation with notes and the 60-day limit, and Move Up/Down.
+Use existing components, API/auth conventions and authoritative refetches; provide
+accessible fallbacks for missing pages. Add mocked tests and run frontend checks and
+browser tests. Do not change backend/shared AI log, commit, push or create a PR.
+
+How the output was reviewed and used:
+Confirmed TASK-193 from the branch and the corrected PATCH /days/reorder contract
+with { dayId, newPosition }. Read the ITN-1 implementation in its separate worktree
+without changing it. Implemented scoped server/client components, normalized day _id
+responses, and discarded internal day metadata. Reused CityPicker, FormField,
+ConfirmDialog, Card, Badge, Button, toasts, Spinner, EmptyState, ErrorState,
+LoadingState, SessionRecovery, apiFetch/serverFetch and shared UTC/money formatters.
+Mutation locking prevents duplicate actions. Every non-delete success refetches
+itinerary/days/groups; failed or uncertain operations are not blindly replayed.
+Inconsistent or unavailable refreshes block writes until a successful read.
+
+Verification:
+- Focused tests: 67 passed, 0 failed, 0 skipped across 3 suites.
+- Full frontend regression suite: 1744 passed, 0 failed, 0 skipped across 159 suites.
+- TypeScript, frontend lint, production build and git diff --check passed.
+- Production Chrome: 11 checks passed using only a disposable loopback mock API.
+  Covered owner desktop, 375px mobile, visibility, city validation/add, BE-7 reorder,
+  day deletion/cancellation, itinerary deletion cancellation, empty/error/retry,
+  invalid/nonowner references and guest redirect. No browser runtime errors.
+- Fixed four test-only TypeScript query-option errors. Browser assertions were
+  corrected to await the authoritative post-mutation UI rather than intermediate state.
+- Reviewed desktop/mobile screenshots. No live backend/Atlas integration was run.
+
+Limitations and integration notes:
+This branch lacks the ITN-1 list and day-detail/budget/itinerary hotel/flight pages.
+Available editor navigation is retained; unavailable tools have explicit fallbacks.
+Confirmed itinerary deletion follows the required /itineraries redirect, whose page
+still requires ITN-1 integration. The ITN-1 card should target the overview when merged.
+Three separate GET endpoints do not share one database snapshot; day/group mismatches
+are detected and rejected, but concurrent metadata/budget edits cannot be made globally
+atomic by the frontend. Dates and groups are never derived locally; currencies are
+never combined or converted. ITN-27 booking links and ITN-28 export are out of scope.
+All prior log bytes preserved. No backend, shared/config/dependency manifest or shared
+AI log changes; no commits, pushes or PRs.
+================================================
+Date: 2026-12-11
+Student: Seif Allam
+Tool: OpenAI Codex
+Related Requirement: ITN-03, GEN-04, GEN-05, GEN-16, GEN-17
+Task: TASK-191 [ITN-1] - My Itineraries List
+
+Prompt (accurate summary of the supplied task):
+Inspect repository instructions, official requirements and PDF section 9, shared frontend
+dependencies, authentication, itinerary APIs and routes. Implement the authenticated
+My Itineraries list using dynamic SSR, newest-updated-first order, ten-row pagination,
+countries, UTC start dates, day counts, visibility, supported navigation and creation.
+Reuse the design system and shared feedback; test loading, empty, errors, session
+recovery, roles, navigation, pagination and mobile accessibility. Do not change the
+backend or shared AI log, and do not commit, push or create a PR.
+
+How the output was reviewed and used:
+Inspected FND components, httpOnly-cookie serverFetch, protected/user layouts, the
+existing creation/editor routes and the backend response. Confirmed the backend sorts
+updatedAt DESC and id DESC before pagination; preserved its order without inventing
+an updatedAt response field. Added server-rendered cards and streamed loading feedback
+with existing EmptyState, ErrorState, SessionRecovery, Pagination, Card, Badge and
+button styles. Used Intl country names without extra API calls and UTC date formatting.
+Added 38 focused mocked-API tests. Reviewed actual desktop and 375px Chrome screenshots.
+
+Verification:
+- Full frontend Jest regression suite: 1715 passed, 0 failed, 0 skipped (159 suites).
+  This includes all 38 new task tests; an initial pagination-test scoping error was fixed.
+- TypeScript: passed (tsc --noEmit --incremental false).
+- Frontend lint: passed without warnings.
+- Production Next.js build: passed; /itineraries is a dynamic route.
+- Production Chrome checks: 10 passed, 0 failed; desktop/mobile, fields, pagination,
+  keyboard editor navigation, creation, empty/error/loading, expired session and guest.
+  Used disposable loopback mock API only, no database and no browser runtime errors.
+- git diff --check: passed before log append; repeated after append.
+
+Integration limitation:
+The dedicated /itineraries/[id] detail page is not implemented in this branch.
+Cards temporarily open the existing /itineraries/[id]/edit route and explicitly label
+the action Open itinerary editor. Full read-only detail navigation remains a dependency
+to resolve before claiming that part of ITN-03 is complete. No detail page was added.
+No Atlas access, backend/shared component/config changes, commits, pushes or PRs.
+
+Task: TASK-215 [ITN-11] — Itinerary Booking Links Section
+Date: 2026-12-11
+Student: Seif Allam
+AI tool: OpenAI Codex
+
+Prompt summary:
+Implement the owner-only Linked Bookings section inside `/itineraries/[id]` using the verified
+booking-link endpoints and existing flight/hotel booking-list contracts. Add eligibility filtering,
+link/unlink flows, confirmation, feedback, tests, and frontend verification without backend changes.
+
+How the output was reviewed and used:
+Inspected CLAUDE.md, AGENTS.md, ITN-27 planning context, the booking-link controller/service/DTOs,
+existing booking-list response types, dynamic itinerary SSR and GEN-17 components. Used the exact
+`bookingType`, `bookingId`, `dayIds` request and link ID for DELETE. Confirmed/Completed filtering
+is applied in the client while backend ownership and compatibility remain authoritative.
+
+Verification:
+Focused ITN-11 and ITN-3 tests, full frontend tests, TypeScript, ESLint, production build and
+git diff checks were run or reported with actual outcomes. No commit, push or PR was created.
+================================================
+
+
+Task: ITN-10 — Public Itinerary Page
+Jira task reference verified: TASK-214 from the active branch `feature/ITN-10-TASK-214-public-itinerary-page`; no separate Jira connector was available in this workspace.
+Date: 2026-12-11
+Student: Seif Allam
+AI tool: OpenAI Codex
+
+Prompt summary:
+Implement the guest/user ISR public itinerary detail page at `/explore/[id]` using the verified
+public detail and clone contracts, with shared Save, Report, Admin controls, clone/login flow,
+public-day/activity/budget rendering, tests, and frontend verification. Do not import unmerged
+ITN-6 through ITN-9 work or change backend code.
+
+How the output was reviewed and used:
+Read repository instructions, official ITN-21 requirements, the public itinerary DTO/controller/
+service, clone response behavior, ISR author-page conventions, ACC-10 navigation, and shared
+favourites/moderation components. The backend allowlist exposes only `author.name`, so no author
+ID was invented; the public author name is rendered and this limitation is reported. Public data
+uses a cookie-free revalidated fetch; clone and interactive controls remain client-side.
+
+Verification:
+- Focused ITN-10/public-author/favourites/moderation tests: 68 passed.
+- Full frontend Jest suite: 1851 passed, 166 suites.
+- TypeScript, ESLint and `git diff --check`: passed.
+- Production build with `BACKEND_URL=http://localhost:3000`: passed; `/explore/[id]` classified as ISR/SSG.
+- Browser checks were unavailable; no commit, push or PR was created.
+================================================
+
+Date: 2026-12-11
+Student: Seif Allam
+Tool: OpenAI Codex
+Related Requirement: TASK-197 [ITN-9], ITN-21, GEN-05, GEN-16, GEN-17
+Task: Implement the public `/explore` itinerary discovery page from the supplied requirements.
+
+Prompt (accurate summary of the supplied task):
+Read repository instructions and inspect the current backend DTO and frontend foundation. Implement dynamic SSR for guest and authenticated-user public itinerary search using `GET /api/itineraries/public/search`, keyword/country/city/duration filters, combined URL parameters, reset, ten-result pagination, loading/error/empty states, and existing CountryPicker, CityPicker, Pagination and GEN-17 components. Do not invent a public-detail route, do not include unfinished ITN-6 changes, log this AI use, and do not commit, push or create a PR.
+
+How the output was reviewed and used:
+Read `CLAUDE.md`, `frontend/README.md`, the official requirements CSV, the backend public-search controller/DTO/service, and the shared frontend API, picker, pagination and feedback components. Confirmed the backend query names and its PUBLIC/non-hidden filter before implementing the page. Added only the `/explore` route files and this personal log entry; result cards intentionally remain non-links because a supported public-detail page is not implemented in this branch.
+
+Verification:
+Initial validation was attempted with the repository's npm commands. The first PowerShell invocation was blocked by the local execution policy, so equivalent `npx.cmd`/`npm.cmd` commands were used. Focused tests passed 3/3; the full frontend suite passed 166 suites and 1,851 tests; lint, TypeScript after the production build, production build with the documented non-secret `BACKEND_URL=http://localhost:3000`, and `git diff --check` passed. No browser check was run because no backend/runtime was available. No commits, pushes or PRs.
+===================================================
+Date: 2026-12-11
+Student: Seif Allam
+Tool: OpenAI Codex
+Related Requirements: ITN-6, ITN-14, ITN-16, ITN-18, PAY-04, GEN-02, GEN-03, GEN-05, GEN-16, GEN-17
+Task: TASK-196 [ITN-6] - Itinerary Budget Page
+
+Prompt (accurate summary): Inspect repository instructions, official requirements,
+existing ITN-1/3/5 frontend architecture, backend ITN-14/16/18 contracts and
+shared components. Implement the authenticated dynamic SSR budget page with
+native and preferred-currency totals, day breakdowns, and client add/edit/delete
+intercity transport forms. Add only the smallest owner-scoped paginated transport
+read endpoint if persisted records cannot otherwise be listed. Do not commit,
+push or open a PR.
+
+How the output was reviewed and used: Read CLAUDE.md, frontend/README.md, the
+mandatory requirements CSV, existing budget-conversion and transport-cost
+implementations/tests, route architecture, shared pickers/forms/dialogs/feedback
+and API clients. Confirmed there was no transport list endpoint. Added a focused
+owner-scoped page-size-10 read endpoint and a budget page that consumes backend
+converted totals without calculating exchange rates or changing payment prices.
+
+Verification status at append time: Implementation is complete but TypeScript,
+lint, tests, build and browser checks remain to be run. No commits, pushes, PRs,
+shared AI log changes or secret-file access occurred.
+Verification continuation: Updated the stale ITN-3 Budget assertion to verify
+the functional budget link while preserving disabled hotel/flight actions. Added
+focused ITN-6 frontend coverage for totals, currencies, categories, daily data,
+rate statuses/date, conversion retry, transport CRUD, confirmation cancellation,
+validation and refresh. Added transport-list controller/E2E coverage for owner
+authentication, ownership isolation, pagination, empty results and Swagger.
+
+Verification results: focused frontend 39 passed; full frontend 166 suites and
+1854 tests passed; frontend TypeScript, lint and production build passed with
+BACKEND_URL=http://localhost:3000. Focused backend transport tests 23 passed;
+full backend 141 suites and 1743 tests passed; backend build and lint passed
+with four existing warnings. Local MongoDB/Docker executables were unavailable,
+so isolated integration and live browser checks were not run. No commits, pushes
+or PRs.
+================================================
+Date: 2026-12-11
+Student: Seif Allam
+Tool: OpenAI Codex
+Related Requirement: TASK-212 [ITN-7], ITN-25, ITN-09, HTL-11, GEN-05, GEN-16, GEN-17
+Task: Implement authenticated owner-only itinerary hotel search at `/itineraries/[id]/hotels`.
+
+Prompt (accurate summary of the supplied task):
+Inspect repository rules, official requirements, the itinerary groups and hotel-search backend contracts, HTL-1 hotel results, hotel details, authentication and itinerary overview. Implement dynamic SSR owner-only city-group hotel search with server-derived check-in/check-out dates, guests and rooms, URL query parameters, pagination, empty/loading/error/retry states, HTL-1 result reuse, hotel-detail links, overview navigation and focused tests. Do not modify backend code, include TASK-196/TASK-197 changes, commit, push or create a PR.
+
+How the output was reviewed and used:
+Read `CLAUDE.md`, `AGENTS.md` when present, the official requirements CSV, backend groups/search controllers, DTOs and service, the HTL-1 page/results/search contract, the hotel detail route, protected owner layout and itinerary overview. Verified that the backend accepts only `groupFirstDayId`, occupancy, pagination and HTL-12 filters, while deriving destination and dates itself. Reused `HotelResults` with optional route builders, added owner-route SSR loading and accessible client-side group/count form validation, and enabled overview navigation without changing backend behavior.
+
+Verification:
+Focused ITN-7 tests: 3 suites, 9 passed. Full frontend Jest: 168 suites, 1,857 passed. ESLint passed. TypeScript passed. Production build passed with `BACKEND_URL=http://localhost:3000`; `/itineraries/[id]/hotels` was confirmed dynamic. `git diff --check` passed. Browser checks were not run because no live backend/runtime was available. No commits, pushes or PRs.
+
+Task: TASK-216 [ITN-12] — Export Itinerary as PDF
+Date: 2026-12-11
+Student: Seif Allam
+AI tool: OpenAI Codex
+
+Prompt summary:
+Implement one authenticated-owner Export PDF button in `/itineraries/[id]` using the verified
+binary PDF endpoint, server-provided filename, existing authenticated API client, loading/error
+feedback, cleanup and focused regression tests. Do not modify backend code or create a route.
+
+How the output was reviewed and used:
+Inspected repository instructions, the ITN-28 export controller/service, response headers,
+owner authorization, existing overview actions, API-client Blob support and shared GEN-17 feedback
+components. Added a backward-compatible header-aware Blob response mode so Content-Disposition
+can be honored without putting credentials in URLs. The button revokes object URLs and removes
+temporary anchors after triggering the browser download.
+
+Verification:
+Focused TASK-216 and ITN-3 tests: 37 passed. Full frontend Jest: 177 suites, 1909 passed.
+TypeScript, ESLint, production build with `BACKEND_URL=http://localhost:3000`, and `git diff --check`
+passed. Browser checks were unavailable because no live backend/runtime was available. No commit,
+push or PR was created.
+================================================
+

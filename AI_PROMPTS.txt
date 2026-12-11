@@ -1,4 +1,3 @@
-
 ================================================
 Date: 2026-11-02
 Student: Nour Hossam
@@ -1696,3 +1695,777 @@ New controller spec (2 tests): both paths are registered on the one handler, and
 creates the booking for the logged-in user. Whole flight-bookings test folder passes
 (118 tests). Tested in Postman (see the PR).
 ================================================
+ 
+================================================
+Date: 2026-11-26
+Student: Kenzy Ellkany
+Tool: Claude Code (Claude Opus 5.5)
+Related Requirement: ACC-04, ACC-19, FLT-01, HTL-01
+
+Prompt (summary of the conversation):
+Sent the Jira task TASK-126: GET /api/auth/me and POST /api/auth/login must also return
+providerId (null for users and admins) so moderator pages know which airline or hotel
+to load, keeping every existing field unchanged. Asked the AI to build it exactly as
+required.
+
+How the output was used:
+Added providerId next to providerType in the shared auth user response (login, /auth/me
+and refresh all use it). It comes from the moderator's assignment; users, admins and a
+moderator without an assignment get null. Documented the new field in Swagger
+(LoginResponseDto) and the 200 responses of login and /auth/me. No other field changed.
+Reviewed the code before committing.
+
+Verification:
+New spec (6 tests): airline and hotel moderators get their provider id, users and admins
+get null, a moderator with no assignment gets null, and the full response is unchanged
+apart from providerId. Full backend suite passes (1642 tests), build and lint pass.
+Logged in as a user, an admin, an airline moderator and a hotel moderator on a local
+test database and checked both login and /auth/me.
+================================================
+ 
+================================================
+Date: 2026-11-26
+Student: Kenzy Ellkany
+Tool: Claude Code (Claude Opus 5.5)
+Related Requirement: PAYC-1 / TASK-143 (PAY-01)
+
+Prompt (summary of the conversation):
+Sent the PAYC-1 Jira task: a shared <StripeCardForm /> client component that loads
+Stripe Elements with NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY, calls POST /api/payments for
+the clientSecret, confirms the card with Stripe, shows card errors, offers retry
+(POST /api/payments/:id/retry) and waits until GET /api/payments/:id reports success
+before opening the confirmation page. Depends on FND-1 (already merged).
+
+How the output was used:
+Added frontend/src/components/payments/ (stripe-card-form.tsx, payment-api.ts, stripe.ts)
+using the FND-1 API client, formatMoney and the GEN-17 Button/Card/Label components.
+Added @stripe/stripe-js and @stripe/react-stripe-js, a placeholder key in
+frontend/.env.example and a README row. The form only accepts a pk_test_ key, handles
+already-paid, last-payment-failed, refunded, expired and slow-confirmation cases, and
+shares one start request when React starts it twice in development (the browser test
+found that a second simultaneous start got a 409). The card field (a Stripe iframe) loads
+DM Sans and the theme colours (GEN-17); Stripe's Link button is turned off. Reviewed the
+code before committing.
+
+Verification:
+16 component tests (Stripe and the API mocked); frontend lint, type-check, build and all
+81 tests pass. Real browser test (Playwright) on a local test database with Stripe test
+mode and the Stripe CLI webhook: declined card -> error shown -> Try again -> retry ->
+4242 card -> backend payment "succeeded", booking CONFIRMED -> confirmation page opened;
+revisiting a paid booking goes straight to confirmation; mobile 375 px has no horizontal
+scroll. The test page used for this was temporary and is not committed.
+================================================
+Date: 2026-11-26
+Student: Kenzy Ellkany
+Tool: Claude Code (Claude Opus 5.5)
+Related Requirement: PAYC-2 / TASK-144 (FLT-22, HTL-18, PAY-01)
+
+Prompt (summary of the conversation):
+Sent the PAYC-2 Jira task: a shared <HoldCountdown /> client component that shows the
+time left from holdExpiresAt and, on expiry, explains that the booking expired and offers
+a way back to search. Used on the flight and hotel summary and pay pages. Depends on
+FND-1 (already merged). Asked the AI to check the dependencies and requirements first.
+
+How the output was used:
+Added frontend/src/components/payments/hold-countdown.tsx: a live mm:ss timer from the
+backend's holdExpiresAt (10-minute hold, FLT-22 / HTL-18), highlighted in Mustard for the
+last 2 minutes; on expiry an alert explains that the seats or rooms were released and
+links back to /flights or /hotels (or a custom searchHref); optional onExpire callback so
+a page can hide its Pay/Continue button. One shared clock for all timers; nothing
+time-based is rendered on the server (no hydration mismatch). GEN-17 tokens and fonts,
+the shared buttonVariants for the link. Reviewed the code before committing.
+
+Verification:
+13 component tests (fake timers): counting down, flight/hotel wording, warning state,
+expiry message, links, onExpire called once (and again for a new hold), invalid date, server render, and that it
+never shows more time than is left. Frontend lint, type-check, build and all 79 tests
+pass. Checked in a real browser (Playwright) on a temporary page, not committed: the
+timer ticks, the expired state appears on time, the link opens /flights, no horizontal
+scroll at 375 px. The browser check caught a rounding issue (10:01 shown for a fresh
+10:00 hold), which was fixed.
+================================================
+Date: 2026-11-26
+Student: Kenzy Ellkany
+Tool: Claude Code (Claude Opus 5.5)
+Related Requirement: PAYC-3 / TASK-145 (PAY-02)
+
+Prompt (summary of the conversation):
+Sent the PAYC-3 Jira task: a shared <PolicyAcceptance /> client component that shows the
+policies from GET /api/bookings/:type/:id/policies with a required checkbox, calls
+POST /api/bookings/:type/:id/accept-policies, and blocks "Continue to payment" until the
+box is ticked. Used on both summary pages. Depends on FND-1 (already merged). Asked the
+AI to check the dependencies and the description first.
+
+How the output was used:
+Added frontend/src/components/payments/policy-acceptance.tsx and policies-api.ts. Airline:
+cancellation tiers and baggage policy (free bags, max weight, extra bag price and limit)
+per flight; hotel: check-in/check-out times and cancellation tiers (PAY-02). Tiers are
+worded with the FLT-09 / HTL-10 rule (highest threshold not exceeding the days left;
+otherwise no refund). Prices use formatMoney (PAY-04). The button stays disabled until
+the required checkbox is ticked; then it posts the acceptance and opens
+/checkout/<type>/<id>/pay (or continueHref). An already accepted booking shows ticked with
+the stored time. Loading, error (with Try again) and backend error messages are shown.
+Reviewed the code before committing.
+
+Verification:
+11 tests (component + wording). Frontend lint, type-check, build and all 76 tests pass.
+Real browser test (Playwright) against the backend on a local test database, desktop and
+375 px: flight and hotel policies shown, button blocked until ticked, acceptance stored
+with a timestamp in the backend, pay page opened, reopened booking shows "accepted",
+missing booking shows the error, no horizontal scroll. The test page was temporary and is
+not committed.
+================================================
+ 
+================================================
+Date: 2026-11-26
+Student: Kenzy Ellkany
+Tool: Claude Code (Claude Opus 5.5)
+Related Requirement: PAYC-4 / TASK-146 (PAY-03)
+
+Prompt (summary of the conversation):
+Sent the PAYC-4 Jira task: a shared <RefundStatus /> badge (Pending / Refunded / Failed
+with the amount) that uses GET /api/refunds/:id, server-rendered with the booking details
+pages (no interactivity). Depends on FND-1 (already merged). Asked the AI to check the
+dependencies and the description first.
+
+How the output was used:
+Added frontend/src/components/payments/refund-status-badge.tsx (<RefundStatusBadge />:
+label + formatMoney amount on the shared GEN-17 Badge; Mustard for pending, Sage for
+refunded, Burgundy for failed) and refund-status.tsx (<RefundStatus refundId />: async
+Server Component that calls GET /api/refunds/:id with the FND-1 serverFetch; renders
+nothing on 404, rethrows 401 for FND-2's session recovery, shows a short note on other
+errors). Reviewed the code before committing.
+
+Verification:
+14 tests (badge states and amounts, server component success/404/401/error, colour
+contrast >= 4.5:1). Frontend lint, type-check, build and all 79 tests pass. Real check
+against the backend on a local test database: pending, refunded and failed refunds of the
+logged-in user show the right badge and amount, another user's refund shows nothing, and
+with JavaScript turned off the badges are still there (server-rendered); no horizontal
+scroll at 375 px. The test page was temporary and is not committed.
+================================================ 
+================================================
+Date: 2026-11-27
+Student: Kenzy Ellkany
+Tool: Claude Code (Claude Opus 5.5)
+Related Requirement: PAY-03 (review fixes for TASK-146 / PR #174)
+
+Prompt (summary of the conversation):
+Sent the team leader's review of PR #174: merge develop (with #176); in <RefundStatus />
+stop re-throwing a 401 from the Server Component and show the "unavailable" fallback
+instead (frontend/README.md, "Errors in Server Components"); use the shared
+contrastRatio helper from @/test-utils/contrast instead of copied functions; keep both
+AI log entries and add one for these fixes.
+
+How the output was used:
+Merged develop. Removed the isUnauthorized re-throw and its import: a 401 now shows
+"Refund status is unavailable right now." like other errors, and a 404 still renders
+nothing. Updated the header comment and the 401 test. The contrast test now uses
+contrastRatio. Reviewed the changes before committing.
+
+Verification:
+Frontend lint, type-check, build and all tests pass after the merge.
+================================================
+ 
+================================================
+Date: 2026-11-26
+Student: Kenzy Ellkany
+Tool: Claude Code (Claude Opus 5.5)
+Related Requirement: GEN-12, HTL-01, HTL-11, ITN-01, ITN-05, ITN-16, ITN-21
+
+Prompt (summary of the conversation):
+Sent the project description and the Jira task TASK-125: add GET /api/countries and
+GET /api/cities (filter by country) so the frontend can get the ids for pickers and
+filters, with Swagger docs and the shared page format (page size 10). Asked the AI
+to build it exactly as required.
+
+How the output was used:
+Added a read-only ReferenceDataModule (countries + cities controllers, service, DTOs).
+Only the official GEN-12 records are listed (same rule as GET /api/airports), sorted by
+name, 10 per page in { items, total, page, pageSize, totalPages }. Each item has the
+database id (used by hotels) and the code / cityId (used by itineraries). Cities can be
+filtered by a country code (EG) or a country id. Reviewed the code before committing.
+
+Verification:
+8 new unit tests; full backend suite passes (1644 tests), build and lint pass. Called
+both endpoints on a local server connected to the shared database (page, filter by
+code and by id, unknown country, invalid page/country -> 400) and checked Swagger.
+================================================
+ 
+================================================
+Date: 2026-11-27
+Student: Kenzy Ellkany
+Tool: Claude Code (Claude Opus 5.5)
+Related Requirement: GEN-12, HTL-01, HTL-11, ITN-01, ITN-05, ITN-16, ITN-21 (review fixes for TASK-125 / PR #166)
+
+Prompt (summary of the conversation):
+Sent the reviews of PR #166: use the official requirement IDs instead of the internal
+planning ID in the AI log, Swagger summaries and code comments; and restore the TASK-126
+log entry that a merge of develop had dropped, keeping this task's own entry.
+
+How the output was used:
+Replaced the planning ID with GEN-12, HTL-01, HTL-11, ITN-01, ITN-05, ITN-16, ITN-21 in the
+Swagger summaries, code comments, test names and this task's log entry. Merged the latest
+develop and rebuilt AI_PROMPTS.txt as develop's file unchanged (so the TASK-126 entry is
+back) with this task's entry appended. Checked that no existing line was removed.
+
+Verification:
+Backend build, lint and tests pass; frontend checks pass after the merge.
+================================================
+ 
+================================================
+Date: 2026-11-27
+Student: Mariam Mashoud
+Tool: Claude
+Related Requirement: GEN-16 (FND-7 / TASK-139: shared loading, success and error feedback)
+
+Prompt (summary of the conversation):
+Jira task FND-7 (frontend only, depends on FND-1): loading states (skeletons or
+spinners), success toasts ("Saved") and error messages with a recovery option (retry,
+go back), as shared components that the feature pages reuse.
+
+How the output was used:
+Added frontend/src/components/feedback/ with Spinner, LoadingState (spinner, skeleton
+rows or card), ErrorState (title and message from the ApiError, Try again that shows a
+spinner while it runs, Go back link or browser back) and a ToastProvider with
+useToast() (success, error, info, optional action such as Retry, auto close after 4 s
+or 8 s for errors). Added the shadcn-style Skeleton to components/ui. No new library:
+the toast is written with React context and the existing Neobrutalism theme tokens.
+Mounted the ToastProvider in the root layout and added app/error.tsx and app/loading.tsx
+as the default error and loading pages. Added a GEN-16 section to /design-system.
+ErrorState shows only an ApiError's message; any other error gets a generic text, so
+raw technical errors are not shown to users.
+
+Verification:
+18 new tests (components/feedback/feedback.test.tsx plus one design-system test); the
+whole frontend suite passes (144 tests), tsc and eslint are clean. npm run build could
+not be run in my environment because it cannot reach Google Fonts, so it is left to CI.
+Related Requirement: FLT-27 (optional) (BE-8: rename the change route)
+
+Prompt (summary of the conversation):
+Task BE-8 from Jira (approved by the team leader on 2026-11-25): the flight change
+endpoint must be PATCH /api/flight-bookings/:id/change-flight instead of
+POST /api/flight-bookings/:id/change, because the path and method in the project PDF
+differ from the code. Update the controller, Swagger, tests and docs together.
+
+How the output was used:
+Changed the one handler decorator from @Post(':id/change') to @Patch(':id/change-flight')
+(same body, guards, role check, response codes and service call). Updated the Swagger
+text that mentioned the old route (the changeId parameter) and the two places in the
+README that listed it. GET :id/change-quote and GET :id/changes/:changeId are not
+changed. There is no docs/postman folder in develop yet, so there was no Postman
+collection to update.
+
+Verification:
+3 new controller spec tests: the route is PATCH :id/change-flight, nothing answers on
+POST :id/change any more, and the handler passes the user, booking id and body to the
+change service. Whole flight-bookings test folder passes (125 tests), oxlint clean.
+================================================
+ 
+================================================
+Date: 2026-11-27
+Student: Mariam Mashoud
+Tool: Claude
+Related Requirement: GEN-12 (FND-10 / TASK-142: shared reference-data pickers)
+
+Prompt (summary of the conversation):
+Jira task FND-10 (frontend only, depends on FND-1 and BE-1): airport, country, city
+and currency pickers from the seeded data. Airports from GET /api/airports, countries
+and cities from the new endpoints, currencies from a frontend copy of the backend's
+fixed SupportedCurrency list (agreed decision, no new endpoint).
+
+How the output was used:
+Added frontend/src/components/reference-data/: AirportPicker, CountryPicker, CityPicker
+(optionally only the cities of one country) and CurrencyPicker, built on one accessible
+labelled select with loading, "Try again" and backend field-error states. The countries
+and cities endpoints are paginated with page size 10, so the loaders read every page and
+cache the result for the session; a failed request is not cached. Because the backend
+uses both ids and codes, each picker has a valueKey prop (airports iataCode or id,
+countries code or id, cities cityId or id) and onChange also returns the whole record.
+The currency list is in currencies.ts and a test compares it with the backend enum, so
+the two cannot drift apart. The components do not depend on the FND-7 feedback
+components, which are in a separate PR. Added a GEN-12 section to /design-system
+(a client demo that loads the real lists) so the pickers can be tried and screenshotted.
+
+Verification:
+24 new tests (API loaders and cache, the four pickers, the currency list against the
+backend enum); the whole frontend suite passes (149 tests), tsc and eslint are clean.
+Not checked against the running backend or in a browser, and npm run build cannot run
+in my environment (no access to Google Fonts), so it is left to CI.
+================================================
+
+================================================
+Date: 2026-11-30
+Student: Kenzy Ellkany
+Tool: Claude Code (Claude Opus 5.5)
+Related Requirement: GEN-01, GEN-04, GEN-05 (TASK-203, notifications page)
+
+Prompt (summary of the conversation):
+Sent the Jira description of the notifications page (/notifications, any logged-in role):
+all my notifications newest first (booking confirmation, cancellation and refund, flight
+schedule change, account or provider suspension), mark one as read, mark all as read,
+empty state; endpoints GET /api/notifications, GET /api/notifications/unread-count,
+PATCH /api/notifications/:id/read and PATCH /api/notifications/read-all. Asked to check
+the dependencies and requirements and to build it only if everything needed is on develop.
+
+How the output was used:
+Checked GEN-01, GEN-04 and GEN-05 in the sheet, the notifications controller, service and
+types, and that the shared components it uses are on develop. Added the page, which loads
+one page of 10 on the server for ?page= (session recovery on 401, an error state with
+"Try again" on other errors, the shared empty state when there are none, and a link to the
+first page when ?page= is past the last page), and a client list with a label for every
+notification type, an "Unread" badge, "Mark as read" on each unread notification and
+"Mark all as read"; the unread count is reloaded with GET /api/notifications/unread-count
+after each change. Uses the shared Pagination, EmptyState, ErrorState, Badge, Button,
+Spinner, toast and API client. The list endpoint answers { data, total, unreadCount,
+page, limit, totalPages } (not { items, pageSize }); it is used as documented, page size
+10. The confirm dialog and form field are not used: nothing is deleted and there is no
+form. Noted for the team leader: the shared navbar bell reloads its count only when the
+page changes, so it shows the old number until the user moves to another page.
+
+Verification:
+15 new unit tests (list and page); the whole frontend suite, eslint, tsc and npm run build
+pass. Tested in a real browser (desktop and 375 px mobile) against the backend on a local
+test database with 12 notifications of all GEN-01 types: page 1 shows 10 newest first with
+pagination, page 2 shows 2, "Mark as read" and "Mark all as read" return 200 and the count
+updates (backend count 0 afterwards), the empty state shows when there are none, and a
+guest is sent to /login. The test notifications were deleted afterwards.
+Related Requirement: ITN-01 (TASK-194, edit itinerary page)
+
+Prompt (summary of the conversation):
+Sent the Jira description of the edit itinerary page (/itineraries/[id]/edit, owner only):
+edit the title, countries and start date, where changing the start date shifts every
+day's date; endpoints PATCH /api/itineraries/:id, GET /api/countries and GET /api/cities.
+Asked to check the dependencies, the requirement sheet and the project PDF and to build
+it exactly as described.
+
+How the output was used:
+Checked ITN-01 in the sheet and PDF sections 6.5, 8.8 and 9, the backend update DTO and
+service, and that FND-1, FND-2, FND-3, FND-7, FND-10 and the countries endpoint are on
+develop. Day dates are not stored: the backend derives each one from the start date, so a
+new start date already shifts every day. Added the page, which loads the itinerary on the
+server with GET /api/itineraries/:id (needed to show the current values; the backend only
+returns the owner's itinerary), with the session recovery on 401, a not-found page on
+404/400 and a message on other errors, and a client form reusing FormField, CountryPicker,
+Input, Button, Spinner and the toast. The form sends only the changed fields with PATCH,
+is disabled until something changes, tells the user that the days follow the start date
+and on which date day 1 will be after the change, and shows the backend's field errors
+next to each field. GET /api/cities is not used: the itinerary itself has no city (cities
+belong to days, ITN-05). Built from develop with its own form, because the create page
+(TASK-192, PR #194) was not merged yet.
+
+Verification:
+12 new unit tests; the whole frontend suite, eslint, tsc and npm run build pass. Tested in
+a real browser (desktop and 375 px mobile) against the backend on a local test database
+with an itinerary of 3 days: the form is pre-filled, a real backend 400 is shown under the
+countries field, saving returns 200 and the 3 day dates move with the new start date,
+another user's itinerary and an invalid id show the not-found page, and a guest is sent
+to /login. The test data was deleted afterwards.
+================================================
+
+================================================
+Date: 2026-11-30
+Student: Kenzy Ellkany
+Tool: Claude Code (Claude Opus 5.5)
+Related Requirement: ITN-01 (review fix for TASK-194 / PR #195)
+
+Prompt (summary of the conversation):
+Sent the automatic review of PR #195, which asked for tests of the edit page's server-side
+error handling, and asked to do what is right for the requirements.
+
+How the output was used:
+Added page.test.tsx for /itineraries/[id]/edit with serverFetch mocked: the owner's
+itinerary shows the form; 401 renders the session recovery without re-throwing; 404 and
+400 show the not-found page; a 500 shows the message and "Back to my itineraries"; any
+other error shows a generic message. No page code changed.
+
+Verification:
+6 new tests; the whole frontend suite, eslint, tsc and npm run build pass.
+Related Requirement: ITN-01 (TASK-192, create itinerary page)
+
+Prompt (summary of the conversation):
+Sent the Jira description of the create itinerary page (/itineraries/new): title
+(required, max 100 characters), one or more countries from the predefined list, start
+date, private by default; endpoints POST /api/itineraries, GET /api/countries and
+GET /api/cities. Asked to check the dependencies, the requirement sheet and the project
+PDF and to build it exactly as described.
+
+How the output was used:
+Checked ITN-01 in the sheet and PDF sections 6.5, 8.8 and 9, the backend DTO and service,
+and that FND-1, FND-2, FND-3, FND-7, FND-10 and the countries endpoint are on develop.
+Added the page (server-rendered per request) and a client form that reuses the shared
+FormField, CountryPicker, Input, Button, Spinner and toast. Several countries are chosen
+with the shared single CountryPicker and an "Add country" button (removable tags, no
+duplicates), so the shared component was not changed. The form checks the required fields
+and the 100-character limit before sending (UX only) and shows the backend's field errors
+next to each field. Cities are not asked for: ITN-01 has no city on create (cities belong
+to days, ITN-05), so GET /api/cities is not used by this page. After creating, the user
+goes to /itineraries/[id]; Cancel goes back to /itineraries.
+
+Verification:
+9 new unit tests; the whole frontend suite, eslint, tsc and npm run build pass. Tested in
+a real browser (desktop and 375 px mobile) against the backend on a local test database:
+the countries load, empty submit shows the three messages, a real backend 400 is shown
+under the countries field, creating returns 201 with visibility PRIVATE and opens the new
+itinerary, and a guest is sent to /login. The test itineraries were deleted afterwards.
+================================================
+Date: 2026-11-30
+Student: Kenzy Ellkany
+Tool: Claude Code (Claude Opus 5.5)
+Related Requirement: BON-01 (optional), GEN-04, GEN-05 (TASK-206, admin provider analytics page)
+
+Prompt (summary of the conversation):
+Sent the Jira description of the admin provider analytics page (/admin/system/analytics,
+admin only): bookings and revenue per provider (airline or hotel) over a period, highest
+revenue first, paginated, with a totals summary; endpoint GET /api/admin/analytics/providers.
+Asked to check everything and make sure it matches.
+
+How the output was used:
+Checked the PDF (section 12, "administrator analytics" bonus), the analytics controller,
+query DTO and service, and that the admin route guard, pagination and feedback components
+are on develop. Added the page, which loads the analytics on the server for the filters in
+the URL (provider type, from, to, page): a totals summary (bookings, revenue, cancelled)
+for the period, a table of providers in the backend's order (highest revenue first) with
+rank, type, bookings, cancelled, revenue and average booking value, the shared pagination
+keeping the filters, the shared empty state, the backend's field errors for invalid
+filters, an error state with "Try again" and the session recovery on 401. A client filter
+form changes the URL (back to page 1) and checks that the end date is not before the start
+date (UX only). Helpers are in a plain module so the server page and the client form can
+both use them. The backend returns the row type "airline" or "hotel" while the filter uses
+"flight" or "hotel"; both are handled. On phones the table scrolls inside its own box.
+
+Verification:
+16 new tests; the whole frontend suite, eslint, tsc and npm run build pass. Tested in a
+real browser (desktop and 375 px mobile) against the backend on a local test database with
+a temporary admin and 12 providers: totals, 10 rows on page 1 and 2 on page 2 in revenue
+order, the airlines-only and hotels-for-a-day filters, the end-before-start message, the
+empty state for a period without bookings, the backend message for an invalid date in the
+URL, the "No access" page for a normal user and the login redirect for a guest. The test
+admin, hotels and bookings were deleted afterwards.
+================================================
+================================================
+Date: 2026-11-30
+Student: Kenzy Ellkany
+Tool: Claude Code (Claude Opus 5.5)
+Related Requirement: PAY-02, HTL-18, HTL-09, HTL-20 (TASK-178, hotel checkout summary and policy acceptance)
+
+Prompt (summary of the conversation):
+Sent the Jira description of HTL-4 (/checkout/hotel/[id]/summary): reservation summary
+(hotel, rooms, dates, guests, total) with check-in / check-out times, the hotel's
+cancellation policy with a required acceptance checkbox, a countdown from holdExpiresAt
+and, on expiry, a clear message and a way back to search; endpoints GET
+/api/hotel-bookings/:id, GET /api/bookings/:type/:id/policies, POST
+/api/bookings/:type/:id/accept-policies. Earlier I found that GET /api/hotel-bookings/:id
+returned 404 for a Pending Payment reservation and had no holdExpiresAt; the team leader
+approved the fix (return the owner's Pending Payment reservation and add holdExpiresAt),
+to be done with this task.
+
+How the output was used:
+Backend (approved change only): getMine also finds the owner's PENDING_PAYMENT
+reservation (never EXPIRED ones) and the details response has holdExpiresAt (only while
+the reservation waits for payment, otherwise null); Swagger documents the new field and
+the PENDING_PAYMENT status. The existing unit test that expected only CONFIRMED,
+COMPLETED and CANCELLED was updated to the approved behaviour; new unit tests and a new
+e2e test (held reservation with holdExpiresAt, confirmed with null, expired 404, another
+guest's 404, no session 401). Frontend: the summary page loads the reservation on the
+server and shows hotel, address, check-in / check-out dates with the hotel's times
+(HTL-09, from the policies endpoint), nights, guests, each room and the total; the shared
+HoldCountdown and PolicyAcceptance follow in a client component, and when the hold ends
+the policies are hidden and the expiry message links back to /hotels. A reservation that
+is not found (expired, not mine) explains it with a link back to search; a paid one is
+not offered for payment again; 401 shows the session recovery.
+
+Verification:
+Backend: lint, build, 1682 unit tests and the new e2e test pass; the full e2e suite passes
+except the ITN-20 quorum test, which needs ITN20_MONGOD_PATH locally (set in CI).
+Frontend: 10 new tests, the whole suite, eslint, tsc and npm run build pass. Tested in a
+real browser (desktop and 375 px mobile) against the backend on a local test database
+with real held reservations: summary and times, "Continue to payment" disabled until the
+box is ticked, accept-policies 201 with the timestamp stored and the pay page opened, the
+countdown running out (policies hidden, expiry message, back to /hotels), an expired
+reservation after a reload, a paid one, another user's reservation and a guest sent to
+/login. The test data was deleted afterwards.
+================================================
+
+================================================
+Date: 2026-11-30
+Student: Kenzy Ellkany
+Tool: Claude Code (Claude Opus 5.5)
+Related Requirement: HTL-09, PAY-02 (review fix for TASK-178 / PR #208)
+
+Prompt (summary of the conversation):
+Sent the automatic review of PR #208, which noted that when the policies request fails,
+the check-in and check-out times (HTL-09) disappear from the summary card without any
+message.
+
+How the output was used:
+The summary card now says that the times could not be loaded there and that they are
+listed with the hotel policies below (whose card shows its own error and "Try again").
+Added the check to the existing tests. No other change.
+
+Verification:
+The summary tests, the whole frontend suite (355), eslint, tsc and npm run build pass.
+================================================
+
+================================================
+Date: 2026-11-30
+Student: Mariam Mashoud
+Tool: Claude
+Related Requirement: ACC-07 (planning ID ACC-13 / TASK-158: forgot password page)
+
+Prompt (summary of the conversation):
+Jira task ACC-13 (frontend only, bonus): the /forgot-password page, where a guest enters an
+email and gets a reset link. Uses POST /api/auth/forgot-password. Depends on FND-1, FND-2,
+FND-3 and FND-7, which are all merged in develop. Build it with the shared FormField,
+Spinner and API client, in a branch of its own, with tests.
+
+How the output was used:
+Added the page under src/app/(auth)/forgot-password (a server page with the title and a
+client form). The form checks the email like ForgotPasswordDto does, sends it trimmed, and
+shows the backend's own answer on success without saying whether an account exists. The
+backend's field errors show next to the email and other errors show above the buttons.
+"Back to login" and "Use a different email" let the guest leave without losing the form.
+
+Verification:
+9 new tests (validation, the request body, the same screen for any email, the fallback
+sentence, going back, field errors from the backend, a server error and unknown errors). The whole
+frontend suite (434), tsc and eslint pass. npm run build cannot run in my environment (no
+access to Google Fonts), so it is left to CI. Not yet checked in a browser.
+================================================
+
+================================================
+Date: 2026-11-30
+Student: Mariam Mashoud
+Tool: Claude
+Related Requirement: FLT-03, FLT-04, FLT-02, GEN-06 (FLT-12 / TASK-171: create flight page)
+
+Prompt (summary of the conversation):
+Jira task FLT-12 (frontend only, "build first"): the /airline/flights/new page for airline
+moderators. Flight number, departure and arrival airport from the predefined list,
+departure and arrival date-times in each airport's local time, and cabins from Economy,
+Premium Economy, Business and First (each once) with seats, price, free bags and maximum kg
+per bag. Errors to show: same airports, arrival not after departure, past departure and a
+duplicate flight number that day. Two calls: POST /api/flights, then POST
+/api/flights/:id/cabins. Depends on FND-1, FND-2, FND-3, FND-7 and FND-10 (all merged).
+
+How the output was used:
+Added the page under src/app/(protected)/airline/flights/new: a server page and a client form
+that reuses AirportPicker, FormField, the feedback components and apiFetch. A small helper
+(local-time.ts) turns an airport-local time into UTC with Intl so the form can check
+"arrival after departure (compared in UTC)" and "departure in the past" before sending, as
+the backend does. The backend's messages for the flight (same airports, arrival, past
+departure, duplicate number) are shown next to their fields. If the flight is created but a
+cabin fails, the flight is kept and only the missing cabins are sent again. My first version
+also required at least one cabin; the automatic PR review pointed out that this is not in
+FLT-03 or FLT-04 (and CLAUDE.md says not to invent rules), so it was removed.
+
+Verification:
+23 new tests (the checks, the local-to-UTC helper, the request bodies, a flight without
+cabins, the duplicate number and past-departure errors, the field errors, a cabin that fails
+and is retried without creating the flight again, and a second submit while saving). Two
+tests caught real mistakes: the duplicate-number message was not matched to its field, and
+the form could be submitted again while it was saving; both are fixed. The whole frontend
+suite (448), tsc and eslint pass. npm run build cannot run in my environment (no access to
+Google Fonts), so it is left to CI. Not yet checked in a browser.
+================================================
+================================================
+Date: 2026-11-30
+Student: Kenzy Ellkany
+Tool: Claude Code (Claude Opus 5.5)
+Related Requirement: BON-02 (optional), GEN-03, GEN-04, GEN-05, ACC-10 (TASK-207, favourites page and Save button)
+
+Prompt (summary of the conversation):
+Sent the Jira description of the favourites task: /favourites (registered users) with my
+saved hotels and public itineraries and a way to remove one, plus the shared "Save" button
+for the hotel page and /explore/[id] (HTL-2 and ITN-10 will drop it in); endpoints
+GET /api/favourites, PUT and DELETE /api/favourites/:type/:id. Asked to follow the
+requirements and the description exactly.
+
+How the output was used:
+Checked the PDF (section 12, "favourites" bonus), GEN-03 and ACC-10 in the sheet, the
+favourites controller, DTO and service, and that the shared components are on develop.
+Added components/favourites/: API helpers and the shared SaveButton. The button saves with
+PUT; "Saved" asks for confirmation (GEN-03) and removes with DELETE; a guest is sent to
+/login and back (ACC-10); admins and moderators do not see it (the backend allows the USER
+role only). There is no "is this saved" endpoint, so without an initialSaved prop the
+button reads my favourites of that type page by page (GET /api/favourites?type=) to find
+its starting state. Added the /favourites page: one page of 10 loaded on the server, each
+item with its type, a link to /hotels/[id] or /explore/[id], hotel stars and rating or
+itinerary countries and start date, "No longer available" items (no details, still
+removable), "Remove" with the shared confirm dialog, the shared empty state, pagination,
+error state and session recovery. A rating of 0 is shown as "No reviews yet".
+
+Verification:
+23 new tests; the whole frontend suite, eslint, tsc and npm run build pass. Tested in a
+real browser (desktop and 375 px mobile) against the backend on a local test database,
+with a temporary preview page for the Save button that was not committed: Save (PUT 200)
+and the "Saved" state after a reload, the list with a hotel and a public itinerary, an
+itinerary made private shown as "No longer available", removing from the list and from the
+button after confirmation (DELETE 200), the empty state, a guest sent to /login and back,
+no button for an admin, and /favourites redirecting a guest to /login. The test data was
+deleted afterwards.
+================================================
+
+================================================
+Date: 2026-11-30
+Student: Kenzy Ellkany
+Tool: Claude Code (Claude Opus 5.5)
+Related Requirement: BON-02 (review fix for TASK-207 / PR #198)
+
+Prompt (summary of the conversation):
+The automatic review of PR #198 noted that the Save button reads the favourites list page
+by page to find its starting state, and asked to document this cost and to ask the team
+leader about a single-item check instead of adding an endpoint.
+
+How the output was used:
+Documented the cost and the initialSaved prop in the SaveButton usage comment. No code
+behaviour changed and no endpoint was added; the question about a single-item check is
+for the team leader.
+
+Verification:
+eslint, tsc and the favourites tests pass.
+================================================
+
+================================================
+Date: 2026-12-01
+Student: Kenzy Ellkany
+Tool: Claude Code (Claude Opus 5.5)
+Related Requirement: BON-02 (review fix for TASK-207 / PR #198)
+
+Prompt (summary of the conversation):
+The review of PR #198 left one point open: the Save button read the user's favourites
+list page by page (up to 50 requests) to find its starting state, because there was no
+single-item check. Asked to fix it. PR #198 also had a merge conflict in AI_PROMPTS.txt
+after my other PRs were merged.
+
+How the output was used:
+Merged the latest develop into the branch; AI_PROMPTS.txt is develop's file unchanged with
+this task's entries after it (nothing removed). Added GET /api/favourites/:type/:id
+(registered users, same path as PUT and DELETE): one lookup of the caller's own favourite,
+answering { type, id, favourite }, with the same type and id validation, documented in
+Swagger. The Save button now uses it (one request) instead of reading the list.
+
+Verification:
+Backend: 3 new unit tests and a new e2e file (false before saving, true after PUT, false
+after DELETE, another user's favourite is not shown, 400 for an invalid type or id, 401
+without a session); lint, build and the unit and e2e suites pass (except the ITN-20
+quorum test that needs ITN20_MONGOD_PATH locally). Frontend: tests updated, eslint, tsc,
+the whole suite and npm run build pass. Real browser: each Save button made one GET and
+showed "Saved" after a reload. The temporary preview page and test data were removed.
+================================================
+
+================================================
+Date: 2026-12-01
+Student: Kenzy Ellkany
+Tool: Claude Code (Claude Opus 5.5)
+Related Requirement: PAY-01, HTL-18 (also PAY-02, HTL-17, GEN-11) (TASK-179, hotel checkout payment)
+
+Prompt (summary of the conversation):
+Sent the Jira description of HTL-5 (/checkout/hotel/[id]/pay): Stripe Elements card form
+in test mode, blocked until the policies are accepted, retry on failure while the hold
+lasts; endpoints POST /api/payments, GET /api/payments/:id, POST /api/payments/:id/retry;
+shared <StripeCardForm /> and <HoldCountdown />. Asked to follow the description exactly.
+
+How the output was used:
+Checked PAY-01 and HTL-18 in the sheet and that the shared payment components, the payment
+endpoints and the HTL-4 change (GET /api/hotel-bookings/:id with holdExpiresAt and
+policiesAcceptedAt) are on develop. Added the page, which loads the reservation on the
+server: when the policies are not accepted it blocks payment and links to the summary page;
+otherwise it shows the hotel, dates, nights, rooms and total, then a client component with
+<HoldCountdown /> and <StripeCardForm /> (card errors with "Try again" while the hold
+lasts; the form is hidden when the hold ends, with the expiry message and a link back to
+/hotels). An already paid reservation links to its confirmation page, a cancelled one
+cannot be paid, a reservation that is not found explains it with a link back to search,
+and 401 shows the session recovery.
+
+Verification:
+8 new tests; the whole frontend suite, eslint, tsc and npm run build pass. Tested in a
+real browser (desktop and 375 px mobile) against the backend on a local test database with
+Stripe in test mode and the Stripe CLI forwarding the webhook: blocked before accepting the
+policies, "Pay USD 300.00" disabled until the card is complete, card 4000 0000 0000 0002
+declined with "Try again" (POST /retry 201), card 4242 4242 4242 4242 paid, both webhooks
+answered 200, the reservation became CONFIRMED with a booking reference and the
+confirmation page opened; the hold running out hides the form; a guest is sent to /login.
+The test data was deleted afterwards. No secrets were written to any file.
+================================================
+
+================================================
+Date: 2026-12-01
+Student: Kenzy Ellkany
+Tool: Claude Code (Claude Opus 5.5)
+Related Requirement: GEN-11, HTL-18 (review fix for TASK-179 / PR #221)
+
+Prompt (summary of the conversation):
+Sent the automatic review of PR #221: the "cannot be paid" message always said the
+reservation was cancelled, also for an EXPIRED one (GEN-11).
+
+How the output was used:
+The message now depends on the status: "It was cancelled…" for CANCELLED, and "Its
+10-minute hold ended…, so the rooms were released. Please search again…" for EXPIRED (or a
+reservation without a hold time). Added a test for the expired case and checked the
+cancelled text. No other change.
+
+Verification:
+The pay page tests (9), the whole frontend suite (476), eslint, tsc and npm run build pass.
+================================================
+================================================
+Date: 2026-12-01
+Student: Kenzy Ellkany
+Tool: Claude Code (Claude Opus 5.5)
+Related Requirement: BLG-02, BLG-05, BLG-06, BLG-07, GEN-09 (also ACC-10, GEN-10) (TASK-218, blog post page)
+
+Prompt (summary of the conversation):
+Sent the Jira description of BLG-3 (/blog/[id], guests and users): title, author (link),
+date, body, tags, images, like count, comments oldest first; logged-in users like / unlike
+once, comment (non-empty, max 500), edit or delete their own comments, report the post or
+a comment once; guests pressing like / comment / report go to login and come back; ISR /
+static for the post and client components for likes and comments. Asked to check every
+dependency first. GET /api/posts/:id did not say whether the logged-in user had liked the
+post (searched the whole backend, every branch and open PR); I was asked to add it.
+
+How the output was used:
+Backend: GET /api/posts/:id also returns likedByMe (one lookup of the caller's own like;
+always false for guests), documented in Swagger. Two existing BE-6 e2e assertions that
+list the exact response fields now include likedByMe (no other change to them); new unit
+tests and a new e2e test. Frontend: the page is statically generated and cached for a
+minute (ISR, a cookie-free fetch built from the API client's backend URL and error
+handling); the article shows title, author link, date, tags (tag links), images and body;
+a client part reloads the post with the login cookie for likedByMe and the newest likes and
+comments, with Like / Unlike, the shared ReportButton for the post and others' comments,
+add / edit / delete (shared ConfirmDialog) for my own comments with field errors, the
+shared EmptyState, and "log in" buttons for guests (back to the post, ACC-10). A 404 from
+the static page checks once in the browser whether it is the logged-in author's own draft
+(GEN-10: hidden posts and other people's drafts stay "not found").
+
+Verification:
+Backend: lint, build, unit tests and the e2e suite pass (except the ITN-20 quorum test that
+needs ITN20_MONGOD_PATH locally). Frontend: 20 new tests, the whole suite, eslint, tsc and
+npm run build pass (the route builds as SSG/ISR). Real browser on the production build:
+first visit MISS and second HIT (cached), guest Like / Report / Comment go to /login and
+back, like 201 and "Unlike" after a reload (likedByMe), unlike 200, comment add 201 /
+edit 200 / delete 204 after confirmation (on a replica-set test database), post and
+comment reports 201, a guest sees "not found" on a draft and its author sees it, mobile
+375 px without horizontal scroll. Test data removed afterwards.
+================================================
+================================================
+Date: 2026-12-04
+Student: Kenzy Ellkany
+Tool: Claude Code (Claude Opus 5.5)
+Related Requirement: BLG-06, BLG-07, GEN-10 (TASK-218, blog post page, review fix)
+Prompt (summary of the conversation): Forwarded the PR #222 review: reset PostInteractions and DraftFallback when the logged-in user changes (so one user's like state or private draft is never shown to another), add regression tests for switching accounts, verify against the real backend and run the e2e tests.
+How the output was used: The AI wrapped both components in a small wrapper keyed by the current user id (viewerKey), so a new account or a logout gets a fresh component and late answers for the old user are ignored. It added 5 tests (like state, late answer, comment edit box, draft after switching account, draft after logout) and checked that 4 of them fail on the old code. I checked the change, ran frontend lint, type-check, all tests and build, backend lint, unit and e2e tests (only the known ITN-20 quorum test failed locally, it needs ITN20_MONGOD_PATH), and tested account switching in a real browser against the local backend.
+================================================
+Date: 2026-12-08
+Student: Kenzy Ellkany
+Tool: Claude Code (Claude Opus 5.5)
+Related Requirement: GEN-10 (with GEN-03; TASK-218, blog post page fix)
+Prompt (summary of the conversation): Forwarded the team leader's note that BLG-3 was missing GEN-10: admins must be able to hide or delete blog posts and comments directly from /blog/[id], even when not reported, using the shared AdminContentActions component (FND-11) like the hotel reviews page, visible only to admins, in a fix PR into develop.
+How the output was used: The AI added the shared AdminContentActions to the post (Hide shows a "Hidden" badge, Delete goes back to /blog) and to every comment (a hidden or deleted comment is removed from the list). It added 6 tests using the real shared component (admin sees the buttons, users and guests do not, confirmation then PATCH/DELETE for comments and the post) and checked that 5 of them fail without the change. I checked the change, ran frontend lint, type-check, all tests and build, and tested it in a real browser as admin, registered user and guest against a local backend and test database (desktop and mobile).
+Review fix (2026-12-08): the PR review noted that on an admin's own comment only Edit and Delete were shown, so GEN-10 "hide any comment" was not met there. The AI now shows the admin Hide / Delete on the admin's own comment too (the admin Delete replaces the normal one, so there is no second Delete) and added 2 tests (admin's own comment can be hidden; a registered user's own comment keeps the normal Delete and has no Hide). I checked that the admin test fails without the fix, ran frontend lint, type-check, all tests and build, and tested it in a real browser as admin against a local backend.
+================================================
+Date: 2026-12-09
+Student: Kenzy Ellkany
+Tool: Claude Code (Claude Opus 5.5)
+Related Requirement: BLG-02, GEN-01, GEN-17 (TASK-218, TASK-203, TASK-113; bug list fixes)
+Prompt (summary of the conversation): Sent three bugs from the team bug list to fix in one branch: (1) BLG-02: on the post page the post's time is shown in UTC while comments use local time; (2) GEN-01: after marking a notification as read, the unread count in the menu bell does not go down until a reload; (3) GEN-17: From/To on /flights and Preferred currency on /account show "*" instead of "(required)".
+How the output was used: The AI found the causes and made small fixes: (1) a LocalDate client component so the post and comment dates are both shown in the viewer's time zone (the ISR page no longer bakes in the server's UTC time); (2) the notifications page sends a small "unread count changed" signal after Mark as read / Mark all as read and the navbar bell reloads its count (shared bell component, change to be approved by the team leader); (3) the shared reference-data picker shows " (required)" like FormField instead of "*" (shared picker component). It added tests (bell and page together with a fake backend, required labels, same time for post and comment, empty time in the server HTML) and checked that they fail on the old code. I checked the change, ran frontend lint, type-check, all tests and build, and tested all three in a real browser (Cairo time zone) against a local backend and test database.

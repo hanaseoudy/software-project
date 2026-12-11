@@ -1,12 +1,13 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import type { AuthenticatedRequest } from '../common/guards/jwt-auth.guard';
+import { OptionalJwtAuthGuard } from '../common/guards/optional-jwt-auth.guard';
 import { BlogController } from './blog.controller';
 import { BlogService } from './blog.service';
 
 describe('BlogController', () => {
   let controller: BlogController;
-  const blogService = { create: jest.fn(), listMine: jest.fn() };
+  const blogService = { create: jest.fn(), listMine: jest.fn(), getPublished: jest.fn() };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -14,6 +15,8 @@ describe('BlogController', () => {
       providers: [{ provide: BlogService, useValue: blogService }],
     })
       .overrideGuard(JwtAuthGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(OptionalJwtAuthGuard)
       .useValue({ canActivate: () => true })
       .compile();
 
@@ -35,5 +38,16 @@ describe('BlogController', () => {
     await controller.listMine(req, { page: 3 });
 
     expect(blogService.listMine).toHaveBeenCalledWith('user-1', 3);
+  });
+
+  it('tells the service whether the viewer is an admin, from the verified token (GEN-10)', async () => {
+    await controller.findOne({ user: { sub: 'admin-1', role: 'admin' } } as AuthenticatedRequest, 'post-1');
+    expect(blogService.getPublished).toHaveBeenLastCalledWith('post-1', 'admin-1', true);
+
+    await controller.findOne({ user: { sub: 'user-1', role: 'user' } } as AuthenticatedRequest, 'post-1');
+    expect(blogService.getPublished).toHaveBeenLastCalledWith('post-1', 'user-1', false);
+
+    await controller.findOne({} as AuthenticatedRequest, 'post-1');
+    expect(blogService.getPublished).toHaveBeenLastCalledWith('post-1', undefined, false);
   });
 });

@@ -482,3 +482,1052 @@ shows budget entries without converted totals (ITN-14/ITN-18). The ITN-20
 field-list assertions were updated for the new fields, and unit and E2E
 tests were added. Lint, build, unit and E2E tests were run and reviewed.
 ================================================
+
+================================================
+Date: 2026-11-26
+Student: Hana Seoudy
+Tool: Claude (Claude Code)
+Related Requirement: Project PDF Section 10 (Git workflow); Milestone 2 review process
+
+Prompt:
+Set up the PR review improvements on a chore/pr-review-setup branch with a
+PR into develop: GitHub Actions CI (lint, type-check, frontend and backend
+builds, existing automated tests), a PR template (Jira task and requirement
+IDs, desktop/mobile screenshots, endpoints, testing, GEN-17 design system,
+AI_PROMPTS update), small PRs linked to Jira tasks, Vercel preview
+deployments and AI-assisted review. No CODEOWNERS and no peer reviewers;
+I remain the only person who approves and merges. Explain the GitHub
+settings I must configure manually.
+
+How the output was used:
+Claude ran backend lint, build and unit tests (126 suites, 1636 tests passed)
+locally on a copy of develop before making tests a CI step. It extended
+backend-ci.yml with unit tests and an e2e job on a throwaway CI-only MongoDB,
+and added frontend-ci.yml (skips until FND-1 creates frontend/), pr-checks.yml
+(Jira TASK key required, large-PR warning), the PR template and
+docs/PR-REVIEW-PROCESS.md (Vercel setup, AI review, GitHub rulesets). The e2e
+job and frontend job were not run locally (no local MongoDB); they are
+verified by the CI run on the PR. I review the PR before merging and
+configure the rulesets manually.
+================================================
+
+================================================
+Date: 2026-11-26
+Student: Hana Seoudy
+Tool: Claude (Claude Code)
+Related Requirement: ACC-05
+
+Prompt:
+Is the failing e2e test a problem in the e2e file or in ACC-05? Fix it in
+the same branch (chore/pr-review-setup).
+
+How the output was used:
+Claude showed that the login code (commit 3beead4) matches ACC-05: the 5th
+consecutive failure locks the account and returns 423 with the lockout
+message. The e2e test in backend/test/app.e2e-spec.ts still expected 401 on
+the 5th failure. I approved updating only that test: attempts 1-4 expect
+401, the 5th expects 423; the remaining lock, reset and unlock assertions
+are unchanged. No backend code was changed. Verified by the CI e2e run on
+PR #168.
+================================================
+
+================================================
+Date: 2026-11-26
+Student: Hana Seoudy
+Tool: Claude (Claude Code)
+Related Requirement: GEN-02 to GEN-06, GEN-11, GEN-13 to GEN-17, ACC-05; Project PDF Sections 10 and 11
+
+Prompt:
+Update CLAUDE.md and AGENTS.md so that anyone working with AI going forward
+does not repeat the e2e test mistake, uses the correct design system, and
+follows anything else necessary.
+
+How the output was used:
+Claude added to CLAUDE.md a Milestone 2 frontend section (GEN-17 design
+system with the agreed palette and fonts, reuse of the shared foundation,
+cookie auth, env-based backend URL, Swagger as the API contract, GEN rules),
+the rule to update unit and e2e tests together when approved behaviour
+changes (ACC-05 example), how to write and run e2e tests on a disposable
+local replica set, the PR/CI rules (Jira key, PR template, required checks,
+team-leader-only merges) and the personal prompt-log rule. It replaced the
+outdated Jest ES-module limitation with the verified current test status.
+AGENTS.md got the short version of the same rules, and the README CI line was
+corrected. I review these documents in PR #168.
+================================================
+
+================================================
+Date: 2026-11-26
+Student: Hana Seoudy
+Tool: Claude (Claude Code)
+Related Requirement: GEN-17; Project PDF Section 10 (Git workflow)
+
+Prompt:
+Others can create shared components too, not only the team leader. Fix
+CLAUDE.md and AGENTS.md in a follow-up docs PR.
+
+How the output was used:
+Claude reworded CLAUDE.md section 6 and AGENTS.md: shared components are
+built in their own FND/PAYC Jira tasks by whoever is assigned; changing
+someone else's shared component needs the author's or team leader's
+agreement; page-specific copies stay forbidden. The change missed the PR #168
+merge, so it goes into develop through this follow-up PR. I reviewed the
+wording before merging.
+================================================
+
+================================================
+Date: 2026-11-26
+Student: Hana Seoudy
+Tool: Claude (Claude Code)
+Related Requirement: FND-1 (TASK-133): GEN-17, ACC-19, ACC-06, GEN-13, GEN-16, GEN-02, GEN-05, GEN-06, GEN-08, PAY-04
+
+Prompt:
+Set up the frontend for FND-1: Next.js App Router + TypeScript in frontend/,
+Neobrutalism Components with our palette and fonts, the API client, the
+local-time and money formatters. Before building, I asked Claude to check our
+existing CORS and cookie configuration and to compare a Next.js proxy with
+direct requests (credentials: 'include' + CORS) for SSR, authentication,
+session refresh and cloud deployment, and to use Jest instead of Vitest.
+Decisions I made: next.config rewrite with a server-only BACKEND_URL, dev port
+3001, Jest with next/jest + jsdom + React Testing Library, apiFetch with a
+single shared refresh plus a read-only serverFetch, keep the /design-system
+page, no backend changes, document the session recovery component for FND-2,
+test uploads locally and verify the Vercel upload limit on the first preview.
+
+How the output was used:
+Claude confirmed that Milestone 1 has no CORS configuration (FRONTEND_URL is
+only used for email links) and that the auth cookies are httpOnly, Secure,
+SameSite=Strict, with the refresh cookie on path /api/auth. It corrected its
+own earlier claim that middleware could refresh the session during SSR (the
+refresh cookie is not sent with page requests). It scaffolded the app,
+mapped the GEN-17 palette and fonts onto the Neobrutalism theme, wrote
+apiFetch/serverFetch/ApiError and the formatters with 57 Jest tests, and ran
+lint, type-check and build. It tested the proxy locally against a copy of the
+backend and a throwaway local MongoDB (not Atlas): login cookies, expiry,
+refresh rotation and a 5 x 5 MB hotel upload. This found that Next.js cuts
+proxied bodies at 10 MB, so proxyClientMaxBodySize was set to 30 MB and the
+upload was re-tested successfully. The Vercel upload limit is still to be
+verified on the first preview. I review all files before committing.
+================================================
+
+================================================
+Date: 2026-11-26
+Student: Hana Seoudy
+Tool: Claude (Claude Code)
+Related Requirement: FND-1 (TASK-133): GEN-17
+
+Prompt:
+Adjust the button colors to achieve at least a 4.5:1 contrast ratio for
+normal-sized text.
+
+How the output was used:
+Claude measured every palette pair with the WCAG formula. Only the secondary
+button failed (Cream on Olive Green, 3.93:1), and no palette text colour
+reaches 4.5:1 on Olive. To keep the agreed palette, the secondary button now
+has Dark Brown text on Cream (11.84:1) with an Olive Green border and offset
+shadow (3.93:1, above the 3:1 needed for borders). Claude added a Jest test
+that reads the real button/badge classes and globals.css colours and fails
+below 4.5:1, and confirmed it fails on the old olive button. Lint,
+type-check, build and 65 tests pass. I check the look on /design-system.
+================================================
+
+================================================
+Date: 2026-11-26
+Student: Hana Seoudy
+Tool: Claude (Claude Code)
+Related Requirement: FND-1 (TASK-133): route structure for all Milestone 2 pages
+
+Prompt:
+Add the shell: the folders/routes of the app, only the names and folders,
+without implementing them.
+
+How the output was used:
+Claude took the 68 page routes from our Milestone 2 page inventories (ACC,
+BLG, FLT, GEN, HTL, ITN) and created 66 folders under frontend/src/app, each
+with only an empty .gitkeep ("/" already existed; /403 and /404 are Next.js
+special files, documented instead of created). No pages, layouts or guards
+were written. It added a route map and the folder rules to
+frontend/README.md. Build, lint, type-check and 65 tests still pass; the
+build still lists only /, /_not-found and /design-system.
+================================================
+
+================================================
+Date: 2026-11-26
+Student: Hana Seoudy
+Tool: Claude (Claude Code)
+Related Requirement: FND-1 (TASK-133): route groups for ACC-10, ACC-11 (access areas); frontend CI
+
+Prompt:
+Establish route groups before the team implements pages: classify the routes
+from the official page inventories into public, auth and protected groups,
+with a nested (user) group inside (protected), keeping the admin, airline and
+hotel prefixes and all planned URLs. No guards, layouts or page functionality.
+Update the route map with exact folders, apply the approved CI rename of
+NEXT_PUBLIC_API_URL to BACKEND_URL, run all checks and show the folder tree
+before committing.
+
+How the output was used:
+Claude moved the empty route folders into (public), (auth), (protected) and
+(protected)/(user). /verify-email and /reset-password went to (public) because
+they are opened from email links, possibly while logged in. It checked that
+the set of 66 URLs is identical before and after, and that every folder in
+the new README route map exists. In frontend-ci.yml only the build
+environment variable changed (BACKEND_URL); no step was removed. Lint,
+type-check (also from a clean checkout), build and 65 tests pass; the build
+still lists only /, /_not-found and /design-system. I reviewed the folder
+tree before committing.
+================================================
+
+================================================
+Date: 2026-11-27
+Student: Hana Seoudy
+Tool: Claude (Claude Code)
+Related Requirement: FND-1 (TASK-133) follow-up: ACC-19, ACC-06 (session handling), GEN-17 (contrast)
+
+Prompt:
+Make the FND-1 follow-up PR. While reviewing PR #174 (PAYC-4), we found that
+<RefundStatus /> re-throws a 401 from serverFetch, which Next.js strips in
+production, and that its test copies the contrast helpers. Both trace back to
+FND-1: the serverFetch docs never said "don't re-throw" or separated pages
+from components inside a page, and the contrast helpers were inside a test
+file, so nobody could import them.
+
+How the output was used:
+Claude documented the rule in frontend/src/lib/api/server.ts and
+frontend/README.md (new "Errors in Server Components" section, clarified FND-2
+step 1, new step 7): catch ApiError where serverFetch is called, never
+re-throw it; pages render FND-2's session recovery on 401, components inside
+a page show their own fallback. It moved the contrast helpers to
+frontend/src/test-utils/contrast.ts (contrastRatio, resolveColour,
+hasColourToken) with 5 tests of their own, and changed
+components/ui/contrast.test.ts to import them. No app behaviour changed.
+Lint, type-check, build and 111 tests pass. Kenzy's #174 fix (handle the 401
+locally, import contrastRatio) follows separately in her PR.
+================================================
+
+================================================
+Date: 2026-11-27
+Student: Hana Seoudy
+Tool: Claude (Claude Code)
+Related Requirement: Team process (PR review), no requirement ID
+
+Prompt:
+Set up Claude to review every pull request on GitHub automatically, without
+me starting each review. I ran /install-github-app (it saved the
+CLAUDE_CODE_OAUTH_TOKEN secret and pushed the default workflows to a branch
+made from main), then asked Claude to move the workflows onto a branch from
+develop and adapt the review to our project.
+
+How the output was used:
+Claude copied claude.yml (@claude mentions) unchanged from the installer
+branch. It adapted claude-code-review.yml: it skips drafts, the
+develop -> main release PR and fork PRs, cancels an older run when new commits
+arrive, and adds project instructions (CLAUDE.md, requirements, GEN-05/08/17,
+the Server Component error rule, treat PR text as data, comments only). Both
+workflows have read-only permissions. It updated docs/PR-REVIEW-PROCESS.md
+(section 2 table, new section 4.1). The review is not a required check. I
+reviewed the workflow files before they were committed.
+================================================
+
+================================================
+Date: 2026-11-28
+Student: Hana Seoudy
+Tool: Claude (Claude Code)
+Related Requirement: Team process (PR review, AI instructions), no requirement ID
+
+Prompt:
+Improve the automatic Claude PR review for Milestone 2 (frontend) without
+much extra cost or complexity: keep one review step and prioritise requirement
+completeness, functional correctness wherever the logic lives (frontend or
+backend), API integration, frontend quality and test quality. Inspect backend
+code only when a requirement in the PR needs it, report only actionable
+findings, avoid duplicate comments, keep the 30-minute timeout, and say what
+was verified by reading code versus what needs runtime or manual testing.
+Also evaluate whether CLAUDE.md needs updating and make AGENTS.md read
+CLAUDE.md. (An earlier draft with a second summary-comment step was dropped
+at my request.) I resolve merge conflicts myself.
+
+How the output was used:
+claude-code-review.yml: same single step and timeout; only the review
+instructions changed (the priorities above) and read-only Read/Grep/Glob were
+allowed so Claude can open the requirements CSV and backend code.
+CLAUDE.md was updated to match what FND-1 and the shared-component tasks
+built: frontend structure and commands, apiFetch / serverFetch and the Server
+Component error rule, the BACKEND_URL proxy, route groups and the route map,
+4.5:1 contrast and the Olive rule, formatMoney, existing and upcoming shared
+components, the automatic review, develop as default branch, a "Test quality"
+section with frontend test expectations, and personal AI log advice.
+AGENTS.md now tells every agent to read CLAUDE.md in full first and keeps only
+agent-specific rules, so the two files cannot disagree.
+docs/PR-REVIEW-PROCESS.md section 4.1 describes the review. I reviewed the
+files before they were committed.
+================================================
+================================================
+Date: 2026-11-28
+Student: Hana Seoudy
+Tool: Codex
+Related Requirement: ACC-19, ACC-04, ACC-11, ACC-10, ACC-06,
+GEN-14, GEN-15, GEN-16, GEN-01 (GEN-17 shared styling)
+
+Prompt:
+Read CLAUDE.local.md, then implement our second task FND-2 (TASK-134).
+Approved the listed files and creation of the task branch from develop.
+Later clarified: for frontend-only tasks, run relevant frontend tests,
+type-checking and lint only; leave full regression to GitHub CI unless
+backend code changes or backend integration testing is specifically needed.
+
+How the output was used:
+Codex checked the official CSV, project PDF, Jira task and documented backend
+contracts. Added auth context/current-user hook, route-group guards, session
+recovery, expiry notice, responsive role navigation and notification count.
+Reused shared API/refresh helpers, theme, buttons and feedback components.
+Added tests for role boundaries, safe redirects, request races, recovery,
+logout failures and notification retry; documented integration examples.
+No backend or dependency files changed. No commit, push or PR was performed.
+
+Verification:
+Frontend lint and type-check passed. Initial full frontend suite: 206 tests
+passed; production build passed. After recovery/race improvements, all 38
+focused FND-2 tests passed; two additional URL-normalization cases were then
+added and all 15 navigation tests passed. Browser visual QA/screenshots could
+not run because the browser connection was unavailable. Login, dashboard
+and notification pages remain in their separate tasks.
+Before the frontend-only clarification, backend lint/build, 1665 unit tests
+and 418 e2e tests passed using a disposable local replica set. Backend lint
+reported four pre-existing unused-import warnings. Temporary MongoDB and
+preview server were stopped. Future frontend-only checks follow Hana's
+clarification. Hana's manual review and CI remain pending.
+================================================
+
+================================================
+Date: 2026-11-28
+Student: Hana Seoudy
+Tool: Codex
+Related Requirement: GEN-02, GEN-16 (GEN-17 shared styling)
+
+Prompt:
+Continue with FND-3 (TASK-135): shared form field and error display for
+backend field messages, including nested paths such as days.0.city.
+Approved the implementation plan, eight named files, and task branch.
+Use relevant frontend tests, lint and type-checking only; leave full
+regression checks to CI.
+
+How the output was used:
+Codex checked the official requirements, Jira and existing shared UI/error
+types. Added FormField with a render callback for control attributes,
+exact field-key matching, multiple backend messages, hints, unique IDs,
+required/disabled attributes and accessible label/error associations.
+Reused Label, Input, FieldErrors and the existing theme. Added an interactive
+design-system preview and README usage guidance. No new dependencies,
+endpoints, backend edits or changes to other shared form implementations.
+
+Verification:
+Frontend lint and TypeScript checks passed. All 19 focused tests passed
+across FormField, the design-system page and API error normalization.
+Tests cover nested keys, multiple errors, unique IDs, descriptions, clearing
+errors without losing values, events, select/textarea support, literal
+message rendering and theme contrast. git diff --check passed.
+Browser visual QA/screenshots remain pending because the browser connection
+was unavailable in this session. No backend tests, MongoDB setup or full
+regression runs were performed for FND-3. No commit or push performed.
+Hana's manual review and GitHub CI remain pending.
+================================================
+
+================================================
+Date: 2026-11-28
+Student: Hana Seoudy
+Tool: Codex
+Related Requirement: GEN-03 (GEN-16 feedback, GEN-17 shared styling)
+
+Prompt:
+Start FND-4 (TASK-136), shared confirm dialog. Keep Claude's review feedback
+in mind and read docs/PR-REVIEW-PROCESS.md. Approved the eight-file plan
+and branch from latest develop. Keep verification frontend-only.
+
+How the output was used:
+Added ConfirmDialog using the installed Base UI alert dialog and shared
+Button, Spinner, error helper and theme. Only explicit confirmation calls
+the supplied action. Safe dismissal receives initial focus; successful
+requests close, failed requests retain feedback and allow retry. Pending
+requests block dismissal and repeated confirmation. Added a no-network
+interactive demo, integration documentation and behavior tests. No backend,
+dependency, global configuration or existing feature behavior changed.
+Reviewed the latest PR template: screenshots are optional and there is no
+preview-link field. Prepared a task-specific PR title and complete body;
+no GitHub PR creation/edit, commit or push was performed.
+
+Verification:
+Frontend lint and TypeScript checks passed. All 15 focused tests passed
+across the dialog and design-system page, covering confirmation/dismissal,
+Escape, focus return, pending state, duplicate submissions, retry, safe error
+messages, enclosing-form behavior, contrast and demo feedback. Reviewed the
+diff and ran git diff --check. No backend tests or MongoDB setup performed.
+Browser layout/mobile and real screen-reader testing remain unverified;
+no screenshots were captured. Manual review and CI remain pending.
+================================================
+
+================================================
+
+Date: 2026-11-28
+Student: Hana Seoudy
+Tool: Codex
+Related Requirement: GEN-03, GEN-16; agent review/PR workflow
+
+Prompt:
+Address Claude's FND-4 review: add backdrop-click and pending-unmount tests,
+update PR #188 metadata, and update AGENTS.md to prevent repeated handoff
+and test-coverage omissions. Approved the test/log edits and PR update,
+then explicitly requested the agent-instruction change.
+
+How the output was used:
+Added tests using the real dialog for backdrop clicks and both resolve/reject
+outcomes after owner unmount. The rejection case checks the real feedback
+helper is not invoked after unmount, detecting removal of the catch branch's
+mounted guard; no claim is made that every mounted check is mutation-tested.
+AGENTS.md now requires complete PR metadata, read-back verification after
+an authorized GitHub update, explicit publication status, focused tests for
+documented interactions/lifecycle cases, and accurate evidence reporting.
+Production component behavior was not changed.
+
+Verification:
+All 10 focused dialog tests passed; frontend lint and type-check passed.
+Reviewed the diff and ran git diff --check. No backend tests performed.
+Read PR #188 through the public GitHub API and confirmed incomplete metadata.
+The authenticated PR update is pending: GitHub CLI is unavailable, browser
+connection was unavailable, and the GitHub plugin is not installed/connected.
+Requested that connection; did not claim the PR was updated. No commit/push.
+Mobile, tall-dialog scrolling and real screen-reader checks remain unverified.
+Tool: Claude (Claude Code)
+Related Requirement: Team process (PR review), no requirement ID
+
+Prompt:
+Does Claude review a PR again after the author pushes fixes? Claude checked
+the review runs: on #188 the second push's run stopped after 2 steps (7 s)
+and posted nothing, because the code-review plugin skips PRs Claude already
+commented on. I asked Claude to prepare a fix. (Earlier today: PR #186 made
+screenshots an optional, non-blocking reminder and removed the Vercel preview
+link from the PR template; no separate log entry was made for it.)
+
+How the output was used:
+claude-code-review.yml now uses our own review instructions instead of the
+plugin: same single step, same 30-minute timeout and same review priorities.
+On a new push Claude diffs the new commits, checks each earlier finding, and
+posts one short summary (fixed / still open / new) without repeating findings.
+Checkout uses full history for that diff. Allowed tools stay read-only plus
+commenting (git diff/log, gh pr view/diff/comment, reading this PR's review
+comments). CLAUDE.md section 4 and docs/PR-REVIEW-PROCESS.md section 4.1
+describe the re-review. I reviewed the workflow before it was committed.
+================================================
+
+================================================
+
+Date: 2026-11-29
+Student: Hana Seoudy
+Tool: Claude (Claude Code)
+Related Requirement: GEN-05 (FND-6 / TASK-138), GEN-16, GEN-17
+
+Prompt:
+"do FND-5 and FND-6" (my task list in CLAUDE.local.md). Claude read GEN-05
+in the Mandatory CSV, the existing shared components and CLAUDE.md section 6,
+and proposed a plan; I approved building FND-6 first, then FND-5 on top of it.
+
+How the output was used:
+Added Pagination in frontend/src/components/pagination for the shared
+Paginated<T> response (fixed page size 10). It renders nothing for one page,
+marks the current page, disables Previous/Next at the ends, shows the first,
+last and neighbouring pages with gaps, shows "Page X of Y" on small screens
+and handles a page past the end. Link form (keeps ?page= in the URL, works in
+Server Components) or button form (client state). Helpers: pageHref keeps the
+other filters and drops ?page= for page 1; parsePageParam turns invalid
+?page values into 1. Added a /design-system preview with 45 sample rows,
+a README section with usage examples, and moved pagination from "still to
+come" to the reuse list in CLAUDE.md section 6. No endpoints, packages or
+backend changes. I reviewed the plan and the diff.
+
+Verification:
+Frontend lint, tsc --noEmit, all 31 Jest suites (267 tests) and npm run build
+passed locally. Two deliberate mutations (showing pagination for one page,
+keeping the old ?page= in pageHref) each made a test fail, then were reverted.
+Mobile layout and screen-reader checks in a real browser were not performed.
+================================================
+
+================================================
+
+Date: 2026-11-29
+Student: Hana Seoudy
+Tool: Claude (Claude Code)
+Related Requirement: GEN-04 (FND-5 / TASK-137), GEN-16, GEN-17
+
+Prompt:
+"do FND-5 and FND-6" (my task list in CLAUDE.local.md). Claude read GEN-04
+in the Mandatory CSV and the existing feedback components and proposed a plan;
+I approved putting EmptyState in components/feedback (next to LoadingState and
+ErrorState) and building this branch on top of FND-6 to avoid conflicts.
+
+How the output was used:
+Added EmptyState in frontend/src/components/feedback (exported from its
+index): "list" variant ("Nothing here yet") and "search" variant ("No results
+found" with a hint to change the search or filters), overridable title and
+message, an optional action (e.g. Clear filters, Create itinerary), optional
+decorative icon, heading level 2 or 3, role="status". No hooks, so Server
+Components can render it. Added a /design-system preview (empty list and a
+search with a "Clear search" action), a README section with usage and when to
+show it (only after a successful load with zero items), and moved "empty
+state" from "still to come" to the reuse list in CLAUDE.md section 6. No
+endpoints, packages or backend changes. I reviewed the plan and the diff.
+
+Verification:
+Frontend lint, tsc --noEmit, all 32 Jest suites (276 tests) and npm run build
+passed locally. Deliberate mutations (removing role="status", ignoring the
+search variant) each made a test fail, then were reverted. Mobile layout and
+screen-reader checks in a real browser were not performed.
+================================================
+
+Date: 2026-12-05
+Student: Hana Seoudy
+Tool: Claude (Claude Code)
+Related Requirement: FLT-11, FLT-12, FLT-15, FLT-30, GEN-04, GEN-05, GEN-06
+(FLT-1 / TASK-160); FLT-19, FLT-12 (b), FLT-22 (FLT-3 / TASK-162); FLT-21,
+FLT-22, PAY-02 (FLT-4 / TASK-163); PAY-01, FLT-22 (FLT-5 / TASK-164)
+
+Prompt:
+"do FLT-1 FLT-3 FLT-4 FLT-5" with the four task cards from the Milestone 2
+planning (routes, roles, endpoints, dependencies and agreed decisions). Claude
+read the requirement rows in the Mandatory CSV, the backend search, hold,
+summary, policies and payment code, and the existing hotel pages (HTL-1, 3,
+4, 5) to follow the same patterns.
+
+How the output was used:
+Added four pages:
+- /flights (FLT-1): search form (one way or round trip, airports from the
+  predefined list, dates, adults / children / infants, optional cabin, fare
+  range with min <= max, sort by price, duration or departure time). Dynamic
+  SSR results in each airport's local time; the backend returns whole lists,
+  so each list is shown 10 a page. "No flights found" empty state. Round trip
+  shows outbound and return side by side; the outbound choice is kept in the
+  URL and the return must be in the same cabin.
+- /flights/book (FLT-3): per passenger type, name, date of birth, document
+  and optional extra bags up to the airline's maximum and weight; type checked
+  against the age on the local departure date; at least one adult; infants <=
+  adults; seats left; fare (infant 10%) and baggage fee in the total.
+  POST /api/flight-bookings, then the checkout summary.
+- /checkout/flight/[id]/summary (FLT-4): summary from
+  GET /api/flight-bookings/:id/summary, the shared HoldCountdown and
+  PolicyAcceptance; expired, cancelled and paid bookings get a clear message.
+- /checkout/flight/[id]/pay (FLT-5): the shared StripeCardForm, blocked until
+  the policies are accepted, hidden when the hold ends.
+No backend, package or shared-component changes. I reviewed the diff.
+Known gap: the hold endpoint does not check passenger type against date of
+birth (FLT-12 b), so only the frontend checks it.
+
+Verification:
+tsc --noEmit, eslint on the new folders, the full frontend Jest run (95
+suites, 893 tests) and npm run build passed locally. Two deliberate mutations
+(skipping the type/date-of-birth check, allowing a return in another cabin)
+each made tests fail, then were reverted. Not checked in a real browser
+against the running backend, and no real Stripe test payment was made.
+================================================
+
+Date: 2026-12-05
+Student: Hana Seoudy
+Tool: Claude (Claude Code)
+Related Requirement: FLT-12 (b), FLT-19 (FLT-3 / TASK-162)
+
+Prompt:
+"do it on the same branch" (after Claude reported that POST
+/api/flight-bookings did not check the passenger type against the date of
+birth, so only the new frontend form checked it).
+
+How the output was used:
+Added the FLT-12(b) check to FlightBookingsService.createHold: each
+passenger's type must match the age on the outbound flight's local departure
+date (adult 12+, child 2-11, infant under 2), otherwise 400 with a message
+naming the passenger, before any seat is held. The rule is a pure function in
+flight-bookings/utils/birth-date.ts; the Swagger 400 description mentions it.
+Same rule and day as the /flights/book form. I reviewed the diff.
+
+Verification:
+New unit tests for the rule and a createHold test (stubbed models: a wrong
+type is refused and nothing is held; a 12th birthday on the departure day is
+an adult) pass; disabling the check made the createHold test fail. nest build
+passed. Full backend Jest run: 283 tests passed; 102 suites could not start
+because of the known ES-module loading problem in CLAUDE.md (no test failed).
+Not tried against the shared Atlas database.
+================================================
+
+Date: 2026-12-05
+Student: Hana Seoudy
+Tool: Claude (Claude Code)
+Related Requirement: GEN-05, FLT-11 (FLT-1 / TASK-160)
+
+Prompt:
+"update the backend for flight just update the associated end point do not
+modify anything else" (so GET /api/flights/search pages its results instead
+of the /flights page cutting the whole list into pages).
+
+How the output was used:
+Claude found that the change flight page (FLT-16) and the itinerary flight
+tests (ITN-26) rely on the endpoint returning whole lists, so paging is
+opt-in on the same endpoint: with page and/or returnPage, each list comes
+back as { items, total, page, pageSize: 10, totalPages }; without them the
+response is unchanged. Added SearchFlightsPageDto (extends SearchFlightsDto,
+which stays unchanged), a pure paginateFlightSearch helper using the shared
+GEN-05 pagination functions, and Swagger text. The /flights page now asks for
+page/returnPage; a chosen outbound flight on another page is read with
+GET /api/flights/:id. I reviewed the diff.
+
+Verification:
+New backend tests for the helper and the DTO validation pass (8 tests); nest
+build passed; the existing flights.search.spec.ts could not start before and
+after (known ES-module problem). Frontend tsc, eslint, all 95 Jest suites
+(895 tests) and npm run build passed. The e2e tests were not run (they need a
+database).
+================================================
+
+Date: 2026-12-05
+Student: Hana Seoudy
+Tool: Claude (Claude Code)
+Related Requirement: FLT-12 (a, b), FLT-22 (FLT-1 / TASK-160)
+
+Prompt:
+"review the code" before pushing, then "do your recommendation" for the two
+limits Claude found: (1) an outbound flight chosen on another results page
+was only checked for at least one free seat; (2) the departure date cannot be
+before the user's own today, even when the departure airport is still on
+the previous day.
+
+How the output was used:
+(1) Fixed: an outbound choice read with GET /api/flights/:id now needs a seat
+for every adult and child (infants take no seat); otherwise the choice is
+dropped and the user chooses again before entering passengers.
+(2) Left as it is (rare, never books anything wrong, same as hotel search).
+The review found no other code mistakes; my earlier report understated the
+number of new frontend tests (74, not 70). I reviewed the diff.
+
+Verification:
+New page test passes; putting back the old "at least 1 seat" check made it
+fail. Frontend tsc, eslint, all 95 Jest suites (896 tests) and npm run build
+passed.
+================================================
+
+Date: 2026-12-09
+Student: Hana Seoudy
+Tool: Claude (Claude Code)
+Related Requirement: PAY-01, PAY-03, FLT-30, FLT-29 (FLT-14), ACC-13 / ACC-15
+
+Prompt:
+After a $90 test payment on flight MS888 was taken by Stripe but never
+confirmed or refunded (its payment_intent.succeeded webhook did not reach the
+backend), I asked: "i am the team leader hana do fix 1 and 2 and aslo add a
+detail if the refund is succesfull or pending or not, in the
+moderator/airlines Add more details in the flight each passenger carrying how
+much bag etc money each on payed, in the admin page admin/system/provider add
+who is the provider related to this hotel/airline all that do in in the same
+branch".
+
+How the output was used:
+(1) PAY-01/PAY-03: the every-minute payment expiry job no longer skips a
+PaymentIntent that already succeeded in Stripe. It applies it the same way the
+webhook does (onSucceeded), using the charge time: the booking is confirmed
+if it was paid within its hold, otherwise the full amount is refunded. The
+existing atomic update means a late webhook does nothing twice. The old test
+"leaves a succeeded PaymentIntent for the webhook" was replaced by tests for
+the new behaviour, as I approved.
+(2) FLT-30: when an airline cancels a flight, "A 100% refund has been
+initiated" is only sent when a refund was created; a failed refund or an
+unpaid booking gets a truthful message, and released unpaid holds are logged.
+(3) FLT-29: GET /api/flights/:id/bookings also returns each passenger's type
+and bags, what each booking paid (fares, baggage fees, total) and its refund
+status; the moderator bookings page shows them. Passport numbers and user IDs
+are still not returned.
+(4) ACC-13/ACC-15: the admin airline and hotel lists also return the assigned
+moderators (name, email, account status); /admin/system/providers shows them.
+I reviewed the diff.
+
+Verification:
+Backend: all 139 Jest suites (1729 tests) and nest build passed; oxlint shows
+only an older warning in flights.module.ts. Frontend: tsc, eslint, all 155
+Jest suites (1659 tests) passed. Not run: e2e tests and a real Stripe test on
+the deployed site.
+================================================
+
+Date: 2026-12-09
+Student: Hana Seoudy
+Tool: Claude (Claude Code)
+Related Requirement: all ACC, FLT, HTL, PAY, BLG and GEN requirements, and the
+Bonus requirements ACC-02, ACC-07, GEN-01-B, FLT-27, FLT-28, HTL-26, BLG-13,
+BON-01, BON-02 (ITN not yet: its pages are not merged)
+
+Prompt:
+"okay now i want to use Playwright what do i do", then "the test we are writing
+make sure it implements all Final_ SP1_Reviewed_Requirements including the bonus
+with the correct implementation", "you can test with the shared data base just
+do not allow any dropping of the table add a .env.example so ik what to put in
+the .env folder before starting", "i would say the deployed", and module by
+module: "continue with payments", "continue with blog", "do GEN we will leave
+ITN for later when its done", "do the 11 bonus requirement", "do not do it the
+ITN bonuses", "keep BLG-13 and the hotel favourites". Finally: "do not commit
+the bug list cut it and put it in my downloads and then commit and push and
+open a pr".
+
+How the output was used:
+Claude added an e2e/ folder with Playwright tests written from the requirement
+text (not from the current behaviour), one spec per module, each test title
+starting with its requirement ID, plus a coverage script. The tests create
+their own "E2E" airline, hotel, moderators, flights and rooms through the
+website and API, pay with Stripe test cards, and delete the posts and
+itineraries they create; they never connect to the database. e2e/.env is
+ignored; .env.example has placeholders only. When a test failed, Claude
+checked the screenshot: wrong selectors were fixed in the test, real website
+problems were kept failing and recorded in a bug list that I keep outside the
+repository. I reviewed the results.
+
+Verification:
+Run against the deployed site (Vercel + Render): accounts 20/20, flights 22/22,
+hotels 20/20, payments 6/6, blog 9/11, general 14/17, bonus 7/9 (1 skipped:
+GEN-01-B needs a test inbox). The failing tests are real website problems,
+listed outside the repository and sent to their owners. ITN tests are not
+written yet.
+==========================================================================
+
+Date: 2026-12-09
+Student: Hana Seoudy
+Tool: Claude (Claude Code)
+Related Requirement: FLT-29
+
+Prompt:
+On the airline moderator page /airline/flights/<id>/bookings, flight HAN
+showed "Economy: 98 seats left" but "0 bookings, 0 passengers". I asked:
+"no sth is wrong with flights why cant i see the 2 people booked?", and after
+Claude explained the cause: "yes fix it on a new branch after the flights
+tests".
+
+How the output was used:
+Claude found that GET /api/flights/:id/bookings only listed CONFIRMED and
+CANCELLED bookings. A Confirmed booking becomes COMPLETED once its flight
+departs, so it disappeared from the moderator list while its seats were still
+counted. The query now also lists COMPLETED bookings (never Pending Payment or
+Expired holds); the Swagger description and the page text say "confirmed,
+completed and cancelled". A unit test checks the status filter. I reviewed
+the diff.
+
+Verification:
+Backend: nest build passed; npm test for src/flights and src/flight-bookings
+passed (23 suites, 173 tests). The frontend change is text only; frontend
+tsc/eslint were not run. Not checked on the deployed site until it is merged
+and redeployed.
+================================================
+
+Date: 2026-12-09
+Student: Hana Seoudy
+Tool: Claude (Claude Code)
+Related Requirement: BLG-10, GEN-10
+
+Prompt:
+"do a pr fixing mayas mistakes" (the blog bugs found by the Playwright tests).
+
+How the output was used:
+Claude checked the requirement text, then the code. BLG-10: authors could not
+remove images a post already had, because GET /api/posts/:id gave only image
+URLs; the author now also gets "imageItems" (ids and URLs) and the edit page
+offers Remove for every image. GEN-10: a post hidden by an admin returned 404
+to its author and to admins; now the author and admins get it with
+"hidden": true, the post page and My posts show a "Hidden by an admin" label,
+and everyone else still gets 404. The BLG-13 report was Claude's own test
+mistake (attaching works), so nothing was changed for it. One old frontend test
+that expected no Remove button on existing images was replaced, because it
+contradicts BLG-10. I reviewed the changes.
+
+Verification:
+Backend: build passed, 140 suites / 1736 tests passed (new tests for hidden
+posts, image ids and the admin flag). Frontend: tsc, eslint, build and 155
+suites / 1670 tests passed. Not yet checked on the deployed site.
+================================================
+
+Date: 2026-12-11
+Student: Hana Seoudy
+Tool: Claude (Claude Code)
+Related Requirement: ITN-05, ITN-10
+
+Prompt:
+"in pr #267 fix this" (review nit: deleting the last activity on the last
+page left the user on an empty activity page).
+
+How the output was used:
+Claude changed reload() in day-workspace.tsx so an empty page past the new
+last page loads the last page instead and updates the URL, and added a test
+for it. I reviewed the change.
+
+Verification:
+Day page tests: 3 suites / 65 tests passed; tsc and eslint clean.
+==========================================================
+Date: 2026-12-11
+Student: Hana Seoudy
+Tool: Claude (Claude Code)
+Related Requirement: ITN-3, ITN-01
+
+Prompt:
+"fix these" (the remaining review nit on PR #266: a failed itinerary DELETE
+replaced the whole page with the "Refresh this itinerary" screen).
+
+How the output was used:
+Claude changed one condition in itinerary-overview.tsx so a failed itinerary
+delete reloads the itinerary like other failed writes and shows the error
+inline, and added a test for it. I reviewed the change.
+
+Verification:
+Itinerary page tests: 5 suites / 86 tests passed; tsc and eslint clean.
+Not checked on the deployed site.
+================================================
+
+Date: 2026-12-11
+Student: Hana Seoudy
+Tool: Claude (Claude Code)
+
+Related Requirement: Final evaluation Seed List (REF, all seed rows), GEN-12
+
+Prompt:
+"Proceed with preparing the three seed scripts" for the final evaluation Seed List: no unintended
+deletes or overwrites, no duplicates on rerun, Stripe test mode only, consistent bookings, inventory,
+reviews and payments, a backup first, no destructive operations without approval. Add Luxor / LXR
+to the reference data, keeping every official record and ID.
+
+How the output was used:
+Claude added Luxor and LXR to reference-data.data.ts and wrote backend/src/evaluation/ (backup,
+seed, finish, reapply scripts and the Seed List data) and e2e/evaluation/bookings.spec.ts (bookings
+paid with Stripe test cards on the deployed site). The team kept USD, so money rows were seeded
+with --with-money. Part 2 now accepts provider policies before starting a payment. I reviewed the scripts.
+
+Verification:
+Backend build passed. On a disposable local MongoDB (not Atlas): dry run, apply and rerun (no
+duplicates), clash with an existing airline (stopped, nothing written), the app read the data
+(logins, flight/hotel/blog search, I4 total 4,500, moderator ownership), part 3 finished simulated
+bookings, lock (423) and inactive session (401) re-apply. With my approval it was then run on the
+shared database after a full backup: reference data (Luxor/LXR inserted, nothing else changed), part 1,
+part 2 on the deployed site with Stripe test cards, and part 3; every Seed List row checks OK.
+===============================================
+
+Date: 2026-12-11
+Student: Hana Seoudy
+Tool: Claude (Claude Code)
+Related Requirement: Final evaluation Seed List (BON-*, NEW-MOD, AL3/H3, REN1-REN3, BUILD), FLT-27
+
+Prompt:
+"prepare everything except FXF and IMG" (we built all bonuses and claim deployment).
+
+How the output was used:
+Claude added flight CHG1 (AL1, CAI-LHR, D+6, Economy 1,200) to the seed for the BON-CHG flight-change
+scenario, fixed the dry-run summary label for kept audit-log rows, kept U2's I3c clone in the IDs file,
+and prepared local (uncommitted) evaluation notes: live-creation details, a rendering list and the
+saved next build output. I reviewed them.
+
+Verification:
+Seed dry run then apply on the shared database (1 flight created, everything else restored, audit
+log kept); rerun created nothing; part 3 shows all 35 rows OK. On the deployed site: the FB3 -> CHG1
+change quote is 1,000 -> 1,200 (pay 200); admin analytics for December shows the seeded providers;
+rendering-list links return 200. next build passed on develop 7972beb.
+================================================
+Date: 2026-12-11
+Student: Hana Seoudy
+Tool: Claude (Claude Code)
+Related Requirement: ITN-21 / ITN-9 (TASK-197), GEN-02, GEN-05
+
+Prompt:
+"#270 fix" the Claude review: backend 400 field errors only shown as a generic error; cards have
+no link to the detail view and show raw country codes; tests cover only URL helpers.
+
+How the output was used:
+Claude showed backend field errors under each filter (and no page error for a 400), linked each
+card and a View itinerary button to /explore/<id> (the public page from PR #274), showed country
+names instead of ISO codes, and added page tests for cards, pagination links, empty states, field
+errors and backend failure. I reviewed the diff.
+
+Verification:
+tsc --noEmit and eslint clean; jest 167 suites / 1857 tests passed (6 new). Not checked in a
+browser; the card links open a page only after PR #274 is merged.
+================================================
+Date: 2026-12-11
+Student: Hana Seoudy
+Tool: Claude (Claude Code)
+Related Requirement: ITN-6 (TASK-196), ITN-16, GEN-05
+
+Prompt:
+"in pr #269 fix" the Claude review: transport list only loads page 1 with no controls; raw city ids
+shown instead of names; new backend list endpoint needs approval; ITN ids in user-facing text.
+
+How the output was used:
+Claude added Previous/Next page controls to the transport list (moving back to the last page when
+a delete empties the current one), showed reference-data city names in day cards and transport rows,
+and removed the ITN ids from page text. The backend list endpoint was kept: develop has no other
+way to read transport costs, so edit/delete (ITN-16) needs it; approval is left to the team leader.
+I reviewed the diff.
+
+Verification:
+Frontend: tsc --noEmit and eslint clean; jest 166 suites / 1857 tests passed, including 3 new
+budget-page tests (city names, paging, delete on last page). Not checked in a browser.
+================================================
+
+
+Date: 2026-12-11
+Student: Hana Seoudy
+Tool: Claude (Claude Code)
+Related Requirement: GEN-08 (TASK-100)
+
+Prompt:
+Uploaded images are lost when the Render free-plan backend restarts (no persistent disk). Asked how
+many files a cloud-storage fix needs, then "lets continue with option A": store images in MongoDB
+GridFS in the existing Atlas database, keeping the same /api/uploads/... URLs.
+
+How the output was used:
+Claude changed uploads.service.ts (save, exists, delete and read through a GridFS bucket when the
+database connection is available; older images in UPLOADS_DIR still work) and uploads.controller.ts
+(streams the image, adds Swagger responses), added test/uploads-gridfs.e2e-spec.ts and README notes.
+No other module, URL format, GEN-08 rule or frontend file changed. I reviewed the diff.
+
+Verification:
+npm run build passed. Unit tests for uploads, hotels, activities, blog and airlines: 37 suites,
+514 tests passed. Full backend e2e on a disposable local MongoDB (run in band): 458 of 459 passed;
+the one failure is the ITN-20 quorum test, which needs ITN20_MONGOD_PATH (not set on this machine).
+Not yet checked on the deployed site.
+================================================
+
+Date: 2026-12-11
+Student: Hana Seoudy
+Tool: Claude (Claude Code)
+Related Requirement: ITN-25 / ITN-7 (TASK-212)
+
+Prompt:
+"#271 fix" the Claude review: the hotel-search fetch does not handle 401 / 404 (no SessionRecovery
+or notFound) and has no test.
+
+How the output was used:
+Claude made the hotel-search request handle errors like the groups request: 401 shows
+SessionRecovery, 403/404 give the not-found page, other failures keep the retry error. Added tests
+for 401, 403, 404 and 503. I reviewed the diff.
+
+Verification:
+tsc --noEmit and eslint clean; jest 168 suites / 1861 tests passed (4 new). Not checked in a
+browser.
+================================================
+
+Date: 2026-12-11
+Student: Hana Seoudy
+Tool: Claude (Claude Code)
+Related Requirement: ITN-26 / ITN-8 (TASK-213)
+
+Prompt:
+"#273 fix" the Claude review: return date default lost when switching to Round trip; tests cover only
+URL helpers and one test cannot fail; validation reuses validateSearch with a fake arrival airport and a
+past-date rule the backend does not have; unused isValidItineraryFlightResponse; PR text said ITN-10.
+
+How the output was used:
+Claude filled the return date with the itinerary last day when switching to Round trip, replaced the
+validation with rules that match GET /itineraries/:id/flights (no arrival airport, no past-date rule),
+removed the unused helper, rewrote the page-number test so it can fail, and added form tests and page
+tests (session expiry, not found, 400 field errors, failure, no days). The PR text already said
+ITN-26, so it was not changed. I reviewed the diff.
+
+Verification:
+tsc --noEmit and eslint clean; jest 168 suites / 1864 tests passed. Not checked in a browser.
+================================================
+
+Date: 2026-12-11
+Student: Hana Seoudy
+Tool: Claude (Claude Code)
+Related Requirement: ITN-21 / ITN-10 (TASK-214), PAY-04
+
+Prompt:
+"fix these" (#274) the Claude review: money formatted by hand instead of formatMoney with inconsistent
+currency order; no tests for the clone/login/confirm actions component; ISR revalidate = 60 may show a
+hidden or deleted itinerary (or a cached 404) for up to a minute.
+
+How the output was used:
+Claude used formatMoney for every amount (currency first; categories kept apart per currency), added
+tests for the actions component (guest login return, confirm and clone, cancel, failed clone,
+admin/moderator, loading) and a money-format page test. ISR was kept: it is the PDF section 9 approach
+also used by /blog/[id] and /authors/[id]; the up-to-60-second delay is now written in a code comment.
+I reviewed the diff.
+
+Verification:
+tsc --noEmit and eslint clean; jest 167 suites / 1858 tests passed (7 new). Live clone and login
+return were not checked in a browser.
+================================================
+
+Date: 2026-12-11
+Student: Hana Seoudy
+Tool: Claude (Claude Code)
+Related Requirement: ITN-27 (bonus) / ITN-11 (TASK-215), GEN-05, GEN-06
+
+Prompt:
+"fix" PR #275 review: a 401 from the bookings fetch calls notFound() instead of SessionRecovery; linked
+bookings show page 1 only; a flight default day uses the UTC arrival date; tests miss cancelled
+exclusion, the POST body, error states and the hotel path; requirement ID question.
+
+How the output was used:
+Claude moved the bookings request out of the outer try (its notFound() was also caught by the outer
+catch and shown as a load error), showed SessionRecovery on 401, added page controls for links with a
+step back after the last link on a page is unlinked, used the arrival airport time zone for a
+flight default day, and added tests for all of these plus cancelled exclusion, the POST body, link
+and unlink errors and hotel reservations. I reviewed the diff.
+
+Verification:
+tsc --noEmit and eslint clean; jest 177 suites / 1921 tests passed (14 new). Not checked in a browser.
+================================================
+
+Date: 2026-12-11
+Student: Hana Seoudy
+Tool: Claude (Claude Code)
+Related Requirement: ITN-28 (bonus) / ITN-12 (TASK-216)
+
+Prompt:
+"fix" PR #276 re-review: the object URL is revoked right after click(), which can break the download
+in some browsers; a malformed filename* makes decodeURIComponent throw and shows a false export
+error; the title cites ITN-12 while the PDF export is ITN-28.
+
+How the output was used:
+Claude delayed revoking the object URL by 1 second after the download starts, made a malformed
+filename* fall back to the plain or default file name, and added tests for the delayed revoke, a
+non-PDF response and a malformed filename. The ITN-12 / ITN-28 point is a PR text note (ITN-12 is
+the planning ID). I reviewed the diff.
+
+Verification:
+tsc --noEmit and eslint clean; jest 178 suites / 1927 tests passed. Not checked in a browser.
+================================================
+
+Date: 2026-12-11
+Student: Hana Seoudy
+Tool: Claude (Claude Code)
+Related Requirement: ITN-18 (Seed List FXF, ITN-S05), GEN-12 (TASK-107)
+
+Prompt:
+Prepare FXF (a way to make the FX API call fail without exposing the key); chose option 3:
+"go with option 3", then "okay commit fxfail step".
+
+How the output was used:
+Claude added an fxfail step (not run by default, dry run unless --apply) to the re-apply script: it
+moves the FX cache refresh day back to yesterday, keeping the cached rates, then opens I5 budget as
+U1 and reports the rate status. FX_RATES_API_URL is set on Render to https://127.0.0.1:9/latest so the
+call fails on the server and the key is never sent elsewhere. README updated. I reviewed the diff.
+
+Verification:
+nest build and oxlint clean. Dry run stopped correctly because the FX cache is empty (the live backend
+had no FX_RATES_API_URL, now added on Render). A real run is still needed after the Render deploy.
+================================================
+
+Date: 2026-12-11
+Student: Hana Seoudy
+Tool: Claude (Claude Code)
+Related Requirement: GEN-12 (TASK-107) documentation; ITN-18, GEN-08 settings
+
+Prompt:
+"update .env.example update read me and add the website link https://software-project-three-lemon.vercel.app/"
+
+How the output was used:
+Claude compared the variables the code reads with .env.example and added the missing optional ones
+(PORT, NODE_ENV, UPLOADS_DIR, commented out), noted that FX needs both URL and key, and added the
+deployed site to FRONTEND_URL and the BACKEND_URL note in frontend/.env.example. README: live website
+section, Milestone 2 line, hosting row, FX rows and a "Run the website" step. Only placeholder values;
+no secrets. I reviewed the diff.
+
+Verification:
+Documentation and example files only; checked every .env.example value is a placeholder.
+================================================

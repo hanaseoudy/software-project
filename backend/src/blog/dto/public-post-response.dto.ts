@@ -1,5 +1,7 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { PaginatedResponseDto } from '../../common/pagination/pagination';
+import { PostStatus } from '../schemas/post.schema';
+import { PostImageResponseDto } from './post-response.dto';
 
 // BLG-02: public author info, display name only. Deactivated or missing accounts show as "Deleted user" (ACC-12).
 export class PublicAuthorDto {
@@ -81,8 +83,36 @@ export class PublicPostDetailDto {
   @ApiProperty({ example: 3 })
   likesCount!: number;
 
+  @ApiProperty({
+    example: false,
+    description: 'BLG-06: whether the logged-in user has liked this post (Like or Unlike). Always false for guests.',
+  })
+  likedByMe!: boolean;
+
   @ApiProperty({ type: [PublicCommentDto], description: 'Visible comments, oldest first' })
   comments!: PublicCommentDto[];
+
+  // BE-6: lets the editor know it loaded a draft; never sent to anyone but the post's author
+  @ApiPropertyOptional({
+    enum: PostStatus,
+    example: PostStatus.DRAFT,
+    description: 'Only returned to the logged-in author when the post is their own draft',
+  })
+  status?: PostStatus;
+
+  // BLG-10: the edit page needs the image ids to remove images the post already has
+  @ApiPropertyOptional({
+    type: [PostImageResponseDto],
+    description: 'Only returned to the logged-in author of the post: its images with their ids, used to remove them',
+  })
+  imageItems?: PostImageResponseDto[];
+
+  // GEN-10: hidden content is visible only to its author and admins
+  @ApiPropertyOptional({
+    example: true,
+    description: 'Only present (true) when the post was hidden by an admin; only its author and admins receive such a post',
+  })
+  hidden?: boolean;
 }
 
 // GEN-05: shared paginated shape with the items typed

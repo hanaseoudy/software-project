@@ -2,7 +2,15 @@
 
 GIU Software Project I (Winter 2026). This web platform combines flight booking, hotel booking, itinerary planning, budgeting and a travel blog.
 
-**Milestone 1 (backend and API), due 20/11:** a NestJS REST API on MongoDB Atlas, documented and demonstrated through Swagger UI. Every mandatory endpoint in section 8 of the project description is implemented. The Next.js frontend is Milestone 2 (11/12).
+**Milestone 1 (backend and API), due 20/11:** a NestJS REST API on MongoDB Atlas, documented and demonstrated through Swagger UI. Every mandatory endpoint in section 8 of the project description is implemented.
+
+**Milestone 2 (frontend and integration), due 11/12:** the Next.js website, connected to the API.
+
+## Live website
+
+**https://software-project-three-lemon.vercel.app/**
+
+The website runs on Vercel and the API on Render's free plan, with the shared MongoDB Atlas database. After a quiet period the API sleeps, so the first page can take about a minute to load; after that it is fast.
 
 ## Team
 
@@ -23,7 +31,8 @@ GIU Software Project I (Winter 2026). This web platform combines flight booking,
 |---|---|
 | Model | MongoDB Atlas with Mongoose schemas |
 | Controller and services | NestJS (TypeScript), class-validator |
-| View | Next.js (Milestone 2) |
+| View | Next.js App Router, React (Milestone 2) |
+| Hosting | Website on Vercel, API on Render, database on MongoDB Atlas |
 | API docs | Swagger UI (`@nestjs/swagger`) |
 | Payments | Stripe, test mode only |
 | Auth | JWT in secure httpOnly cookies (no localStorage or sessionStorage) |
@@ -78,12 +87,12 @@ Then fill in the values. `.env` is git-ignored, so never commit it.
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_FIRST_NAME`, `ADMIN_LAST_NAME` | The admin account created by the admin seed (ACC-18) |
 | `STRIPE_SECRET_KEY` | Stripe **test** secret key (`sk_test_...`) |
 | `STRIPE_WEBHOOK_SECRET` | Stripe webhook signing secret (`whsec_...`) |
-| `FX_RATES_API_URL` | FXRatesAPI endpoint: `https://api.fxratesapi.com/latest` (ITN-18) |
-| `FX_RATES_API_KEY` | Your FXRatesAPI key. **Required:** without it, `budget-summary?convert=preferred` returns 503. |
+| `FX_RATES_API_URL` | FXRatesAPI endpoint: `https://api.fxratesapi.com/latest` (ITN-18). **Required**, like the key |
+| `FX_RATES_API_KEY` | Your FXRatesAPI key. **Required:** without the key or the URL, the API is never called and `budget-summary?convert=preferred` returns 503. |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | Optional email notifications. Leave `SMTP_HOST` empty to use a free Ethereal test inbox; the links are printed in the server log. |
 | `FRONTEND_URL` | Website address used in email links |
 | `PORT` | Optional API port (default: 3000) |
-| `UPLOADS_DIR` | Optional folder for uploaded images (default: `uploads`) |
+| `UPLOADS_DIR` | Optional folder for images saved on disk before they moved to the database (default: `uploads`). New images are stored in MongoDB GridFS |
 
 ### 3. Seed the database
 
@@ -109,6 +118,19 @@ npm run build && npm run start:prod
 The API is served at `http://localhost:3000/api`.
 
 The backend connects to the shared Atlas database on startup. If it can't connect, see [Troubleshooting](#troubleshooting).
+
+### 5. Run the website
+
+In a second terminal, from the repository root:
+
+```bash
+cd frontend
+npm install
+cp .env.example .env.local   # BACKEND_URL=http://localhost:3000 and your Stripe test publishable key
+npm run dev
+```
+
+The website is served at `http://localhost:3001` and sends its `/api` requests to the backend in `BACKEND_URL`. The deployed version is at https://software-project-three-lemon.vercel.app/.
 
 ## Using Swagger UI
 
@@ -139,7 +161,7 @@ All routes are under `/api`. Each one is documented in Swagger with its requirem
 | Auth and users | `/auth/register`, `/auth/login`, `/auth/logout`, `/auth/change-password`, `/auth/me`, `/users/me` | ACC-01, ACC-04 to ACC-12, ACC-19 |
 | Administration | `/admin/moderators`, `/admin/accounts`, `/admin/providers/:type/:id/...`, `/admin/bookings`, `/admin/reports`, `/admin/content`, `/admin/audit-logs` | ACC-07a, ACC-13 to ACC-18, GEN-07, GEN-10 |
 | Airlines, airports and flights | `/airlines`, `/airports`, `/flights`, `/flights/search`, `/flights/:id` (edit), `/flights/:id/cabins`, `/flights/:id/cancel`, `/flights/:id/bookings`, `/flights/:id/passengers/export` (CSV) | FLT-01 to FLT-09, FLT-11 to FLT-17, FLT-29 |
-| Flight bookings | `POST /flight-bookings` (also `/hold`), `GET /flight-bookings`, `/flight-bookings/:id`, `/summary`, `/confirmation`, `/e-ticket`, `/cancellation-quote`, `/cancel`, `/change-quote`, `/change`, `/seat` | FLT-19 to FLT-28 |
+| Flight bookings | `POST /flight-bookings` (also `/hold`), `GET /flight-bookings`, `/flight-bookings/:id`, `/summary`, `/confirmation`, `/e-ticket`, `/cancellation-quote`, `/cancel`, `/change-quote`, `PATCH /change-flight`, `/seat` | FLT-19 to FLT-28 |
 | Hotels and rooms | `/hotels`, `/hotels/search`, `/hotels/:id/rooms`, `/availability`, `/policies`, `/reservations` | HTL-01 to HTL-15, HTL-22 |
 | Hotel bookings and reviews | `/hotel-bookings`, `/hotel-bookings/:id/cancel`, `/review`, `/reviews/:id` | HTL-16 to HTL-24 |
 | Payments and refunds | `/bookings/:type/:id/policies`, `/accept-policies`, `/payments`, `/payments/webhook`, `/refunds/:id` | PAY-01 to PAY-04 |
@@ -153,7 +175,7 @@ Main behaviour:
 - **Validation:** errors are returned per field.
 - **Pagination:** lists use 10 items per page.
 - **Refunds:** user cancellations, hotel cancellations and airline flight cancellations all refund through the Stripe Refunds API (PAY-03). The refund status is shown on the booking details.
-- **Endpoint names:** two endpoints use a slightly different path from the project description, which it allows. Day reordering (ITN-08) is `PATCH /itineraries/:id/days/:dayId/reorder`, and flight changes (FLT-27, optional) are `GET /flight-bookings/:id/change-quote` + `POST /flight-bookings/:id/change`.
+- **Endpoint names:** Day reordering (ITN-08) uses `PATCH /api/itineraries/:id/days/reorder` with `dayId` and `newPosition` in the JSON body. Optional flight changes (FLT-27) use `GET /flight-bookings/:id/change-quote` + `PATCH /flight-bookings/:id/change-flight`.
 
 ## Tests
 
@@ -169,7 +191,9 @@ npm test            # unit tests (the script already sets the ES-module flag Jes
 TEST_MONGODB_URI=mongodb://127.0.0.1:27017 npm run test:e2e
 ```
 
-CI (`.github/workflows/backend-ci.yml`) runs install, lint and build on every pull request.
+The e2e tests use transactions, so the local MongoDB must be a single-node replica set (see `CLAUDE.md` section 7 for the Docker commands). Never point them at the shared Atlas database.
+
+CI runs on every pull request into `develop` and `main`: backend lint, build, unit tests and e2e tests (on a throwaway MongoDB), frontend lint, type-check and build, and a Jira-key check. See `docs/PR-REVIEW-PROCESS.md`.
 
 ## Troubleshooting
 

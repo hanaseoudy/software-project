@@ -1,4 +1,3 @@
-
 import {
   Body,
   Controller,
@@ -25,6 +24,7 @@ import {
   ApiOkResponse,
   ApiOperation,
   ApiParam,
+  ApiQuery,
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
@@ -36,13 +36,19 @@ import { AddCabinDto } from './dto/add-cabin.dto';
 import { UpdateFlightDto } from './dto/update-flights.dto';
 import { UpdateCabinDto } from './dto/update-cabin.dto';
 import { SearchFlightsDto } from './dto/search-flights.dto';
+import { SearchFlightsPageDto } from './dto/search-flights-page.dto';
+import { paginateFlightSearch } from './utils/paginate-search';
 import { CancelFlightDto } from './dto/cancel-flight.dto';
- 
+import {
+  PaginatedResponseDto,
+  PaginationQueryDto,
+} from '../common/pagination/pagination';
+
 @ApiTags('Flights')
 @Controller('flights')
 export class FlightsController {
   constructor(private readonly flights: FlightsService) {}
- 
+
   @ApiOperation({
     summary: 'Create a new flight (Airline Moderator only)',
     description:
@@ -71,7 +77,7 @@ export class FlightsController {
   ) {
     return this.flights.create(userId.sub, dto);
   }
- 
+
   @Post(':id/cancel')
   @HttpCode(HttpStatus.OK)
   @UseGuards(JwtAuthGuard, RolesGuard)
@@ -110,7 +116,7 @@ export class FlightsController {
   ) {
     return this.flights.cancelFlight(id, user.sub, dto);
   }
- 
+
   @Patch(':id')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.MODERATOR)
@@ -142,7 +148,7 @@ export class FlightsController {
   ) {
     return this.flights.update(id, user.sub, dto);
   }
- 
+
   @Post(':id/cabins')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @ApiCookieAuth()
@@ -183,7 +189,7 @@ export class FlightsController {
     // req.user.sub is the moderator's ID extracted from the JWT token
     return this.flights.addCabin(flightId, user.sub, dto);
   }
- 
+
   @Patch(':id/cabins/:cabinId')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.MODERATOR)
@@ -213,7 +219,7 @@ export class FlightsController {
   ) {
     return this.flights.updateCabin(id, cabinId, user.sub, dto);
   }
- 
+
   @Get(':id/bookings')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.MODERATOR)
@@ -221,7 +227,7 @@ export class FlightsController {
   @ApiOperation({
     summary: 'View flight bookings and remaining seats (FLT-29)',
     description:
-      'Airline moderators can view CONFIRMED and CANCELLED bookings for a flight operated by their assigned airline.',
+      'Airline moderators can view CONFIRMED, COMPLETED and CANCELLED bookings for a flight operated by their assigned airline: each passenger with type, seat and bags (weight, free or extra), the amount paid per booking (fares, baggage fees, total) and its refund status (pending, refunded, failed) if any (PAY-03).',
   })
   @ApiParam({ name: 'id', description: 'MongoDB ObjectId of the flight' })
   @ApiOkResponse({
@@ -240,7 +246,7 @@ export class FlightsController {
   ) {
     return this.flights.getModeratorFlightBookings(flightId, user.sub);
   }
- 
+
   @Get(':id/passengers/export')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.MODERATOR)
@@ -272,27 +278,71 @@ export class FlightsController {
     });
     return new StreamableFile(Buffer.from(csv, 'utf8'));
   }
- 
+
   @ApiOperation({
     summary: 'Search flights (public)',
     description:
       'Lists SCHEDULED flights of active airlines on the given local departure date, ' +
       'keeping only cabins with enough free seats (total - booked - held) for the passengers. ' +
-      'Returns "No flights found" when nothing matches. Open to guests and registered users.',
+      'Returns "No flights found" when nothing matches. Open to guests and registered users. ' +
+      'GEN-05: send page (outbound list) and/or returnPage (return list) to get each list as one page of 10 ' +
+      '({ items, total, page, pageSize, totalPages }); without them the lists are returned whole.',
   })
   @ApiExtraModels(SearchFlightsDto)
   @ApiOkResponse({
     description:
-      'Matching flights, or an empty list with the message "No flights found"',
+      'Matching flights ({ outbound, return? }), or empty lists ("No flights found"). ' +
+      'Each list is paginated when page or returnPage is sent.',
   })
   @ApiBadRequestResponse({
-    description: 'Invalid airport id, date format, or passenger count',
+    description:
+      'Invalid airport id, date format, passenger count or page number',
   })
   @Get('search')
-  search(@Query() query: SearchFlightsDto) {
-    return this.flights.search(query);
+  async search(@Query() query: SearchFlightsPageDto) {
+    const { page, returnPage, ...criteria } = query;
+    const result = await this.flights.search(criteria);
+    if (page === undefined && returnPage === undefined) return result;
+    return paginateFlightSearch(result, page, returnPage);
   }
- 
+
+  @Get()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.MODERATOR)
+  @ApiOperation({
+    summary: "List my airline's flights",
+    description:
+      'Returns the flights of the airline assigned to the logged-in moderator, ' +
+      'earliest departure first, 10 per page. The airline comes from the ' +
+      "moderator's assignment, never from the request.",
+  })
+  @ApiCookieAuth()
+  @ApiQuery({
+    name: 'page',
+    required: false,
+    type: Number,
+    example: 1,
+    description: 'Page number, starting at 1 (page size is fixed at 10)',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Paginated list of the airline flights',
+    type: PaginatedResponseDto,
+  })
+  @ApiResponse({ status: 400, description: 'Invalid page value' })
+  @ApiResponse({ status: 401, description: 'Not logged in' })
+  @ApiResponse({ status: 403, description: 'Not an airline moderator' })
+  @ApiResponse({
+    status: 404,
+    description: 'No airline assigned to this moderator',
+  })
+  listMyFlights(
+    @CurrentUser() user: AuthPayload,
+    @Query() query: PaginationQueryDto,
+  ) {
+    return this.flights.listMyFlights(user.sub, query.page ?? 1);
+  }
+
   @Get(':id')
   @ApiOperation({ summary: 'Get flight details by ID (FLT-17)' })
   @ApiParam({ name: 'id', description: 'MongoDB ObjectId of the flight' })
@@ -306,4 +356,3 @@ export class FlightsController {
     return this.flights.findOne(id);
   }
 }
- 

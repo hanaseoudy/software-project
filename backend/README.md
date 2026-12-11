@@ -142,6 +142,10 @@ credentials are needed. If a run is forcibly terminated, discard its test contai
 
 Configuration and compatibility:
 
+- Uploaded images (GEN-08) are stored in MongoDB GridFS (`uploads.files` / `uploads.chunks`),
+  so they survive restarts and redeploys on hosts without a persistent disk. Image URLs
+  (`/api/uploads/<category>/<uuid>.<ext>`) are unchanged; images saved in `UPLOADS_DIR`
+  before this change are still served, checked and deleted.
 - `UPLOADS_DIR` accepts relative or absolute paths; relative paths resolve against the
   backend process working directory. File URLs and upload/deletion behavior are unchanged.
 - Image responses use `Cache-Control: no-cache`. Existing image-serving authorization
