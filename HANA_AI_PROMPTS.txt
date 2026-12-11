@@ -1414,3 +1414,23 @@ and unlink errors and hotel reservations. I reviewed the diff.
 Verification:
 tsc --noEmit and eslint clean; jest 177 suites / 1921 tests passed (14 new). Not checked in a browser.
 ================================================
+
+Date: 2026-12-11
+Student: Hana Seoudy
+Tool: Claude (Claude Code)
+Related Requirement: ITN-28 (bonus) / ITN-12 (TASK-216)
+
+Prompt:
+"fix" PR #276 re-review: the object URL is revoked right after click(), which can break the download
+in some browsers; a malformed filename* makes decodeURIComponent throw and shows a false export
+error; the title cites ITN-12 while the PDF export is ITN-28.
+
+How the output was used:
+Claude delayed revoking the object URL by 1 second after the download starts, made a malformed
+filename* fall back to the plain or default file name, and added tests for the delayed revoke, a
+non-PDF response and a malformed filename. The ITN-12 / ITN-28 point is a PR text note (ITN-12 is
+the planning ID). I reviewed the diff.
+
+Verification:
+tsc --noEmit and eslint clean; jest 178 suites / 1927 tests passed. Not checked in a browser.
+================================================
