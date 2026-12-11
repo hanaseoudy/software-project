@@ -23,11 +23,6 @@ export default async function ItineraryOverviewPage({ params }: { params: Promis
   let bookingsError: string | undefined;
   try {
     data = await readOverview(serverFetch, id);
-    try { bookings = await serverFetch<BookingLinksPage>(`${itineraryPath(id)}/bookings`); }
-    catch (error) {
-      if (isUnauthorized(error) || (isApiError(error) && [400, 403, 404].includes(error.status))) notFound();
-      bookingsError = isApiError(error) ? error.message : "We couldn't load linked bookings.";
-    }
   } catch (error) {
     if (isUnauthorized(error)) return <SessionRecovery />;
     if (isApiError(error) && [400, 403, 404].includes(error.status)) notFound();
@@ -36,6 +31,14 @@ export default async function ItineraryOverviewPage({ params }: { params: Promis
         message={isApiError(error) ? error.message : undefined}
         backHref={itineraryPath(id)} backLabel="Try again" />
     </main>;
+  }
+  // Outside the try above: notFound() works by throwing, so inside it the outer catch would swallow it.
+  try { bookings = await serverFetch<BookingLinksPage>(`${itineraryPath(id)}/bookings`); }
+  catch (error) {
+    // The session can expire between the two requests: offer to sign in again, as for the itinerary itself.
+    if (isUnauthorized(error)) return <SessionRecovery />;
+    if (isApiError(error) && [400, 403, 404].includes(error.status)) notFound();
+    bookingsError = isApiError(error) ? error.message : "We couldn't load linked bookings.";
   }
   return <ItineraryOverview key={id} initial={data} initialBookings={bookings} initialBookingsError={bookingsError} />;
 }

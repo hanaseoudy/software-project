@@ -6,7 +6,7 @@ import Loading from "./loading";
 
 jest.mock("@/lib/api/server", () => ({ serverFetch: jest.fn() }));
 jest.mock("@/components/auth", () => ({ SessionRecovery: () => <p>Recovering session</p> }));
-jest.mock("./itinerary-overview", () => ({ ItineraryOverview: ({ initial }: { initial: { itinerary: { title: string } } }) => <h1>{initial.itinerary.title}</h1> }));
+jest.mock("./itinerary-overview", () => ({ ItineraryOverview: ({ initial, initialBookingsError }: { initial: { itinerary: { title: string } }; initialBookingsError?: string }) => <><h1>{initial.itinerary.title}</h1>{initialBookingsError && <p>Bookings error: {initialBookingsError}</p>}</> }));
 jest.mock("next/navigation", () => ({ notFound: () => { throw new Error("NEXT_NOT_FOUND"); } }));
 const id = "aaaaaaaaaaaaaaaaaaaaaaaa";
 const fetch = jest.mocked(serverFetch);
@@ -56,4 +56,27 @@ test("GEN-16: unexpected errors do not expose internals", async () => {
 test("GEN-16: route loading state has an accessible status", () => {
   render(<Loading />);
   expect(screen.getByRole("status")).toHaveTextContent("Loading your itinerary");
+});
+
+const withBookings = (bookings: () => unknown) => fetch.mockImplementation(async path => {
+  if (path.endsWith("/bookings")) return bookings() as never;
+  if (path.endsWith("/groups")) return { itineraryId: id, groups: [] } as never;
+  if (path.endsWith("/days")) return [] as never;
+  return { id, title: "Owner trip", countryIds: ["EG"], startDate: "2027-01-01", visibility: "PRIVATE", dayCount: 0, days: [] } as never;
+});
+test("ITN-27: a session that expires before the bookings request shows session recovery", async () => {
+  withBookings(() => { throw new ApiError(401, "Expired"); });
+  render(await page());
+  expect(screen.getByText("Recovering session")).toBeVisible();
+  expect(screen.queryByRole("heading", { name: "Owner trip" })).not.toBeInTheDocument();
+});
+test.each([403, 404])("ITN-27: bookings answered with %s is a real not-found page", async status => {
+  withBookings(() => { throw new ApiError(status, "Itinerary not found"); });
+  await expect(page()).rejects.toThrow("NEXT_NOT_FOUND");
+});
+test("ITN-27: other bookings failures keep the itinerary and show the bookings error", async () => {
+  withBookings(() => { throw new ApiError(503, "Bookings unavailable"); });
+  render(await page());
+  expect(screen.getByRole("heading", { name: "Owner trip" })).toBeVisible();
+  expect(screen.getByText("Bookings error: Bookings unavailable")).toBeVisible();
 });

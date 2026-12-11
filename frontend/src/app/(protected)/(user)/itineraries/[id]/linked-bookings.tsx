@@ -4,16 +4,20 @@ import { useEffect, useRef, useState } from "react";
 import { ConfirmDialog } from "@/components/dialogs";
 import { EmptyState, ErrorState, Spinner } from "@/components/feedback";
 import { FormField } from "@/components/forms/form-field";
+import { Pagination } from "@/components/pagination";
 import { Button } from "@/components/ui/button";
 import { apiFetch, isApiError } from "@/lib/api";
 import { formatMoney } from "@/lib/format";
 import type { OverviewDay } from "./overview-data";
-import { bookingLinksPath, eligible, matchingDays, type BookingLinksPage, type EligibleBooking, type FlightBookingsPage, type HotelBookingsPage, type ItineraryBookingLink } from "./booking-links-data";
+import { bookingLinksPagePath, bookingLinksPath, eligible, matchingDays, type BookingLinksPage, type EligibleBooking, type FlightBookingsPage, type HotelBookingsPage, type ItineraryBookingLink } from "./booking-links-data";
 
 type Props = { itineraryId: string; days: OverviewDay[]; initial?: BookingLinksPage; initialError?: string };
 
 export function LinkedBookings({ itineraryId, days, initial, initialError }: Props) {
   const [links, setLinks] = useState(initial?.items ?? []);
+  const [page, setPage] = useState(initial?.page ?? 1);
+  const [totalPages, setTotalPages] = useState(initial?.totalPages ?? 0);
+  const [total, setTotal] = useState(initial?.total ?? 0);
   const [error, setError] = useState(initialError ?? "");
   const [loading, setLoading] = useState(false);
   const [type, setType] = useState<"flight" | "hotel">("flight");
@@ -24,9 +28,14 @@ export function LinkedBookings({ itineraryId, days, initial, initialError }: Pro
   const [loadingChoices, setLoadingChoices] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const inFlight = useRef(false);
-  const refresh = async () => {
+  // GEN-05: loads one page of links. After an unlink empties the last page, move back to the new last page.
+  const refresh = async (target = page) => {
     setLoading(true); setError("");
-    try { const result = await apiFetch<BookingLinksPage>(bookingLinksPath(itineraryId)); setLinks(result.items); }
+    try {
+      let result = await apiFetch<BookingLinksPage>(bookingLinksPagePath(itineraryId, target));
+      if (result.items.length === 0 && result.page > 1 && result.totalPages > 0) result = await apiFetch<BookingLinksPage>(bookingLinksPagePath(itineraryId, result.totalPages));
+      setLinks(result.items); setPage(result.page); setTotalPages(result.totalPages); setTotal(result.total);
+    }
     catch (cause) { setError(isApiError(cause) ? cause.message : "We couldn't load linked bookings."); }
     finally { setLoading(false); }
   };
@@ -75,10 +84,11 @@ export function LinkedBookings({ itineraryId, days, initial, initialError }: Pro
   };
   return <section aria-labelledby="linked-bookings-heading" className="flex flex-col gap-4">
     <div><h2 id="linked-bookings-heading" className="font-display text-2xl">Linked bookings</h2><p className="text-sm">Attach confirmed or completed bookings to days in this itinerary. Unlinking never cancels the booking.</p></div>
-    {error && <ErrorState title="Booking links need attention" message={error} onRetry={refresh} hideBack />}
+    {error && <ErrorState title="Booking links need attention" message={error} onRetry={() => void refresh()} hideBack />}
     {loading && <p role="status" className="flex items-center gap-2"><Spinner />Refreshing linked bookings…</p>}
     {!loading && links.length === 0 && !error && <EmptyState headingLevel={3} title="No linked bookings" message="Confirmed or completed flight bookings and hotel reservations can be linked below." />}
     {links.length > 0 && <ul aria-label="Linked bookings" className="grid gap-4 sm:grid-cols-2">{links.map(link => <LinkedBooking key={link.id} link={link} onRemove={() => remove(link.id)} />)}</ul>}
+    {totalPages > 1 && <div className="flex flex-col gap-2"><p className="text-sm">Page {page} of {totalPages} · {total} linked bookings</p><Pagination page={page} totalPages={totalPages} onPageChange={next => void refresh(next)} disabled={loading} label="Linked booking pages" /></div>}
     <div className="rounded-base border-2 border-border bg-secondary-background p-4"><h3 className="font-display text-xl">Link an existing booking</h3><div className="mt-4 grid gap-4 sm:grid-cols-2">
       <FormField name="bookingType" label="Booking type">{props => <select {...props} className="h-10 rounded-base border-2 border-border bg-background px-3" value={type} onChange={event => { setType(event.target.value as "flight" | "hotel"); setLoadingChoices(true); setChoices([]); setSelected(""); setSelectedChoice(null); setDayIds([]); }}><option value="flight">Flight booking</option><option value="hotel">Hotel reservation</option></select>}</FormField>
       <FormField name="bookingId" label="Eligible booking">{props => <select {...props} className="h-10 rounded-base border-2 border-border bg-background px-3" value={selected} disabled={loadingChoices || submitting} onChange={event => { const value = event.target.value; const choice = choices.find(item => item.booking.id === value) ?? null; setSelected(value); setSelectedChoice(choice); setDayIds(choice ? matchingDays(choice.type, choice.booking, days) : []); }}><option value="">{loadingChoices ? "Loading bookings…" : "Select a booking"}</option>{choices.map(choice => <option key={choice.booking.id} value={choice.booking.id}>{choice.type === "flight" ? `${choice.booking.bookingReference ?? choice.booking.id} · ${choice.booking.status}` : `${choice.booking.hotel.name ?? "Hotel reservation"} · ${choice.booking.status}`}</option>)}</select>}</FormField>

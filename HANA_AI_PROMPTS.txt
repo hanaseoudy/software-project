@@ -1393,3 +1393,24 @@ Verification:
 tsc --noEmit and eslint clean; jest 167 suites / 1858 tests passed (7 new). Live clone and login
 return were not checked in a browser.
 ================================================
+
+Date: 2026-12-11
+Student: Hana Seoudy
+Tool: Claude (Claude Code)
+Related Requirement: ITN-27 (bonus) / ITN-11 (TASK-215), GEN-05, GEN-06
+
+Prompt:
+"fix" PR #275 review: a 401 from the bookings fetch calls notFound() instead of SessionRecovery; linked
+bookings show page 1 only; a flight default day uses the UTC arrival date; tests miss cancelled
+exclusion, the POST body, error states and the hotel path; requirement ID question.
+
+How the output was used:
+Claude moved the bookings request out of the outer try (its notFound() was also caught by the outer
+catch and shown as a load error), showed SessionRecovery on 401, added page controls for links with a
+step back after the last link on a page is unlinked, used the arrival airport time zone for a
+flight default day, and added tests for all of these plus cancelled exclusion, the POST body, link
+and unlink errors and hotel reservations. I reviewed the diff.
+
+Verification:
+tsc --noEmit and eslint clean; jest 177 suites / 1921 tests passed (14 new). Not checked in a browser.
+================================================
