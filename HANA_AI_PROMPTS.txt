@@ -1278,3 +1278,24 @@ Verification:
 Itinerary page tests: 5 suites / 86 tests passed; tsc and eslint clean.
 Not checked on the deployed site.
 ================================================
+
+Date: 2026-12-11
+Student: Hana Seoudy
+Tool: Claude (Claude Code)
+Related Requirement: ITN-26 / ITN-8 (TASK-213)
+
+Prompt:
+"#273 fix" the Claude review: return date default lost when switching to Round trip; tests cover only
+URL helpers and one test cannot fail; validation reuses validateSearch with a fake arrival airport and a
+past-date rule the backend does not have; unused isValidItineraryFlightResponse; PR text said ITN-10.
+
+How the output was used:
+Claude filled the return date with the itinerary last day when switching to Round trip, replaced the
+validation with rules that match GET /itineraries/:id/flights (no arrival airport, no past-date rule),
+removed the unused helper, rewrote the page-number test so it can fail, and added form tests and page
+tests (session expiry, not found, 400 field errors, failure, no days). The PR text already said
+ITN-26, so it was not changed. I reviewed the diff.
+
+Verification:
+tsc --noEmit and eslint clean; jest 168 suites / 1864 tests passed. Not checked in a browser.
+================================================

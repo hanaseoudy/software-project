@@ -46,7 +46,7 @@ export default async function ItineraryFlightsPage({ params, searchParams }: { p
   const choice: ChosenOutbound | undefined = data?.return && pages.out ? (() => { const flight = data.outbound.items.find((item: { _id: string }) => item._id === pages.out); const cabin = flight?.cabins.find((item: { cabinClass: string }) => item.cabinClass === pages.cabin); return flight && cabin ? { flightId: flight._id, flightNumber: flight.flightNumber, arrivalTime: flight.arrivalTime, cabinClass: cabin.cabinClass } : undefined; })() : undefined;
   return <main className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-10 sm:px-6">
     <header><p className="text-sm font-heading uppercase tracking-widest">Itinerary flight search</p><h1 className="font-display text-3xl sm:text-4xl">Find flights for {overview.itinerary.title}</h1><p className="mt-2">Destinations are airports in {destination}. Dates use the itinerary days as defaults and may be changed.</p></header>
-    <section className="rounded-base border-2 border-border bg-secondary-background p-5"><ItineraryFlightForm id={id} initial={values} errors={searchError} /></section>
+    <section className="rounded-base border-2 border-border bg-secondary-background p-5"><ItineraryFlightForm id={id} initial={values} defaultReturnDate={lastDay.date} errors={searchError} /></section>
     {data && <FlightResults data={data} values={sharedValues} pages={pages} choice={choice} resultsHrefOverride={next => itineraryResultsHref(id, values, next)} />}
   </main>;
 }

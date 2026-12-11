@@ -7,9 +7,10 @@ import { FormField } from "@/components/forms/form-field";
 import { Input } from "@/components/ui/input";
 import { itineraryResultsHref, type ItineraryFlightValues, itineraryValidation } from "./itinerary-flight-search";
 
-type Props = { id: string; initial: ItineraryFlightValues; errors?: Record<string, string[]> };
+/** defaultReturnDate: the itinerary's last day, filled in when the user switches to a round trip. */
+type Props = { id: string; initial: ItineraryFlightValues; defaultReturnDate?: string; errors?: Record<string, string[]> };
 
-export function ItineraryFlightForm({ id, initial, errors: initialErrors = {} }: Props) {
+export function ItineraryFlightForm({ id, initial, defaultReturnDate = "", errors: initialErrors = {} }: Props) {
   const [values, setValues] = useState(initial);
   const [errors, setErrors] = useState<Record<string, string[]>>(initialErrors);
   const [pending, startTransition] = useTransition();
@@ -31,7 +32,7 @@ export function ItineraryFlightForm({ id, initial, errors: initialErrors = {} }:
       </div>
     </div>
     <fieldset className="flex flex-col gap-2"><legend className="font-heading">Trip type</legend><div className="flex flex-wrap gap-4">
-      {([ ["ONE_WAY", "One way"], ["ROUND_TRIP", "Round trip"] ] as const).map(([value, label]) => <label key={value} className="flex items-center gap-2"><input type="radio" name="tripType" value={value} checked={values.tripType === value} onChange={() => setValues(current => ({ ...current, tripType: value, returnDate: value === "ROUND_TRIP" ? current.returnDate : "" }))} />{label}</label>)}
+      {([ ["ONE_WAY", "One way"], ["ROUND_TRIP", "Round trip"] ] as const).map(([value, label]) => <label key={value} className="flex items-center gap-2"><input type="radio" name="tripType" value={value} checked={values.tripType === value} onChange={() => setValues(current => ({ ...current, tripType: value, returnDate: value === "ROUND_TRIP" ? current.returnDate || defaultReturnDate : "" }))} />{label}</label>)}
     </div></fieldset>
     <div className="grid gap-4 sm:grid-cols-2">
       <FormField name="departureDate" label="Outbound date" errors={errors} required>{props => <Input {...props} type="date" value={values.departureDate} onChange={e => set("departureDate", e.target.value)} />}</FormField>

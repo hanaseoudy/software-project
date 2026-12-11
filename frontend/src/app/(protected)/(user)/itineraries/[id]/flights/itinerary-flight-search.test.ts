@@ -1,4 +1,4 @@
-import { itineraryFlightQuery, itineraryResultsHref, itineraryValuesFromParams } from "./itinerary-flight-search";
+import { itineraryFlightQuery, itineraryPagesFromParams, itineraryResultsHref, itineraryValidation, itineraryValuesFromParams } from "./itinerary-flight-search";
 
 const defaults = { departureDate: "2028-12-30", returnDate: "2029-01-02" };
 
@@ -27,6 +27,29 @@ test("ITN-26: round-trip query preserves return date, separate pages and URL cho
 });
 
 test("ITN-26: invalid page values safely reset to page one", () => {
-  const values = itineraryValuesFromParams({ departureAirport: "CAI", tripType: "ROUND_TRIP" }, defaults);
-  expect(itineraryFlightQuery(values, { page: 1, returnPage: 1 })).toContain("outboundPage=1");
+  expect(itineraryPagesFromParams({ outboundPage: "0", returnPage: "abc" })).toMatchObject({ page: 1, returnPage: 1 });
+  expect(itineraryPagesFromParams({ outboundPage: "-2", returnPage: "1.5" })).toMatchObject({ page: 1, returnPage: 1 });
+  expect(itineraryPagesFromParams({ outboundPage: "3", returnPage: "2" })).toMatchObject({ page: 3, returnPage: 2 });
+});
+
+const base = itineraryValuesFromParams({ departureAirport: "CAI", adults: "1", children: "0", infants: "0" }, defaults);
+
+test("ITN-26: validation follows the backend contract, with no arrival airport or past-date rule", () => {
+  expect(itineraryValidation(base)).toEqual({});
+  expect(itineraryValidation({ ...base, departureDate: "2000-01-01" })).toEqual({});
+  expect(itineraryValidation({ ...base, departureAirport: "" })).toEqual({ departureAirport: ["Choose the airport you fly from."] });
+  expect(itineraryValidation({ ...base, departureDate: "2028-02-30" })).toHaveProperty("departureDate");
+});
+
+test("ITN-26: round-trip return date cannot be before the outbound date", () => {
+  const round = { ...base, tripType: "ROUND_TRIP" as const, returnDate: "2028-12-29" };
+  expect(itineraryValidation(round)).toEqual({ returnDate: ["Return cannot be before the outbound date."] });
+  expect(itineraryValidation({ ...round, returnDate: "2028-12-30" })).toEqual({});
+});
+
+test("ITN-26: passenger and price limits match the flight search", () => {
+  const errors = itineraryValidation({ ...base, adults: "0", children: "10", infants: "x", minPrice: "-1", maxPrice: "5" });
+  expect(Object.keys(errors).sort()).toEqual(["adults", "children", "infants", "minPrice"]);
+  expect(itineraryValidation({ ...base, adults: "1", infants: "2" })).toHaveProperty("infants");
+  expect(itineraryValidation({ ...base, minPrice: "10", maxPrice: "5" })).toHaveProperty("maxPrice");
 });

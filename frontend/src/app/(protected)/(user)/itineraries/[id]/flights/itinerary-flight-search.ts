@@ -2,11 +2,9 @@ import {
   DEFAULT_SORT,
   first,
   isRealDay,
-  type FlightSearchResponse,
   type FlightSearchValues,
   type ResultPages,
   valuesFromParams,
-  validateSearch,
 } from "@/app/(public)/flights/search-params";
 import type { FieldErrors } from "@/lib/api";
 
@@ -58,14 +56,29 @@ export function sharedFlightValues(values: ItineraryFlightValues, destination: s
   return { ...values, arrivalAirport: destination };
 }
 
+const whole = (value: string, min: number, max: number) => /^\d+$/.test(value.trim()) && Number(value) >= min && Number(value) <= max;
+const isPrice = (value: string) => value.trim() !== "" && Number.isFinite(Number(value)) && Number(value) >= 0;
+
+/**
+ * The same rules as GET /itineraries/:id/flights (ItineraryFlightSearchQueryDto and the flight search
+ * it calls). There is no arrival airport (the backend picks the first-day city's airports) and no
+ * past-date rule, because the backend has none for this search.
+ */
 export function itineraryValidation(values: ItineraryFlightValues): FieldErrors {
-  const errors = validateSearch({ ...values, arrivalAirport: values.departureAirport === "__itinerary__" ? "DESTINATION" : "__itinerary__" }, values.tripType === "ROUND_TRIP");
-  delete errors.arrivalAirport;
+  const errors: FieldErrors = {};
+  const add = (field: string, message: string) => { errors[field] = [...(errors[field] ?? []), message]; };
+  if (!values.departureAirport) add("departureAirport", "Choose the airport you fly from.");
+  if (values.departureDate && !isRealDay(values.departureDate)) add("departureDate", "Outbound must be a real date.");
+  if (values.tripType === "ROUND_TRIP") {
+    if (values.returnDate && !isRealDay(values.returnDate)) add("returnDate", "Return must be a real date.");
+    else if (values.returnDate && isRealDay(values.departureDate) && values.returnDate < values.departureDate) add("returnDate", "Return cannot be before the outbound date.");
+  }
+  if (!whole(values.adults, 1, 9)) add("adults", "Adults must be a whole number from 1 to 9.");
+  if (!whole(values.children, 0, 9)) add("children", "Children must be a whole number from 0 to 9.");
+  if (!whole(values.infants, 0, 9)) add("infants", "Infants must be a whole number from 0 to 9.");
+  else if (whole(values.adults, 1, 9) && Number(values.infants) > Number(values.adults)) add("infants", "Each infant needs an adult: there cannot be more infants than adults.");
+  if (values.minPrice && !isPrice(values.minPrice)) add("minPrice", "Minimum price must be a number of 0 or more.");
+  if (values.maxPrice && !isPrice(values.maxPrice)) add("maxPrice", "Maximum price must be a number of 0 or more.");
+  if (isPrice(values.minPrice) && isPrice(values.maxPrice) && Number(values.minPrice) > Number(values.maxPrice)) add("maxPrice", "Maximum price cannot be less than the minimum price.");
   return errors;
 }
-
-export function isValidItineraryFlightResponse(value: unknown): value is FlightSearchResponse {
-  return Boolean(value && typeof value === "object" && "outbound" in value);
-}
-
-export { isRealDay };
