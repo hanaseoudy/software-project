@@ -3,13 +3,17 @@ import type { AuthenticatedRequest } from '../common/guards/jwt-auth.guard';
 import { IntercityTransportMode } from './schemas/transport-cost.schema';
 
 describe('ITN-16 controller', () => {
-  const service = { create: jest.fn(), update: jest.fn(), remove: jest.fn() };
+  const service = { list: jest.fn(), create: jest.fn(), update: jest.fn(), remove: jest.fn() };
   const controller = new TransportCostsController(service as never);
   const req = {
     user: { sub: 'owner', role: 'user', sid: 'session' },
     body: {},
   } as AuthenticatedRequest;
   beforeEach(() => jest.clearAllMocks());
+  it('lists only through the authenticated owner and requested page', () => {
+    controller.list(req, 'itinerary', { page: 2 });
+    expect(service.list).toHaveBeenCalledWith('owner', 'itinerary', 2);
+  });
   it('forwards the authenticated owner and supplied route/body fields', () => {
     const dto = {
       dayId: 'day',

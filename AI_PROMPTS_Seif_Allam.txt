@@ -2166,3 +2166,43 @@ the action Open itinerary editor. Full read-only detail navigation remains a dep
 to resolve before claiming that part of ITN-03 is complete. No detail page was added.
 No Atlas access, backend/shared component/config changes, commits, pushes or PRs.
 ================================================
+Date: 2026-12-11
+Student: Seif Allam
+Tool: OpenAI Codex
+Related Requirements: ITN-6, ITN-14, ITN-16, ITN-18, PAY-04, GEN-02, GEN-03, GEN-05, GEN-16, GEN-17
+Task: TASK-196 [ITN-6] - Itinerary Budget Page
+
+Prompt (accurate summary): Inspect repository instructions, official requirements,
+existing ITN-1/3/5 frontend architecture, backend ITN-14/16/18 contracts and
+shared components. Implement the authenticated dynamic SSR budget page with
+native and preferred-currency totals, day breakdowns, and client add/edit/delete
+intercity transport forms. Add only the smallest owner-scoped paginated transport
+read endpoint if persisted records cannot otherwise be listed. Do not commit,
+push or open a PR.
+
+How the output was reviewed and used: Read CLAUDE.md, frontend/README.md, the
+mandatory requirements CSV, existing budget-conversion and transport-cost
+implementations/tests, route architecture, shared pickers/forms/dialogs/feedback
+and API clients. Confirmed there was no transport list endpoint. Added a focused
+owner-scoped page-size-10 read endpoint and a budget page that consumes backend
+converted totals without calculating exchange rates or changing payment prices.
+
+Verification status at append time: Implementation is complete but TypeScript,
+lint, tests, build and browser checks remain to be run. No commits, pushes, PRs,
+shared AI log changes or secret-file access occurred.
+================================================
+Verification continuation: Updated the stale ITN-3 Budget assertion to verify
+the functional budget link while preserving disabled hotel/flight actions. Added
+focused ITN-6 frontend coverage for totals, currencies, categories, daily data,
+rate statuses/date, conversion retry, transport CRUD, confirmation cancellation,
+validation and refresh. Added transport-list controller/E2E coverage for owner
+authentication, ownership isolation, pagination, empty results and Swagger.
+
+Verification results: focused frontend 39 passed; full frontend 166 suites and
+1854 tests passed; frontend TypeScript, lint and production build passed with
+BACKEND_URL=http://localhost:3000. Focused backend transport tests 23 passed;
+full backend 141 suites and 1743 tests passed; backend build and lint passed
+with four existing warnings. Local MongoDB/Docker executables were unavailable,
+so isolated integration and live browser checks were not run. No commits, pushes
+or PRs.
+================================================

@@ -1282,6 +1282,27 @@ Not checked on the deployed site.
 Date: 2026-12-11
 Student: Hana Seoudy
 Tool: Claude (Claude Code)
+Related Requirement: ITN-6 (TASK-196), ITN-16, GEN-05
+
+Prompt:
+"in pr #269 fix" the Claude review: transport list only loads page 1 with no controls; raw city ids
+shown instead of names; new backend list endpoint needs approval; ITN ids in user-facing text.
+
+How the output was used:
+Claude added Previous/Next page controls to the transport list (moving back to the last page when
+a delete empties the current one), showed reference-data city names in day cards and transport rows,
+and removed the ITN ids from page text. The backend list endpoint was kept: develop has no other
+way to read transport costs, so edit/delete (ITN-16) needs it; approval is left to the team leader.
+I reviewed the diff.
+
+Verification:
+Frontend: tsc --noEmit and eslint clean; jest 166 suites / 1857 tests passed, including 3 new
+budget-page tests (city names, paging, delete on last page). Not checked in a browser.
+================================================
+
+Date: 2026-12-11
+Student: Hana Seoudy
+Tool: Claude (Claude Code)
 Related Requirement: GEN-08 (TASK-100)
 
 Prompt:
