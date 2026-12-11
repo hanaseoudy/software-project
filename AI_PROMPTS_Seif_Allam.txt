@@ -2014,6 +2014,68 @@ Verification:
 Date: 2026-12-11
 Student: Seif Allam
 Tool: OpenAI Codex
+Task: ITN-5 - Itinerary Day Page and Authorized Activity List Dependency
+Related Requirements: ITN-05, ITN-10, ITN-12, ITN-14, GEN-08, GEN-05, GEN-17, ACC-11
+
+Prompt (accurate summaries of the supplied requests):
+Implement the authenticated owner itinerary day page with dynamic SSR, city/notes
+editing, persisted activity CRUD, optional time/cost/currency, image uploads/removal
+and daily budget CRUD. Verify actual contracts and reuse shared components. Test
+desktop/mobile layouts and failures using isolated mocks/databases; preserve existing
+contracts, update the personal AI log, and do not commit, push or create a PR.
+After inspection identified no private owner activity-list endpoint, explicitly
+authorize one backend addition: GET /api/itineraries/:id/days/:dayId/activities?page=1.
+Use JWT cookies, owner/day checks, existing serialization, deterministic ordering
+and GEN-05 pagination; complete the frontend without further planning approval.
+
+How the output was reviewed and used:
+Inspected the official CSV/PDF, repository instructions, shared auth/API/forms/image
+components, itinerary routes and activity/budget DTOs. Activity description is required;
+optional time/cost clear with null; image upload field is image. Added only the
+authorized GET endpoint. Ownership, day association, count and rows share a read-only
+primary snapshot. Ordering is timed-first, time ascending, then ID; page size 10.
+Existing activity CRUD/upload contracts, schemas, indexes and transactions are unchanged.
+Implemented the day page with CityPicker, CurrencyPicker, FormField, Card, Badge,
+Button, ConfirmDialog, ImageUpload, pagination, shared feedback and UTC/money formatters.
+Activities use server pagination; the existing unpaginated budget list uses ten-row
+client pagination. Activity images remain separate from edit payloads. Multipart requests
+do not manually set Content-Type. Day currency totals come from the existing authoritative
+budget-summary endpoint; no totals are computed from a partial activity page.
+Mutations are locked while pending and refetch authoritative data. Uncertain failures
+are not blindly replayed; failed refreshes block writes. Fixed a CRLF insertion issue
+caught by backend tests, and a production SSR error-message serialization issue caught
+by Chrome; retained assertions and added a plain-message boundary regression test.
+
+Verification:
+- Backend activity/itinerary/image/budget unit regressions: 548 passed, 0 failed, 0 skipped.
+- Isolated MongoDB integration: 235 passed, 0 failed, 0 skipped across activities and
+  itineraries suites. Includes real JWT/ownership, Private records, pagination/order,
+  cross-day/itinerary rejection, validation, Swagger, and existing CRUD/images/budgets.
+- Used installed MongoDB 8.3 with a new temporary replica set on 127.0.0.1:33177.
+  Test setup generated isolated database names and upload directories; no Atlas access.
+  The dedicated replica set was stopped after testing.
+- Focused frontend tests: 64 passed, 0 failed, 0 skipped across 3 suites.
+- Full frontend suite: 1741 passed, 0 failed, 0 skipped across 159 suites.
+- Backend/frontend builds, frontend TypeScript, frontend lint and git diff --check passed.
+- Backend lint passed with four warnings in unchanged airline/flight/hotel-booking files.
+- Production Chrome: 11 passed, 0 failed, no runtime errors. Local mock API only.
+  Covered desktop/375px mobile, day edits, activity creation/optional clearing, image
+  multipart upload/previews/rejection/removal, budgets, API error/retry and access denial.
+  Reviewed screenshots of desktop, mobile and error states.
+
+Limitations and scope:
+The sole authorized deviation from frontend-only Jira scope is the new owner GET.
+The current branch does not include TASK-193 overview and milestone2-planning is absent.
+The UI explicitly notes the unavailable overview. The branch still contains
+TASK-YOUR_ACTUAL_JIRA_NUMBER; no Jira number was guessed and the branch was not renamed.
+Composite page data uses separate existing GETs; only the new activity-list response
+is one shared database snapshot. No schemas, indexes, migrations, dependencies, shared
+AI log, unrelated pages, booking/payment/flight/hotel behavior, commits, pushes or PRs
+were changed. All previous personal-log bytes were preserved.
+================================================
+Date: 2026-12-11
+Student: Seif Allam
+Tool: OpenAI Codex
 Task: TASK-193 [ITN-3] - Itinerary Overview Page
 Related Requirements: ITN-01, ITN-03, ITN-05, ITN-07, ITN-08, ITN-09, ITN-20, ACC-11
 

@@ -470,4 +470,65 @@ describe('ITN-10 activities on an isolated local replica set', () => {
       );
     }
   });
+
+  describe('ITN-5 persisted day activity list', () => {
+    const list = (id: string, dayId: string, page?: string, cookies = auth) =>
+      request(http()).get(`/api/itineraries/${id}/days/${dayId}/activities${page === undefined ? '' : '?page=' + encodeURIComponent(page)}`).set('Cookie', cookies);
+    it('lists a Private owner itinerary with stable timed-first global ordering and pagination', async () => {
+      const { id, dayId } = await seed();
+      const inserted = await activityModel().create(Array.from({ length: 23 }, (_, i) => ({
+        dayId, name: 'Activity ' + i, description: 'Visit',
+        ...(i < 5 ? {} : { time: i < 16 ? '09:00' : '08:00' }), images: [],
+      })));
+      const expected = [...inserted].sort((a, b) => {
+        const timed = Number(Boolean(b.time)) - Number(Boolean(a.time));
+        return timed || (a.time ?? '').localeCompare(b.time ?? '') || a._id.toString().localeCompare(b._id.toString());
+      }).map(item => item._id.toString());
+      const ids: string[] = [];
+      for (const page of ['1', '2', '3']) {
+        const response = await list(id, dayId, page).expect(200);
+        expect(response.body).toMatchObject({ total: 23, page: Number(page), pageSize: 10, totalPages: 3 });
+        expect(response.body.items).toHaveLength(page === '3' ? 3 : 10);
+        for (const item of response.body.items) {
+          expect(item.dayId).toBe(dayId); expect(item).not.toHaveProperty('__v'); expect(item).not.toHaveProperty('hasTime');
+          ids.push(item.id);
+        }
+      }
+      expect(ids).toEqual(expected);
+      expect(new Set(ids).size).toBe(23);
+      expect((await list(id, dayId, '4').expect(200)).body.items).toEqual([]);
+    });
+    it('returns an empty default page and excludes other-day and other-itinerary records', async () => {
+      const first = await seed(), second = await seed();
+      await create(second.id, second.dayId).expect(201);
+      const extra = await dayModel().create({ itineraryId: first.id, dayNumber: 2, cityId: 'CAI' });
+      await create(first.id, extra._id.toString()).expect(201);
+      expect((await list(first.id, first.dayId).expect(200)).body).toEqual({ items: [], total: 0, page: 1, pageSize: 10, totalPages: 0 });
+      await list(first.id, second.dayId).expect(404);
+    });
+    it('requires JWT authentication and owner scope without leaking activities', async () => {
+      const { id, dayId } = await seed();
+      await create(id, dayId).expect(201);
+      await request(http()).get(`/api/itineraries/${id}/days/${dayId}/activities`).expect(401);
+      await list(id, dayId, undefined, other).expect(404);
+      await list(oid(), dayId).expect(404);
+      await list(id, oid()).expect(404);
+    });
+    it.each(['0', '-1', '1.5', 'abc', '9007199254740992'])('rejects invalid page %s', async page => {
+      const { id, dayId } = await seed(); await list(id, dayId, page).expect(400);
+    });
+    it('rejects malformed itinerary and day IDs', async () => {
+      const { id, dayId } = await seed();
+      await list('bad', dayId).expect(400); await list(id, 'bad').expect(400);
+    });
+    it('documents the authorized GET route, pagination and cookie authentication', () => {
+      const doc = SwaggerModule.createDocument(app, createSwaggerConfig());
+      const route = doc.paths['/api/itineraries/{id}/days/{dayId}/activities'].get!;
+      expect(route.security).toBeDefined();
+      expect(route.responses['200']).toBeDefined();
+      expect(route.responses['401']).toBeDefined();
+      expect(route.responses['404']).toBeDefined();
+      expect(route.parameters).toEqual(expect.arrayContaining([expect.objectContaining({ name: 'page', in: 'query' })]));
+    });
+  });
 });
