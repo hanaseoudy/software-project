@@ -1282,6 +1282,53 @@ Not checked on the deployed site.
 Date: 2026-12-11
 Student: Hana Seoudy
 Tool: Claude (Claude Code)
+
+Related Requirement: Final evaluation Seed List (REF, all seed rows), GEN-12
+
+Prompt:
+"Proceed with preparing the three seed scripts" for the final evaluation Seed List: no unintended
+deletes or overwrites, no duplicates on rerun, Stripe test mode only, consistent bookings, inventory,
+reviews and payments, a backup first, no destructive operations without approval. Add Luxor / LXR
+to the reference data, keeping every official record and ID.
+
+How the output was used:
+Claude added Luxor and LXR to reference-data.data.ts and wrote backend/src/evaluation/ (backup,
+seed, finish, reapply scripts and the Seed List data) and e2e/evaluation/bookings.spec.ts (bookings
+paid with Stripe test cards on the deployed site). The team kept USD, so money rows were seeded
+with --with-money. Part 2 now accepts provider policies before starting a payment. I reviewed the scripts.
+
+Verification:
+Backend build passed. On a disposable local MongoDB (not Atlas): dry run, apply and rerun (no
+duplicates), clash with an existing airline (stopped, nothing written), the app read the data
+(logins, flight/hotel/blog search, I4 total 4,500, moderator ownership), part 3 finished simulated
+bookings, lock (423) and inactive session (401) re-apply. With my approval it was then run on the
+shared database after a full backup: reference data (Luxor/LXR inserted, nothing else changed), part 1,
+part 2 on the deployed site with Stripe test cards, and part 3; every Seed List row checks OK.
+===============================================
+
+Date: 2026-12-11
+Student: Hana Seoudy
+Tool: Claude (Claude Code)
+Related Requirement: Final evaluation Seed List (BON-*, NEW-MOD, AL3/H3, REN1-REN3, BUILD), FLT-27
+
+Prompt:
+"prepare everything except FXF and IMG" (we built all bonuses and claim deployment).
+
+How the output was used:
+Claude added flight CHG1 (AL1, CAI-LHR, D+6, Economy 1,200) to the seed for the BON-CHG flight-change
+scenario, fixed the dry-run summary label for kept audit-log rows, kept U2's I3c clone in the IDs file,
+and prepared local (uncommitted) evaluation notes: live-creation details, a rendering list and the
+saved next build output. I reviewed them.
+
+Verification:
+Seed dry run then apply on the shared database (1 flight created, everything else restored, audit
+log kept); rerun created nothing; part 3 shows all 35 rows OK. On the deployed site: the FB3 -> CHG1
+change quote is 1,000 -> 1,200 (pay 200); admin analytics for December shows the seeded providers;
+rendering-list links return 200. next build passed on develop 7972beb.
+================================================
+Date: 2026-12-11
+Student: Hana Seoudy
+Tool: Claude (Claude Code)
 Related Requirement: ITN-21 / ITN-9 (TASK-197), GEN-02, GEN-05
 
 Prompt:
@@ -1318,6 +1365,7 @@ Verification:
 Frontend: tsc --noEmit and eslint clean; jest 166 suites / 1857 tests passed, including 3 new
 budget-page tests (city names, paging, delete on last page). Not checked in a browser.
 ================================================
+
 
 Date: 2026-12-11
 Student: Hana Seoudy
@@ -1443,53 +1491,6 @@ the planning ID). I reviewed the diff.
 
 Verification:
 tsc --noEmit and eslint clean; jest 178 suites / 1927 tests passed. Not checked in a browser.
-================================================
-
-Date: 2026-12-11
-Student: Hana Seoudy
-Tool: Claude (Claude Code)
-Related Requirement: Final evaluation Seed List (REF, all seed rows), GEN-12
-
-Prompt:
-"Proceed with preparing the three seed scripts" for the final evaluation Seed List: no unintended
-deletes or overwrites, no duplicates on rerun, Stripe test mode only, consistent bookings, inventory,
-reviews and payments, a backup first, no destructive operations without approval. Add Luxor / LXR
-to the reference data, keeping every official record and ID.
-
-How the output was used:
-Claude added Luxor and LXR to reference-data.data.ts and wrote backend/src/evaluation/ (backup,
-seed, finish, reapply scripts and the Seed List data) and e2e/evaluation/bookings.spec.ts (bookings
-paid with Stripe test cards on the deployed site). The team kept USD, so money rows were seeded
-with --with-money. Part 2 now accepts provider policies before starting a payment. I reviewed the scripts.
-
-Verification:
-Backend build passed. On a disposable local MongoDB (not Atlas): dry run, apply and rerun (no
-duplicates), clash with an existing airline (stopped, nothing written), the app read the data
-(logins, flight/hotel/blog search, I4 total 4,500, moderator ownership), part 3 finished simulated
-bookings, lock (423) and inactive session (401) re-apply. With my approval it was then run on the
-shared database after a full backup: reference data (Luxor/LXR inserted, nothing else changed), part 1,
-part 2 on the deployed site with Stripe test cards, and part 3; every Seed List row checks OK.
-================================================
-
-Date: 2026-12-11
-Student: Hana Seoudy
-Tool: Claude (Claude Code)
-Related Requirement: Final evaluation Seed List (BON-*, NEW-MOD, AL3/H3, REN1-REN3, BUILD), FLT-27
-
-Prompt:
-"prepare everything except FXF and IMG" (we built all bonuses and claim deployment).
-
-How the output was used:
-Claude added flight CHG1 (AL1, CAI-LHR, D+6, Economy 1,200) to the seed for the BON-CHG flight-change
-scenario, fixed the dry-run summary label for kept audit-log rows, kept U2's I3c clone in the IDs file,
-and prepared local (uncommitted) evaluation notes: live-creation details, a rendering list and the
-saved next build output. I reviewed them.
-
-Verification:
-Seed dry run then apply on the shared database (1 flight created, everything else restored, audit
-log kept); rerun created nothing; part 3 shows all 35 rows OK. On the deployed site: the FB3 -> CHG1
-change quote is 1,000 -> 1,200 (pay 200); admin analytics for December shows the seeded providers;
-rendering-list links return 200. next build passed on develop 7972beb.
 ================================================
 
 Date: 2026-12-11
