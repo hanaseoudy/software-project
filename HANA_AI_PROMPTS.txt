@@ -1304,3 +1304,24 @@ bookings, lock (423) and inactive session (401) re-apply. With my approval it wa
 shared database after a full backup: reference data (Luxor/LXR inserted, nothing else changed), part 1,
 part 2 on the deployed site with Stripe test cards, and part 3; every Seed List row checks OK.
 ================================================
+
+Date: 2026-12-11
+Student: Hana Seoudy
+Tool: Claude (Claude Code)
+Related Requirement: Final evaluation Seed List (BON-*, NEW-MOD, AL3/H3, REN1-REN3, BUILD), FLT-27
+
+Prompt:
+"prepare everything except FXF and IMG" (we built all bonuses and claim deployment).
+
+How the output was used:
+Claude added flight CHG1 (AL1, CAI-LHR, D+6, Economy 1,200) to the seed for the BON-CHG flight-change
+scenario, fixed the dry-run summary label for kept audit-log rows, kept U2's I3c clone in the IDs file,
+and prepared local (uncommitted) evaluation notes: live-creation details, a rendering list and the
+saved next build output. I reviewed them.
+
+Verification:
+Seed dry run then apply on the shared database (1 flight created, everything else restored, audit
+log kept); rerun created nothing; part 3 shows all 35 rows OK. On the deployed site: the FB3 -> CHG1
+change quote is 1,000 -> 1,200 (pay 200); admin analytics for December shows the seeded providers;
+rendering-list links return 200. next build passed on develop 7972beb.
+================================================

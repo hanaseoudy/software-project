@@ -169,6 +169,8 @@ export const FLIGHTS: SeedFlight[] = [
   { id: 'F9', airline: 'AL4', flightNumber: 'SPX901', from: 'CAI', to: 'DXB', dayOffset: 14, departs: '16:20', minutes: 210, cabins: [economy(40)], note: 'Deactivation flight (FB4)' },
   { id: 'F10', airline: 'AL2', flightNumber: 'PPA110', from: 'DXB', to: 'CAI', dayOffset: 5, departs: '09:00', minutes: 220, cabins: [economy(40), business(8)], note: 'Itinerary flight search: DXB-CAI, D+5' },
   { id: 'F11', airline: 'AL2', flightNumber: 'PPA111', from: 'CAI', to: 'DXB', dayOffset: 8, departs: '19:00', minutes: 210, cabins: [economy(40), business(8)], note: 'Itinerary flight search: CAI-DXB, D+8' },
+  // BON-CHG (FLT-27): same route and cabins as F4, one day later and dearer, so changing FB3 shows a fare difference paid with Stripe.
+  { id: 'CHG1', airline: 'AL1', flightNumber: 'LWA402', from: 'CAI', to: 'LHR', dayOffset: 6, departs: '11:00', minutes: 330, cabins: [economy(40, 1200), business(8, 2200)], note: 'BON-CHG alternative flight for FB3 / FB1 (same route and cabin as F4)' },
 ];
 
 // EMPTY: a route/date with no flights (checked, never created).

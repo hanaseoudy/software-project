@@ -133,14 +133,14 @@ function loadPassword(path: string, apply: boolean): string {
 
 // ---------- the guarded upsert ----------
 
-interface Counters { created: number; restored: number; planned: number }
+interface Counters { created: number; restored: number; planned: number; kept: number }
 
 export class SeedWriter {
   readonly counts: Record<string, Counters> = {};
   constructor(private readonly apply: boolean) {}
 
   private count(model: string, key: keyof Counters) {
-    (this.counts[model] ??= { created: 0, restored: 0, planned: 0 })[key]++;
+    (this.counts[model] ??= { created: 0, restored: 0, planned: 0, kept: 0 })[key]++;
   }
 
   /**
@@ -193,7 +193,7 @@ export class SeedWriter {
       for (const field of keep) delete plain[field];
       await collection.updateOne({ _id: mine._id }, { $set: { updatedAt: now, ...plain } });
     }
-    this.count(model.modelName, restore ? 'restored' : 'planned');
+    this.count(model.modelName, restore ? 'restored' : 'kept');
     return mine._id as Types.ObjectId;
   }
 }
@@ -529,6 +529,9 @@ export async function runEvaluationSeed(connection: Connection, options: SeedOpt
   }
 
   if (options.idsOut && apply) {
+    // I3c is U2's clone of I3, made through the app (POST /itineraries/:id/clone), not by this seed.
+    const i3c = await m.itinerary.collection.findOne({ evalSeedId: 'I3c' });
+    if (i3c) ids.itineraries.I3c = String(i3c._id);
     fs.writeFileSync(options.idsOut, JSON.stringify({ date: ymd(D), ...ids }, null, 2));
     log(`Seeded IDs written to ${options.idsOut}.`);
   }
@@ -550,7 +553,7 @@ async function main() {
     }
     const counts = await runEvaluationSeed(connection, options);
     for (const [model, c] of Object.entries(counts)) {
-      console.log(`${model}: ${options.apply ? `${c.created} created, ${c.restored} restored` : `${c.planned} to create, ${c.restored} to restore`}`);
+      console.log(`${model}: ${options.apply ? `${c.created} created, ${c.restored} restored` : `${c.planned} to create, ${c.restored} to restore`}${c.kept ? `, ${c.kept} kept unchanged` : ''}`);
     }
   } finally {
     await connection.destroy();
