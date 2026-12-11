@@ -37,20 +37,23 @@ interface Props {
   pages: Pick<ResultPages, "page" | "returnPage">;
   /** Round trip: the outbound flight and cabin chosen, checked by the page (it may be on another page). */
   choice?: ChosenOutbound;
+  /** Optional route-specific URL builder; booking and detail links remain the FLT-1 flow. */
+  resultsHrefOverride?: (pages: ResultPages) => string;
 }
 
 const plural = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
 
-export function FlightResults({ data, values, pages, choice }: Props) {
+export function FlightResults({ data, values, pages, choice, resultsHrefOverride }: Props) {
   const roundTrip = data.return !== undefined;
   const keep: ResultPages = { page: pages.page, returnPage: pages.returnPage, out: choice?.flightId, cabin: choice?.cabinClass };
+  const pageHref = (next: ResultPages) => resultsHrefOverride?.(next) ?? resultsHref(values, next);
 
   const outbound = (
     <FlightList
       id="outbound"
       title={roundTrip ? "Outbound flights" : "Flights"}
       list={data.outbound}
-      pageHref={(page) => resultsHref(values, { ...keep, page })}
+      pageHref={(page) => pageHref({ ...keep, page })}
       action={(flight, cabin) => {
         if (!roundTrip) {
           return (
@@ -72,7 +75,7 @@ export function FlightResults({ data, values, pages, choice }: Props) {
         }
         return (
           <Link
-            href={resultsHref(values, { ...keep, out: flight._id, cabin: cabin.cabinClass })}
+            href={pageHref({ ...keep, out: flight._id, cabin: cabin.cabinClass })}
             scroll={false}
             className={buttonVariants({ size: "sm", variant: choice ? "neutral" : "default" })}
             aria-label={`Choose ${cabinLabel(cabin.cabinClass)} on outbound flight ${flight.flightNumber}`}
@@ -98,7 +101,7 @@ export function FlightResults({ data, values, pages, choice }: Props) {
       id="return"
       title="Return flights"
       list={data.return!}
-      pageHref={(returnPage) => resultsHref(values, { ...keep, returnPage })}
+      pageHref={(returnPage) => pageHref({ ...keep, returnPage })}
       action={(flight, cabin) => {
         if (!choice) return <span className="text-sm">Choose your outbound flight first.</span>;
         if (cabin.cabinClass !== choice.cabinClass) {
