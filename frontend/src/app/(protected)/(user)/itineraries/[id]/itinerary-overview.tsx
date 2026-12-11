@@ -57,7 +57,7 @@ export function ItineraryOverview({ initial }: { initial: OverviewData }) {
     } catch (cause) {
       // A failed network request or uncertain commit may already have changed data.
       // Never replay a mutation automatically. Refetch authoritative state first.
-      if (!succeeded && !deleting) {
+      if (!succeeded) {
         try { await reload(); }
         catch { if (mounted.current) setStale(true); }
       } else if (mounted.current) setStale(true);

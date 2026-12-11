@@ -118,6 +118,19 @@ test("ITN-01: confirmed itinerary deletion returns to My Itineraries and prevent
   expect(methods()).toEqual([[`/itineraries/${id}`, { method: "DELETE" }]]);
   expect(screen.queryByRole("button", { name: "Delete itinerary" })).not.toBeInTheDocument();
 });
+test("ITN-01: failed itinerary deletion keeps the page and shows the error inline", async () => {
+  mutation = async () => { throw new ApiError(409, "Itinerary could not be deleted"); };
+  show(); click("Delete itinerary"); await confirm("Delete itinerary");
+  const dialog = await screen.findByRole("alertdialog");
+  expect(await within(dialog).findByText("Itinerary could not be deleted")).toBeVisible();
+  fireEvent.click(within(dialog).getByRole("button", { name: "Go back" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("Itinerary could not be deleted");
+  await waitFor(() => expect(screen.getByRole("button", { name: "Make Public" })).toBeEnabled());
+  expect(screen.queryByText("Refresh this itinerary before continuing")).not.toBeInTheDocument();
+  expect(screen.getByRole("heading", { level: 1, name: "Egypt adventure" })).toBeVisible();
+  expect(methods()).toEqual([[`/itineraries/${id}`, { method: "DELETE" }]]);
+  expect(replace).not.toHaveBeenCalled();
+});
 test("ITN-05: missing city shows a field error without mutation", async () => {
   show(); click("Add day");
   expect(await screen.findByText("Choose a city.")).toBeVisible();
