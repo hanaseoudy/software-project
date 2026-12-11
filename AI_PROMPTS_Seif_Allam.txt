@@ -2009,3 +2009,56 @@ Verification:
 - No Atlas access, migrations, unrelated source edits, commits or pushes.
 - Original ITN-07 checkout and its two pending AI-log deletions were preserved.
 ================================================
+
+================================================
+Date: 2026-12-11
+Student: Seif Allam
+Tool: OpenAI Codex
+Task: TASK-193 [ITN-3] - Itinerary Overview Page
+Related Requirements: ITN-01, ITN-03, ITN-05, ITN-07, ITN-08, ITN-09, ITN-20, ACC-11
+
+Prompt (accurate summary of the supplied task):
+Implement the owner-only dynamic SSR itinerary overview at /itineraries/[id]. Inspect
+the requirements, PDF, protected routes, editor, ITN-1 patterns, actual backend DTOs
+and BE-7 reorder contract. Display days, backend-derived dates, canonical city groups
+and native-currency budget subtotals. Add visibility changes, confirmed itinerary/day
+deletion, city-picker day creation with notes and the 60-day limit, and Move Up/Down.
+Use existing components, API/auth conventions and authoritative refetches; provide
+accessible fallbacks for missing pages. Add mocked tests and run frontend checks and
+browser tests. Do not change backend/shared AI log, commit, push or create a PR.
+
+How the output was reviewed and used:
+Confirmed TASK-193 from the branch and the corrected PATCH /days/reorder contract
+with { dayId, newPosition }. Read the ITN-1 implementation in its separate worktree
+without changing it. Implemented scoped server/client components, normalized day _id
+responses, and discarded internal day metadata. Reused CityPicker, FormField,
+ConfirmDialog, Card, Badge, Button, toasts, Spinner, EmptyState, ErrorState,
+LoadingState, SessionRecovery, apiFetch/serverFetch and shared UTC/money formatters.
+Mutation locking prevents duplicate actions. Every non-delete success refetches
+itinerary/days/groups; failed or uncertain operations are not blindly replayed.
+Inconsistent or unavailable refreshes block writes until a successful read.
+
+Verification:
+- Focused tests: 67 passed, 0 failed, 0 skipped across 3 suites.
+- Full frontend regression suite: 1744 passed, 0 failed, 0 skipped across 159 suites.
+- TypeScript, frontend lint, production build and git diff --check passed.
+- Production Chrome: 11 checks passed using only a disposable loopback mock API.
+  Covered owner desktop, 375px mobile, visibility, city validation/add, BE-7 reorder,
+  day deletion/cancellation, itinerary deletion cancellation, empty/error/retry,
+  invalid/nonowner references and guest redirect. No browser runtime errors.
+- Fixed four test-only TypeScript query-option errors. Browser assertions were
+  corrected to await the authoritative post-mutation UI rather than intermediate state.
+- Reviewed desktop/mobile screenshots. No live backend/Atlas integration was run.
+
+Limitations and integration notes:
+This branch lacks the ITN-1 list and day-detail/budget/itinerary hotel/flight pages.
+Available editor navigation is retained; unavailable tools have explicit fallbacks.
+Confirmed itinerary deletion follows the required /itineraries redirect, whose page
+still requires ITN-1 integration. The ITN-1 card should target the overview when merged.
+Three separate GET endpoints do not share one database snapshot; day/group mismatches
+are detected and rejected, but concurrent metadata/budget edits cannot be made globally
+atomic by the frontend. Dates and groups are never derived locally; currencies are
+never combined or converted. ITN-27 booking links and ITN-28 export are out of scope.
+All prior log bytes preserved. No backend, shared/config/dependency manifest or shared
+AI log changes; no commits, pushes or PRs.
+================================================
