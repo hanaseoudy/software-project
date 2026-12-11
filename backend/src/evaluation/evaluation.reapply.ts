@@ -1,7 +1,7 @@
 // Final evaluation: re-creates the Seed List rows that expire, right before the slot ("Re-apply" rows).
 //
 //   node --env-file=.env dist/evaluation/evaluation.reapply.js --api https://<backend>/api \
-//     --secrets <file> [--only lock,session,hold,fx] [--apply]
+//     --secrets <file> [--only lock,session,hold,fx,fxfail] [--apply]
 //
 //   lock     U4: 5 failed logins and a lock that ends 15 minutes from now (ACC-S03).
 //   session  S1: U2's newest session looks inactive for 31 minutes (ACC-S06). Log in as U2 in the
@@ -9,8 +9,13 @@
 //   hold     HOLD-F5: a Pending Payment hold on F5 by U7 with a started PaymentIntent (FLT-S08).
 //            Holds last 10 minutes, so run this right before FLT-S08.
 //   fx       FX1: asks the app for I5's converted budget so today's exchange rates are fetched and cached.
+//   fxfail   FXF (ITN-S05), not run by default: first set FX_RATES_API_URL on the deployed backend to
+//            https://127.0.0.1:9/latest (the call fails on the server itself, so the key is never sent
+//            anywhere). The app calls the API once a day, so this moves the cache's last refresh day back
+//            to yesterday; the next budget then calls the broken URL and falls back to the cached rates.
+//            The cached rates are kept. Afterwards restore the URL: the app may refresh once more that day.
 //
-// Dry run by default. It only changes U4, U2's newest session and its own hold.
+// Dry run by default. It only changes U4, U2's newest session, its own hold and the FX cache's refresh day.
 
 import 'reflect-metadata';
 import * as fs from 'fs';
@@ -45,7 +50,7 @@ async function main() {
   const only = new Set((arg('--only') ?? 'lock,session,hold,fx').split(','));
   const api = arg('--api')?.replace(/\/$/, '');
   const secrets = arg('--secrets');
-  if ((only.has('hold') || only.has('fx')) && (!api || !secrets)) throw new SeedError('hold and fx need --api <deployed backend /api URL> and --secrets <file>.');
+  if ((only.has('hold') || only.has('fx') || only.has('fxfail')) && (!api || !secrets)) throw new SeedError('hold, fx and fxfail need --api <deployed backend /api URL> and --secrets <file>.');
   const uri = process.env.MONGODB_URI;
   if (!uri) throw new SeedError('Set MONGODB_URI first.');
   const password = secrets ? (JSON.parse(fs.readFileSync(secrets, 'utf8')) as { password: string }).password : '';
@@ -112,6 +117,29 @@ async function main() {
       }
       const snapshot = await connection.collection('exchange_rate_snapshots').findOne({});
       console.log(`FX1: cached rates refreshed on ${String(snapshot?.refreshDay ?? 'never')}, rate date ${String(snapshot?.lastGood?.rateDate ?? '-')}.`);
+    }
+
+    if (only.has('fxfail')) {
+      const cache = connection.collection<{ _id: string; refreshDay?: string; status?: string; lastGood?: { rateDate?: unknown } }>('exchange_rate_snapshots');
+      const snapshot = await cache.findOne({ _id: 'fxratesapi:USD' });
+      if (!snapshot?.lastGood) throw new SeedError('FXF: there are no cached rates to fall back to. Run --only fx (with the real URL) first.');
+      const yesterday = new Date(Date.now() - 24 * 60 * MINUTE).toISOString().slice(0, 10);
+      console.log(`FXF: cache last refreshed ${String(snapshot.refreshDay)} (${String(snapshot.status)}); cached rate date ${String(snapshot.lastGood.rateDate)}.`);
+      if (!apply) {
+        console.log(`FXF: would set the last refresh day to ${yesterday}, then open I5's budget as U1 and report the rate status.`);
+      } else {
+        // Only the refresh bookkeeping changes; lastGood (the cached rates) is not touched.
+        await cache.updateOne({ _id: 'fxratesapi:USD' }, { $set: { refreshDay: yesterday, status: 'succeeded', attempts: 0 }, $unset: { retryAfter: '', claimToken: '' } });
+        const i5 = await seeded('itineraries', 'I5');
+        if (!i5) throw new SeedError('I5 is not seeded.');
+        const cookie = await login(api!, 'u1.laila@evaltrip.test', password);
+        const summary = await call(api!, cookie, 'GET', `/itineraries/${String(i5._id)}/budget-summary?convert=preferred`);
+        const rates = (summary as { converted?: { exchangeRates?: { status?: string; rateDate?: string | null } } }).converted?.exchangeRates;
+        console.log(`FXF: I5's budget now reports rates "${String(rates?.status)}", rate date ${String(rates?.rateDate)}.`);
+        if (rates?.status !== 'cached_fallback') {
+          console.log('FXF: expected "cached_fallback". Check that FX_RATES_API_URL on the deployed backend is https://127.0.0.1:9/latest and that it has finished redeploying, then run this again.');
+        }
+      }
     }
   } finally {
     await connection.destroy();

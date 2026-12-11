@@ -1325,3 +1325,23 @@ log kept); rerun created nothing; part 3 shows all 35 rows OK. On the deployed s
 change quote is 1,000 -> 1,200 (pay 200); admin analytics for December shows the seeded providers;
 rendering-list links return 200. next build passed on develop 7972beb.
 ================================================
+
+Date: 2026-12-11
+Student: Hana Seoudy
+Tool: Claude (Claude Code)
+Related Requirement: ITN-18 (Seed List FXF, ITN-S05), GEN-12 (TASK-107)
+
+Prompt:
+Prepare FXF (a way to make the FX API call fail without exposing the key); chose option 3:
+"go with option 3", then "okay commit fxfail step".
+
+How the output was used:
+Claude added an fxfail step (not run by default, dry run unless --apply) to the re-apply script: it
+moves the FX cache refresh day back to yesterday, keeping the cached rates, then opens I5 budget as
+U1 and reports the rate status. FX_RATES_API_URL is set on Render to https://127.0.0.1:9/latest so the
+call fails on the server and the key is never sent elsewhere. README updated. I reviewed the diff.
+
+Verification:
+nest build and oxlint clean. Dry run stopped correctly because the FX cache is empty (the live backend
+had no FX_RATES_API_URL, now added on Render). A real run is still needed after the Render deploy.
+================================================
