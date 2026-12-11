@@ -23,6 +23,8 @@ export const cities = [
   { city_id: 'tokyo', name: 'Tokyo', country_code: 'JP' },
   { city_id: 'riyadh', name: 'Riyadh', country_code: 'SA' },
   { city_id: 'frankfurt', name: 'Frankfurt', country_code: 'DE' },
+  // Not in the 2026-11-07 workbook: added for the final evaluation Seed List (F1/F2 CAI-LXR, H4, I1).
+  { city_id: 'luxor', name: 'Luxor', country_code: 'EG' },
 ];
 
 export const airports = [
@@ -81,6 +83,14 @@ export const airports = [
     city_id: 'frankfurt',
     country_code: 'DE',
     time_zone: 'Europe/Berlin',
+  },
+  // Not in the 2026-11-07 workbook: added for the final evaluation Seed List (F1/F2 CAI-LXR).
+  {
+    iata_code: 'LXR',
+    name: 'Luxor International Airport',
+    city_id: 'luxor',
+    country_code: 'EG',
+    time_zone: 'Africa/Cairo',
   },
 ];
 
