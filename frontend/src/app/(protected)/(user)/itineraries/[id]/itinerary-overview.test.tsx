@@ -76,13 +76,11 @@ test("ITN-09: nonconsecutive visits to the same city remain separate", () => {
   current = fixture(["CAI", "GIZ", "CAI"]); show();
   expect(screen.getAllByRole("heading", { level: 3, name: "Cairo" })).toHaveLength(2);
 });
-test("ITN-3/26: supported editor and flight-search links plus unavailable fallbacks", () => {
+test("ITN-3/6/25/26: links to the editor, budget, hotel search and flight search", () => {
   show();
   expect(screen.getByRole("link", { name: "Edit itinerary" })).toHaveAttribute("href", `/itineraries/${id}/edit`);
-  for (const name of ["Budget", "Hotel search"]) {
-    expect(screen.getByRole("button", { name })).toBeDisabled();
-    expect(screen.getByRole("button", { name })).toHaveAccessibleDescription(/not available yet/);
-  }
+  expect(screen.getByRole("link", { name: "Budget" })).toHaveAttribute("href", `/itineraries/${id}/budget`);
+  expect(screen.getByRole("link", { name: "Hotel search" })).toHaveAttribute("href", `/itineraries/${id}/hotels`);
   expect(screen.getByRole("link", { name: "Flight search" })).toHaveAttribute("href", `/itineraries/${id}/flights`);
   expect(screen.getAllByText("Day details page is not available yet.")).toHaveLength(3);
 });

@@ -1282,6 +1282,78 @@ Not checked on the deployed site.
 Date: 2026-12-11
 Student: Hana Seoudy
 Tool: Claude (Claude Code)
+Related Requirement: ITN-21 / ITN-9 (TASK-197), GEN-02, GEN-05
+
+Prompt:
+"#270 fix" the Claude review: backend 400 field errors only shown as a generic error; cards have
+no link to the detail view and show raw country codes; tests cover only URL helpers.
+
+How the output was used:
+Claude showed backend field errors under each filter (and no page error for a 400), linked each
+card and a View itinerary button to /explore/<id> (the public page from PR #274), showed country
+names instead of ISO codes, and added page tests for cards, pagination links, empty states, field
+errors and backend failure. I reviewed the diff.
+
+Verification:
+tsc --noEmit and eslint clean; jest 167 suites / 1857 tests passed (6 new). Not checked in a
+browser; the card links open a page only after PR #274 is merged.
+================================================
+Date: 2026-12-11
+Student: Hana Seoudy
+Tool: Claude (Claude Code)
+Related Requirement: ITN-6 (TASK-196), ITN-16, GEN-05
+
+Prompt:
+"in pr #269 fix" the Claude review: transport list only loads page 1 with no controls; raw city ids
+shown instead of names; new backend list endpoint needs approval; ITN ids in user-facing text.
+
+How the output was used:
+Claude added Previous/Next page controls to the transport list (moving back to the last page when
+a delete empties the current one), showed reference-data city names in day cards and transport rows,
+and removed the ITN ids from page text. The backend list endpoint was kept: develop has no other
+way to read transport costs, so edit/delete (ITN-16) needs it; approval is left to the team leader.
+I reviewed the diff.
+
+Verification:
+Frontend: tsc --noEmit and eslint clean; jest 166 suites / 1857 tests passed, including 3 new
+budget-page tests (city names, paging, delete on last page). Not checked in a browser.
+hhyjggyu================================================
+
+Date: 2026-12-11
+Student: Hana Seoudy
+Tool: Claude (Claude Code)
+Related Requirement: GEN-08 (TASK-100)
+
+Prompt:
+Uploaded images are lost when the Render free-plan backend restarts (no persistent disk). Asked how
+many files a cloud-storage fix needs, then "lets continue with option A": store images in MongoDB
+GridFS in the existing Atlas database, keeping the same /api/uploads/... URLs.
+
+How the output was used:
+Claude changed uploads.service.ts (save, exists, delete and read through a GridFS bucket when the
+database connection is available; older images in UPLOADS_DIR still work) and uploads.controller.ts
+(streams the image, adds Swagger responses), added test/uploads-gridfs.e2e-spec.ts and README notes.
+No other module, URL format, GEN-08 rule or frontend file changed. I reviewed the diff.
+
+Verification:
+npm run build passed. Unit tests for uploads, hotels, activities, blog and airlines: 37 suites,
+514 tests passed. Full backend e2e on a disposable local MongoDB (run in band): 458 of 459 passed;
+the one failure is the ITN-20 quorum test, which needs ITN20_MONGOD_PATH (not set on this machine).
+Not yet checked on the deployed site.
+Related Requirement: ITN-25 / ITN-7 (TASK-212)
+
+Prompt:
+"#271 fix" the Claude review: the hotel-search fetch does not handle 401 / 404 (no SessionRecovery
+or notFound) and has no test.
+
+How the output was used:
+Claude made the hotel-search request handle errors like the groups request: 401 shows
+SessionRecovery, 403/404 give the not-found page, other failures keep the retry error. Added tests
+for 401, 403, 404 and 503. I reviewed the diff.
+
+Verification:
+tsc --noEmit and eslint clean; jest 168 suites / 1861 tests passed (4 new). Not checked in a
+browser.
 Related Requirement: ITN-26 / ITN-8 (TASK-213)
 
 Prompt:
