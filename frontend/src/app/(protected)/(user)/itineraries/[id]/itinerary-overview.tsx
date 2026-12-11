@@ -12,9 +12,11 @@ import { apiFetch, isApiError, type ApiFetchInit } from "@/lib/api";
 import { AddDayForm } from "./add-day-form";
 import { CityGroups } from "./city-groups";
 import { ExportPdfButton } from "./export-pdf-button";
+import { LinkedBookings } from "./linked-bookings";
+import type { BookingLinksPage } from "./booking-links-data";
 import { countryLabel, dateLabel, itineraryPath, readOverview, type OverviewData } from "./overview-data";
 
-export function ItineraryOverview({ initial }: { initial: OverviewData }) {
+export function ItineraryOverview({ initial, initialBookings, initialBookingsError }: { initial: OverviewData; initialBookings?: BookingLinksPage; initialBookingsError?: string }) {
   const [data, setData] = useState(initial);
   const [pending, setPending] = useState(false);
   const [stale, setStale] = useState(false);
@@ -118,6 +120,7 @@ export function ItineraryOverview({ initial }: { initial: OverviewData }) {
     </section>
     <AddDayForm count={data.days.length} disabled={pending}
       onAdd={body => mutate(`${path}/days`, { method: "POST", json: body }, "Day added.")} />
+    {(initialBookings || initialBookingsError) && <LinkedBookings itineraryId={initial.itinerary.id} days={data.days} initial={initialBookings} initialError={initialBookingsError} />}
     <section aria-labelledby="plan-next-title" className="rounded-base border-2 border-border bg-secondary-background p-5">
       <h2 id="plan-next-title" className="font-display text-xl">Plan the rest of your trip</h2>
       <div className="mt-4 flex flex-wrap gap-3">

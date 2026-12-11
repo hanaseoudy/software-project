@@ -2188,6 +2188,26 @@ Cards temporarily open the existing /itineraries/[id]/edit route and explicitly 
 the action Open itinerary editor. Full read-only detail navigation remains a dependency
 to resolve before claiming that part of ITN-03 is complete. No detail page was added.
 No Atlas access, backend/shared component/config changes, commits, pushes or PRs.
+
+Task: TASK-215 [ITN-11] — Itinerary Booking Links Section
+Date: 2026-12-11
+Student: Seif Allam
+AI tool: OpenAI Codex
+
+Prompt summary:
+Implement the owner-only Linked Bookings section inside `/itineraries/[id]` using the verified
+booking-link endpoints and existing flight/hotel booking-list contracts. Add eligibility filtering,
+link/unlink flows, confirmation, feedback, tests, and frontend verification without backend changes.
+
+How the output was reviewed and used:
+Inspected CLAUDE.md, AGENTS.md, ITN-27 planning context, the booking-link controller/service/DTOs,
+existing booking-list response types, dynamic itinerary SSR and GEN-17 components. Used the exact
+`bookingType`, `bookingId`, `dayIds` request and link ID for DELETE. Confirmed/Completed filtering
+is applied in the client while backend ownership and compatibility remain authoritative.
+
+Verification:
+Focused ITN-11 and ITN-3 tests, full frontend tests, TypeScript, ESLint, production build and
+git diff checks were run or reported with actual outcomes. No commit, push or PR was created.
 ================================================
 
 
