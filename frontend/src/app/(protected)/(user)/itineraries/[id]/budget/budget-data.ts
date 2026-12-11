@@ -14,12 +14,13 @@ export interface Page<T> { items: T[]; total: number; page: number; pageSize: nu
 export const path = (id: string) => `/itineraries/${encodeURIComponent(id)}`;
 export const dateLabel = (date: string) => formatAirportDate(date, "UTC");
 export const emptyTotals = (): Totals => ({ FOOD: 0, ACCOMMODATION: 0, IN_CITY_TRANSPORT: 0, ACTIVITIES: 0, INTERCITY_TRANSPORT: 0 });
-export async function readBudget(fetcher: <T>(url: string) => Promise<T>, id: string) {
+export const transportsUrl = (id: string, page: number) => `${path(id)}/transport-costs?page=${page}`;
+export async function readBudget(fetcher: <T>(url: string) => Promise<T>, id: string, transportPage = 1) {
   const base = path(id);
-  const [days, summary, transportPage] = await Promise.all([
+  const [days, summary, transports] = await Promise.all([
     fetcher<Day[]>(`${base}/days`),
     fetcher<Summary>(`${base}/budget-summary?convert=preferred`),
-    fetcher<Page<Transport>>(`${base}/transport-costs?page=1`),
+    fetcher<Page<Transport>>(transportsUrl(id, transportPage)),
   ]);
-  return { days, summary, transports: transportPage.items };
+  return { days, summary, transports };
 }
