@@ -79,10 +79,11 @@ test("ITN-09: nonconsecutive visits to the same city remain separate", () => {
 test("ITN-3/25: supported editor and hotel-search links plus accessible unavailable feature fallbacks", () => {
   show();
   expect(screen.getByRole("link", { name: "Edit itinerary" })).toHaveAttribute("href", `/itineraries/${id}/edit`);
+  expect(screen.getByRole("link", { name: "Budget" })).toHaveAttribute("href", `/itineraries/${id}/budget`);
   expect(screen.getByRole("link", { name: "Hotel search" })).toHaveAttribute("href", `/itineraries/${id}/hotels`);
-  for (const name of ["Budget", "Flight search"]) {
+  for (const name of ["Flight search"]) {
     expect(screen.getByRole("button", { name })).toBeDisabled();
-    expect(screen.getByRole("button", { name })).toHaveAccessibleDescription(/not available yet/);
+    expect(screen.getByRole("button", { name })).toHaveAccessibleDescription(/Budget and hotel search are available; flight search is planned next/);
   }
   expect(screen.getAllByText("Day details page is not available yet.")).toHaveLength(3);
 });

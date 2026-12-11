@@ -3,10 +3,12 @@ import {
   Body,
   Controller,
   Delete,
+  Get,
   HttpCode,
   Param,
   Patch,
   Post,
+  Query,
   Req,
   UseGuards,
   applyDecorators,
@@ -14,12 +16,16 @@ import {
 import {
   ApiCookieAuth,
   ApiCreatedResponse,
+  ApiExtraModels,
+  ApiQuery,
+  getSchemaPath,
   ApiOkResponse,
   ApiOperation,
   ApiParam,
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
+import { PaginationQueryDto, PaginatedResponseDto } from '../common/pagination/pagination';
 import { ACCESS_COOKIE } from '../auth/auth.cookies';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import type { AuthenticatedRequest } from '../common/guards/jwt-auth.guard';
@@ -69,6 +75,17 @@ const errors = () =>
 @Controller()
 export class TransportCostsController {
   constructor(private readonly costs: TransportCostsService) {}
+
+  @Get('itineraries/:id/transport-costs')
+  @ApiOperation({ summary: 'List owned itinerary transport costs (ITN-6 / ITN-16)', description: 'Returns persisted intercity transport costs with IDs, ten per page, for the authenticated itinerary owner.' })
+  @ApiParam({ name: 'id', description: 'Itinerary ObjectId' })
+  @ApiQuery({ name: 'page', required: false, type: Number, description: 'Positive integer; page size is 10' })
+  @ApiExtraModels(PaginatedResponseDto, TransportCostResponseDto)
+  @ApiOkResponse({ schema: { allOf: [{ $ref: getSchemaPath(PaginatedResponseDto) }, { properties: { items: { type: 'array', items: { $ref: getSchemaPath(TransportCostResponseDto) } } } }] } })
+  @errors()
+  list(@Req() req: AuthenticatedRequest, @Param('id') id: string, @Query() query: PaginationQueryDto) {
+    return this.costs.list(req.user!.sub, id, query.page ?? 1);
+  }
 
   @Post('itineraries/:id/transport-costs')
   @ApiOperation({
