@@ -118,11 +118,10 @@ export function ItineraryOverview({ initial }: { initial: OverviewData }) {
       onAdd={body => mutate(`${path}/days`, { method: "POST", json: body }, "Day added.")} />
     <section aria-labelledby="plan-next-title" className="rounded-base border-2 border-border bg-secondary-background p-5">
       <h2 id="plan-next-title" className="font-display text-xl">Plan the rest of your trip</h2>
-      <p id="navigation-dependency" className="mt-2 text-sm">Budget and hotel search are available; flight search is planned next.</p>
       <div className="mt-4 flex flex-wrap gap-3">
         <Link href={`${path}/budget`} className={buttonVariants({ variant: "secondary" })}>Budget</Link>
         <Link href={`${path}/hotels`} className={buttonVariants({ variant: "secondary" })}>Hotel search</Link>
-        <Button type="button" variant="secondary" disabled aria-describedby="navigation-dependency">Flight search</Button>
+        <Link href={`${path}/flights`} className={buttonVariants({ variant: "secondary" })}>Flight search</Link>
       </div>
     </section>
   </main>;
