@@ -1340,4 +1340,18 @@ npm run build passed. Unit tests for uploads, hotels, activities, blog and airli
 514 tests passed. Full backend e2e on a disposable local MongoDB (run in band): 458 of 459 passed;
 the one failure is the ITN-20 quorum test, which needs ITN20_MONGOD_PATH (not set on this machine).
 Not yet checked on the deployed site.
+Related Requirement: ITN-25 / ITN-7 (TASK-212)
+
+Prompt:
+"#271 fix" the Claude review: the hotel-search fetch does not handle 401 / 404 (no SessionRecovery
+or notFound) and has no test.
+
+How the output was used:
+Claude made the hotel-search request handle errors like the groups request: 401 shows
+SessionRecovery, 403/404 give the not-found page, other failures keep the retry error. Added tests
+for 401, 403, 404 and 503. I reviewed the diff.
+
+Verification:
+tsc --noEmit and eslint clean; jest 168 suites / 1861 tests passed (4 new). Not checked in a
+browser.
 ================================================
