@@ -37,8 +37,13 @@ export type ApiFetchInit = ApiRequestInit & {
    * "blob": the raw body of a successful response as a Blob, for file downloads such as a PDF.
    * Failed responses are ApiError in both cases.
    */
-  responseType?: "json" | "blob";
+  responseType?: "json" | "blob" | "blobWithHeaders";
 };
+
+export interface ApiBlobResponse {
+  blob: Blob;
+  headers: Headers;
+}
 
 export const REFRESH_PATH = "/api/auth/refresh";
 
@@ -139,6 +144,7 @@ export async function apiFetch<T = unknown>(path: string, init: ApiFetchInit = {
   }
 
   if (response.ok && responseType === "blob") return (await response.blob()) as T;
+  if (response.ok && responseType === "blobWithHeaders") return { blob: await response.blob(), headers: response.headers } as T;
 
   const body = await readBody(response);
   if (!response.ok) throw toApiError(response.status, body);
