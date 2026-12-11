@@ -2166,3 +2166,20 @@ the action Open itinerary editor. Full read-only detail navigation remains a dep
 to resolve before claiming that part of ITN-03 is complete. No detail page was added.
 No Atlas access, backend/shared component/config changes, commits, pushes or PRs.
 ================================================
+
+================================================
+Date: 2026-12-11
+Student: Seif Allam
+Tool: OpenAI Codex
+Related Requirement: TASK-212 [ITN-7], ITN-25, ITN-09, HTL-11, GEN-05, GEN-16, GEN-17
+Task: Implement authenticated owner-only itinerary hotel search at `/itineraries/[id]/hotels`.
+
+Prompt (accurate summary of the supplied task):
+Inspect repository rules, official requirements, the itinerary groups and hotel-search backend contracts, HTL-1 hotel results, hotel details, authentication and itinerary overview. Implement dynamic SSR owner-only city-group hotel search with server-derived check-in/check-out dates, guests and rooms, URL query parameters, pagination, empty/loading/error/retry states, HTL-1 result reuse, hotel-detail links, overview navigation and focused tests. Do not modify backend code, include TASK-196/TASK-197 changes, commit, push or create a PR.
+
+How the output was reviewed and used:
+Read `CLAUDE.md`, `AGENTS.md` when present, the official requirements CSV, backend groups/search controllers, DTOs and service, the HTL-1 page/results/search contract, the hotel detail route, protected owner layout and itinerary overview. Verified that the backend accepts only `groupFirstDayId`, occupancy, pagination and HTL-12 filters, while deriving destination and dates itself. Reused `HotelResults` with optional route builders, added owner-route SSR loading and accessible client-side group/count form validation, and enabled overview navigation without changing backend behavior.
+
+Verification:
+Focused ITN-7 tests: 3 suites, 9 passed. Full frontend Jest: 168 suites, 1,857 passed. ESLint passed. TypeScript passed. Production build passed with `BACKEND_URL=http://localhost:3000`; `/itineraries/[id]/hotels` was confirmed dynamic. `git diff --check` passed. Browser checks were not run because no live backend/runtime was available. No commits, pushes or PRs.
+================================================
