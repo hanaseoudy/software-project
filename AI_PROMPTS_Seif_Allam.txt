@@ -2190,6 +2190,34 @@ to resolve before claiming that part of ITN-03 is complete. No detail page was a
 No Atlas access, backend/shared component/config changes, commits, pushes or PRs.
 ================================================
 
+
+Task: ITN-10 — Public Itinerary Page
+Jira task reference verified: TASK-214 from the active branch `feature/ITN-10-TASK-214-public-itinerary-page`; no separate Jira connector was available in this workspace.
+Date: 2026-12-11
+Student: Seif Allam
+AI tool: OpenAI Codex
+
+Prompt summary:
+Implement the guest/user ISR public itinerary detail page at `/explore/[id]` using the verified
+public detail and clone contracts, with shared Save, Report, Admin controls, clone/login flow,
+public-day/activity/budget rendering, tests, and frontend verification. Do not import unmerged
+ITN-6 through ITN-9 work or change backend code.
+
+How the output was reviewed and used:
+Read repository instructions, official ITN-21 requirements, the public itinerary DTO/controller/
+service, clone response behavior, ISR author-page conventions, ACC-10 navigation, and shared
+favourites/moderation components. The backend allowlist exposes only `author.name`, so no author
+ID was invented; the public author name is rendered and this limitation is reported. Public data
+uses a cookie-free revalidated fetch; clone and interactive controls remain client-side.
+
+Verification:
+- Focused ITN-10/public-author/favourites/moderation tests: 68 passed.
+- Full frontend Jest suite: 1851 passed, 166 suites.
+- TypeScript, ESLint and `git diff --check`: passed.
+- Production build with `BACKEND_URL=http://localhost:3000`: passed; `/explore/[id]` classified as ISR/SSG.
+- Browser checks were unavailable; no commit, push or PR was created.
+================================================
+
 Date: 2026-12-11
 Student: Seif Allam
 Tool: OpenAI Codex
@@ -2259,3 +2287,4 @@ Read `CLAUDE.md`, `AGENTS.md` when present, the official requirements CSV, backe
 Verification:
 Focused ITN-7 tests: 3 suites, 9 passed. Full frontend Jest: 168 suites, 1,857 passed. ESLint passed. TypeScript passed. Production build passed with `BACKEND_URL=http://localhost:3000`; `/itineraries/[id]/hotels` was confirmed dynamic. `git diff --check` passed. Browser checks were not run because no live backend/runtime was available. No commits, pushes or PRs.
 ================================================
+
