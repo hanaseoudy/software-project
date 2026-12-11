@@ -26,6 +26,7 @@ import {
 import { CreateTransportCostDto } from './dto/create-transport-cost.dto';
 import { UpdateTransportCostDto } from './dto/update-transport-cost.dto';
 import { TransportCostResponseDto } from './dto/transport-cost-response.dto';
+import { PAGE_SIZE, paginate, skipFor } from '../common/pagination/pagination';
 
 @Injectable()
 export class TransportCostsService {
@@ -41,6 +42,20 @@ export class TransportCostsService {
     private readonly currencies: Model<CurrencyDocument>,
     @InjectConnection() private readonly connection: Connection,
   ) {}
+
+  async list(userId: string, itineraryId: string, page = 1) {
+    const parentId = this.objectId(itineraryId, 'itineraryId');
+    if (!Number.isSafeInteger(page) || page < 1) this.invalid('page', 'Page must be a whole number at least 1');
+    const parent = await this.itineraries.findOne({ _id: parentId, userId: new Types.ObjectId(userId) }).select('_id').lean();
+    if (!parent) throw new NotFoundException('Transport cost or itinerary not found');
+    const dayIds = await this.days.find({ itineraryId: parentId }).select('_id').lean();
+    const filter = { dayId: { $in: dayIds.map(day => day._id) } };
+    const [items, total] = await Promise.all([
+      this.costs.find(filter).sort({ _id: 1 }).skip(skipFor(page)).limit(PAGE_SIZE).lean(),
+      this.costs.countDocuments(filter),
+    ]);
+    return paginate(items.map(item => TransportCostResponseDto.from(item as TransportCostDocument)), total, page);
+  }
 
   private invalid(field: string, message: string): never {
     throw new BadRequestException({
