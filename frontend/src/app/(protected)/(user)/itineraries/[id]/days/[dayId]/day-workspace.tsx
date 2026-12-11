@@ -18,11 +18,18 @@ export function DayWorkspace({ initial }: { initial: DayData }) {
   const [stale, setStale] = useState(false), [error, setError] = useState<unknown>(null);
   const [editingBudget, setEditingBudget] = useState<string | null>(null), [budgetPage, setBudgetPage] = useState(1);
   const lock = useRef(false), mounted = useRef(true);
+  const activityPage = useRef(initial.activities.page);
   const toast = useToast();
   const path = dayPath(initial.itineraryId, initial.day.id);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   async function reload() {
-    const fresh = await readDay(apiFetch, initial.itineraryId, initial.day.id, initial.activities.page);
+    let fresh = await readDay(apiFetch, initial.itineraryId, initial.day.id, activityPage.current);
+    // Deleting the last activity on the last page leaves that page empty: show the new last page instead.
+    if (!fresh.activities.items.length && activityPage.current > 1 && fresh.activities.totalPages < activityPage.current) {
+      activityPage.current = Math.max(1, fresh.activities.totalPages);
+      fresh = await readDay(apiFetch, initial.itineraryId, initial.day.id, activityPage.current);
+      if (mounted.current) window.history.replaceState(null, "", pageHref(path, null, activityPage.current));
+    }
     if (mounted.current) { setData(fresh); setStale(false); }
   }
   async function refresh() {

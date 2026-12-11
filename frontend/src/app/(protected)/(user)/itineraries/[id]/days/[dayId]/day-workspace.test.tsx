@@ -128,6 +128,23 @@ test("server activity pagination links",()=>{
  data.activities={...data.activities,page:2,total:25,totalPages:3};show();
  expect(within(screen.getByRole("navigation",{name:"Activity pages"})).getByRole("link",{name:"Next page"})).toHaveAttribute("href",`/itineraries/${id}/days/${dayId}?page=3`);
 });
+test("deleting the last activity on the last page moves to the new last page",async()=>{
+ const earlier=Array.from({length:10},(_,i)=>({...fixture().activities.items[0],id:`e${String(i).padStart(23,"0")}`,name:`Earlier ${i+1}`}));
+ data.activities={...data.activities,page:2,total:11,totalPages:2};
+ window.history.replaceState(null,"",`/itineraries/${id}/days/${dayId}?page=2`);
+ mutation=async()=>{fetch.mockImplementation(async(url,init)=>{
+  if(url.includes("/activities?page=2"))return {items:[],page:2,pageSize:10,total:10,totalPages:1} as never;
+  if(url.includes("/activities?page=1"))return {items:earlier,page:1,pageSize:10,total:10,totalPages:1} as never;
+  if(url.endsWith("/budget-summary"))return {itineraryId:id,days:[{dayId,totals:data.totals}]} as never;
+  if(url.endsWith("/budgets"))return data.budgets as never;
+  return init?.method?{}:{id,title:data.title,days:[data.day]} as never;
+ });return {};};
+ show();click("Delete activity");await confirm("Delete activity");
+ expect(await screen.findByText("Earlier 1")).toBeVisible();
+ expect(screen.queryByText("No activities on this page")).not.toBeInTheDocument();
+ expect(window.location.pathname+window.location.search).toBe(`/itineraries/${id}/days/${dayId}`);
+ expect(calls()).toHaveLength(1);
+});
 test("pending request prevents competing writes",async()=>{
  let done!:()=>void;mutation=()=>new Promise(resolve=>{done=()=>resolve({});});
  show();await screen.findByRole("option",{name:"Cairo"});fireEvent.submit(form("Edit day"));fireEvent.submit(form("Edit day"));expect(calls()).toHaveLength(1);expect(screen.getByRole("button",{name:"Add activity"})).toBeDisabled();
