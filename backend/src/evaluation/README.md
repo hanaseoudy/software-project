@@ -66,6 +66,11 @@ FB7 and HB3 turn Expired 10 minutes after part 2 holds them (the app's expiry jo
 node --env-file=.env dist/evaluation/evaluation.reapply.js --api https://<backend>/api --secrets "$out\secrets.json" --only lock,fx,session --apply
 # HOLD-F5: right before FLT-S08 (holds last 10 minutes)
 node --env-file=.env dist/evaluation/evaluation.reapply.js --api https://<backend>/api --secrets "$out\secrets.json" --only hold --apply
+# FXF (ITN-S05), when the evaluator asks for the FX failure: on Render set FX_RATES_API_URL to
+# https://127.0.0.1:9/latest and "Save and deploy"; when it is live, run:
+node --env-file=.env dist/evaluation/evaluation.reapply.js --api https://<backend>/api --secrets "$out\secrets.json" --only fxfail --apply
+# Open I5's budget: "cached fallback". Then set FX_RATES_API_URL back to https://api.fxratesapi.com/latest and
+# "Save and deploy"; the next budget fetches fresh rates.
 ```
 
 ## After the evaluation (reset)

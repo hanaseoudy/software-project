@@ -1388,6 +1388,11 @@ npm run build passed. Unit tests for uploads, hotels, activities, blog and airli
 514 tests passed. Full backend e2e on a disposable local MongoDB (run in band): 458 of 459 passed;
 the one failure is the ITN-20 quorum test, which needs ITN20_MONGOD_PATH (not set on this machine).
 Not yet checked on the deployed site.
+================================================
+
+Date: 2026-12-11
+Student: Hana Seoudy
+Tool: Claude (Claude Code)
 Related Requirement: ITN-25 / ITN-7 (TASK-212)
 
 Prompt:
@@ -1402,6 +1407,11 @@ for 401, 403, 404 and 503. I reviewed the diff.
 Verification:
 tsc --noEmit and eslint clean; jest 168 suites / 1861 tests passed (4 new). Not checked in a
 browser.
+================================================
+
+Date: 2026-12-11
+Student: Hana Seoudy
+Tool: Claude (Claude Code)
 Related Requirement: ITN-26 / ITN-8 (TASK-213)
 
 Prompt:
@@ -1481,4 +1491,43 @@ the planning ID). I reviewed the diff.
 
 Verification:
 tsc --noEmit and eslint clean; jest 178 suites / 1927 tests passed. Not checked in a browser.
+================================================
+
+Date: 2026-12-11
+Student: Hana Seoudy
+Tool: Claude (Claude Code)
+Related Requirement: ITN-18 (Seed List FXF, ITN-S05), GEN-12 (TASK-107)
+
+Prompt:
+Prepare FXF (a way to make the FX API call fail without exposing the key); chose option 3:
+"go with option 3", then "okay commit fxfail step".
+
+How the output was used:
+Claude added an fxfail step (not run by default, dry run unless --apply) to the re-apply script: it
+moves the FX cache refresh day back to yesterday, keeping the cached rates, then opens I5 budget as
+U1 and reports the rate status. FX_RATES_API_URL is set on Render to https://127.0.0.1:9/latest so the
+call fails on the server and the key is never sent elsewhere. README updated. I reviewed the diff.
+
+Verification:
+nest build and oxlint clean. Dry run stopped correctly because the FX cache is empty (the live backend
+had no FX_RATES_API_URL, now added on Render). A real run is still needed after the Render deploy.
+================================================
+
+Date: 2026-12-11
+Student: Hana Seoudy
+Tool: Claude (Claude Code)
+Related Requirement: GEN-12 (TASK-107) documentation; ITN-18, GEN-08 settings
+
+Prompt:
+"update .env.example update read me and add the website link https://software-project-three-lemon.vercel.app/"
+
+How the output was used:
+Claude compared the variables the code reads with .env.example and added the missing optional ones
+(PORT, NODE_ENV, UPLOADS_DIR, commented out), noted that FX needs both URL and key, and added the
+deployed site to FRONTEND_URL and the BACKEND_URL note in frontend/.env.example. README: live website
+section, Milestone 2 line, hosting row, FX rows and a "Run the website" step. Only placeholder values;
+no secrets. I reviewed the diff.
+
+Verification:
+Documentation and example files only; checked every .env.example value is a placeholder.
 ================================================
