@@ -1301,3 +1301,25 @@ npm run build passed. Unit tests for uploads, hotels, activities, blog and airli
 the one failure is the ITN-20 quorum test, which needs ITN20_MONGOD_PATH (not set on this machine).
 Not yet checked on the deployed site.
 ================================================
+
+Date: 2026-12-11
+Student: Hana Seoudy
+Tool: Claude (Claude Code)
+Related Requirement: ITN-21 / ITN-10 (TASK-214), PAY-04
+
+Prompt:
+"fix these" (#274) the Claude review: money formatted by hand instead of formatMoney with inconsistent
+currency order; no tests for the clone/login/confirm actions component; ISR revalidate = 60 may show a
+hidden or deleted itinerary (or a cached 404) for up to a minute.
+
+How the output was used:
+Claude used formatMoney for every amount (currency first; categories kept apart per currency), added
+tests for the actions component (guest login return, confirm and clone, cancel, failed clone,
+admin/moderator, loading) and a money-format page test. ISR was kept: it is the PDF section 9 approach
+also used by /blog/[id] and /authors/[id]; the up-to-60-second delay is now written in a code comment.
+I reviewed the diff.
+
+Verification:
+tsc --noEmit and eslint clean; jest 167 suites / 1858 tests passed (7 new). Live clone and login
+return were not checked in a browser.
+================================================

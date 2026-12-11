@@ -33,3 +33,13 @@ test("ITN-21: backend failures render the shared error state", async () => {
   expect(screen.getByRole("heading", { name: "We couldn't load this itinerary" })).toBeInTheDocument();
   expect(screen.getByText("Snapshot unavailable")).toBeInTheDocument();
 });
+
+test("PAY-04: every amount uses the shared money format, with the currency first", async () => {
+  fetcher.mockResolvedValue({ ...detail, days: [{ ...detail.days[0], activities: [{ ...detail.days[0].activities[0], cost: 1250.5, currency: "EGP" }], budgetEntries: [{ id: "b1", category: "FOOD", amount: 20, currency: "USD" }, { id: "b2", category: "FOOD", amount: 5.5, currency: "USD" }], transportCosts: [{ id: "t1", mode: "TRAIN", fromCityId: "CAI", toCityId: "LXR", amount: 300, currency: "EGP" }] }] });
+  render(await Page({ params: Promise.resolve({ id: "i1" }) }));
+  expect(screen.getByText("EGP 1,250.50")).toBeInTheDocument();
+  expect(screen.getByText("FOOD: USD 20.00")).toBeInTheDocument();
+  expect(screen.getByText("TRAIN: CAI → LXR · EGP 300.00")).toBeInTheDocument();
+  expect(screen.getByRole("list", { name: "Budget totals" })).toHaveTextContent("USD 25.50EGP 300.00");
+  expect(screen.getByRole("list", { name: "Budget categories" })).toHaveTextContent("FOOD: USD 25.50TRAIN: EGP 300.00");
+});
