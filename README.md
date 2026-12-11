@@ -92,7 +92,7 @@ Then fill in the values. `.env` is git-ignored, so never commit it.
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | Optional email notifications. Leave `SMTP_HOST` empty to use a free Ethereal test inbox; the links are printed in the server log. |
 | `FRONTEND_URL` | Website address used in email links |
 | `PORT` | Optional API port (default: 3000) |
-| `UPLOADS_DIR` | Optional folder for uploaded images (default: `uploads`) |
+| `UPLOADS_DIR` | Optional folder for images saved on disk before they moved to the database (default: `uploads`). New images are stored in MongoDB GridFS |
 
 ### 3. Seed the database
 
