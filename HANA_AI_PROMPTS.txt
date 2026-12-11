@@ -1303,7 +1303,7 @@ duplicates), clash with an existing airline (stopped, nothing written), the app 
 bookings, lock (423) and inactive session (401) re-apply. With my approval it was then run on the
 shared database after a full backup: reference data (Luxor/LXR inserted, nothing else changed), part 1,
 part 2 on the deployed site with Stripe test cards, and part 3; every Seed List row checks OK.
-================================================
+===============================================
 
 Date: 2026-12-11
 Student: Hana Seoudy
@@ -1324,4 +1324,26 @@ Seed dry run then apply on the shared database (1 flight created, everything els
 log kept); rerun created nothing; part 3 shows all 35 rows OK. On the deployed site: the FB3 -> CHG1
 change quote is 1,000 -> 1,200 (pay 200); admin analytics for December shows the seeded providers;
 rendering-list links return 200. next build passed on develop 7972beb.
+================================================
+Date: 2026-12-11
+Student: Hana Seoudy
+Tool: Claude (Claude Code)
+Related Requirement: GEN-08 (TASK-100)
+
+Prompt:
+Uploaded images are lost when the Render free-plan backend restarts (no persistent disk). Asked how
+many files a cloud-storage fix needs, then "lets continue with option A": store images in MongoDB
+GridFS in the existing Atlas database, keeping the same /api/uploads/... URLs.
+
+How the output was used:
+Claude changed uploads.service.ts (save, exists, delete and read through a GridFS bucket when the
+database connection is available; older images in UPLOADS_DIR still work) and uploads.controller.ts
+(streams the image, adds Swagger responses), added test/uploads-gridfs.e2e-spec.ts and README notes.
+No other module, URL format, GEN-08 rule or frontend file changed. I reviewed the diff.
+
+Verification:
+npm run build passed. Unit tests for uploads, hotels, activities, blog and airlines: 37 suites,
+514 tests passed. Full backend e2e on a disposable local MongoDB (run in band): 458 of 459 passed;
+the one failure is the ITN-20 quorum test, which needs ITN20_MONGOD_PATH (not set on this machine).
+Not yet checked on the deployed site.
 ================================================
