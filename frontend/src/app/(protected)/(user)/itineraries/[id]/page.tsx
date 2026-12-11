@@ -8,6 +8,7 @@ import { serverFetch } from "@/lib/api/server";
 
 import { ItineraryOverview } from "./itinerary-overview";
 import { itineraryPath, readOverview, validItineraryId } from "./overview-data";
+import type { BookingLinksPage } from "./booking-links-data";
 
 // ITN-3 / PDF section 9: owner-only changing data uses dynamic SSR. Interactive
 // mutations use the existing client API; protected/user layouts supply the guards.
@@ -18,8 +19,15 @@ export default async function ItineraryOverviewPage({ params }: { params: Promis
   const { id } = await params;
   if (!validItineraryId(id)) notFound();
   let data;
+  let bookings: BookingLinksPage | undefined;
+  let bookingsError: string | undefined;
   try {
     data = await readOverview(serverFetch, id);
+    try { bookings = await serverFetch<BookingLinksPage>(`${itineraryPath(id)}/bookings`); }
+    catch (error) {
+      if (isUnauthorized(error) || (isApiError(error) && [400, 403, 404].includes(error.status))) notFound();
+      bookingsError = isApiError(error) ? error.message : "We couldn't load linked bookings.";
+    }
   } catch (error) {
     if (isUnauthorized(error)) return <SessionRecovery />;
     if (isApiError(error) && [400, 403, 404].includes(error.status)) notFound();
@@ -29,5 +37,5 @@ export default async function ItineraryOverviewPage({ params }: { params: Promis
         backHref={itineraryPath(id)} backLabel="Try again" />
     </main>;
   }
-  return <ItineraryOverview key={id} initial={data} />;
+  return <ItineraryOverview key={id} initial={data} initialBookings={bookings} initialBookingsError={bookingsError} />;
 }

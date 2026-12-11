@@ -18,13 +18,14 @@ test("ITN-3 / PDF section 9: uses dynamic SSR and private-neutral metadata", () 
 });
 test("ITN-03: renders owner data from all three verified endpoints", async () => {
   fetch.mockImplementation(async path => {
+    if (path.endsWith("/bookings")) return { items: [], total: 0, page: 1, pageSize: 10, totalPages: 0 } as never;
     if (path.endsWith("/groups")) return { itineraryId: id, groups: [] } as never;
     if (path.endsWith("/days")) return [] as never;
     return { id, title: "Owner trip", countryIds: ["EG"], startDate: "2027-01-01", visibility: "PRIVATE", dayCount: 0, days: [] } as never;
   });
   render(await page());
   expect(screen.getByRole("heading", { name: "Owner trip" })).toBeVisible();
-  expect(fetch).toHaveBeenCalledTimes(3);
+  expect(fetch).toHaveBeenCalledTimes(4);
 });
 test.each(["", undefined, "bad", "x".repeat(24)])("ITN-3: invalid/missing id %s avoids backend requests", async value => {
   await expect(OverviewPage({ params: Promise.resolve({ id: value as string }) })).rejects.toThrow("NEXT_NOT_FOUND");
