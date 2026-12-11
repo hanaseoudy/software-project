@@ -159,3 +159,8 @@ test("refresh failure blocks stale writes until retry",async()=>{
  show();click("Delete budget entry");await confirm("Delete budget entry");await screen.findByText("Refresh this day before continuing");expect(screen.queryByRole("button",{name:"Save day"})).not.toBeInTheDocument();
  serve();click("Try again");await screen.findByRole("heading",{name:"Day 2"});
 });
+test("ITN-05: links back to the itinerary overview instead of a placeholder",async()=>{
+ show();await screen.findByRole("option",{name:"Cairo"});
+ expect(screen.getByRole("link",{name:"Back to itinerary overview"})).toHaveAttribute("href",`/itineraries/${id}`);
+ expect(screen.queryByText(/not available yet/)).not.toBeInTheDocument();
+});

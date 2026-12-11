@@ -6,8 +6,8 @@ test("GEN-05: server page requests have no invented size or sort parameters", ()
   expect(myItinerariesHref()).toBe("/itineraries");
   expect(myItinerariesHref(2)).toBe("/itineraries?page=2");
 });
-test("ITN-03: opens the implemented editor and encodes the id", () => {
-  expect(itineraryHref("trip/1")).toBe("/itineraries/trip%2F1/edit");
+test("ITN-03: opens the itinerary details page and encodes the id", () => {
+  expect(itineraryHref("trip/1")).toBe("/itineraries/trip%2F1");
 });
 test("ITN-03: displays country codes as names and preserves unfamiliar values", () => {
   expect(countryName("EG")).toBe("Egypt");

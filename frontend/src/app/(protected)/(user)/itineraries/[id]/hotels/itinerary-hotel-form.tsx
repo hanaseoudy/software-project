@@ -39,7 +39,7 @@ export function ItineraryHotelForm({ groups, values, fieldErrors }: {
   }
 
   return (
-    <form method="get" action="" onSubmit={submit} className="flex flex-col gap-5 rounded-base border-2 border-border bg-secondary-background p-5 shadow-shadow" aria-label="Search hotels for an itinerary group">
+    <form method="get" action="" noValidate onSubmit={submit} className="flex flex-col gap-5 rounded-base border-2 border-border bg-secondary-background p-5 shadow-shadow" aria-label="Search hotels for an itinerary group">
       <div className="grid gap-5 md:grid-cols-2">
         <div className="flex flex-col gap-2 md:col-span-2">
           <Label htmlFor="groupFirstDayId">City group</Label>

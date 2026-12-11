@@ -31,7 +31,7 @@ test("ITN-03: displays all summary fields, Public and Private, and supported car
   expect(within(cards[0]).getByText("4 days")).toBeVisible();
   expect(within(cards[0]).getByText("Public")).toBeVisible();
   expect(within(cards[1]).getByText("Private")).toBeVisible();
-  expect(screen.getByRole("link", { name: "Open itinerary editor: Trip a" })).toHaveAttribute("href", "/itineraries/a/edit");
+  expect(screen.getByRole("link", { name: "Open itinerary: Trip a" })).toHaveAttribute("href", "/itineraries/a");
   expect(fetchPage).toHaveBeenCalledTimes(1);
   expect(fetchPage).toHaveBeenCalledWith("/itineraries?page=1");
 });
@@ -108,7 +108,7 @@ test("GEN-16: unexpected errors never expose implementation details", async () =
 
 test("GEN-17: long titles/countries retain semantic links and responsive wrapping", async () => {
   await show(answer([trip("long", { title: "An exceptionally long itinerary ".repeat(8), countryIds: ["EG", "IT", "FR", "GB"] })]));
-  const link = screen.getByRole("link", { name: /^Open itinerary editor/ });
+  const link = screen.getByRole("link", { name: /^Open itinerary/ });
   expect(link).toHaveClass("focus-visible:outline-2");
   expect(screen.getByRole("heading", { level: 2 })).toHaveClass("break-words");
   expect(screen.getByRole("list")).toHaveClass("md:grid-cols-2");

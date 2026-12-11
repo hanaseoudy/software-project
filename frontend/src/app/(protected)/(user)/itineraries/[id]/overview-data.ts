@@ -16,6 +16,8 @@ export interface ItineraryDetail {
   visibility: "PUBLIC" | "PRIVATE";
   dayCount: number;
   days: OverviewDay[];
+  /** Only on clones (ITN-21): who wrote the original; null when unknown. */
+  originalAuthorName?: string | null;
 }
 interface DayResponse {
   _id: string;
