@@ -11,6 +11,7 @@ import { apiFetch, isApiError, type ApiFetchInit } from "@/lib/api";
 
 import { AddDayForm } from "./add-day-form";
 import { CityGroups } from "./city-groups";
+import { ExportPdfButton } from "./export-pdf-button";
 import { LinkedBookings } from "./linked-bookings";
 import type { BookingLinksPage } from "./booking-links-data";
 import { countryLabel, dateLabel, itineraryPath, readOverview, type OverviewData } from "./overview-data";
@@ -94,6 +95,7 @@ export function ItineraryOverview({ initial, initialBookings, initialBookingsErr
       </dl>
       <div className="flex flex-wrap gap-3">
         <Link href={`${path}/edit`} className={buttonVariants({ variant: "secondary" })}>Edit itinerary</Link>
+        <ExportPdfButton itineraryId={itinerary.id} title={itinerary.title} />
         <Button type="button" disabled={pending} onClick={() => void mutate(path, {
           method: "PATCH", json: { visibility: itinerary.visibility === "PUBLIC" ? "PRIVATE" : "PUBLIC" },
         }, "Visibility updated.").catch(() => {})}>

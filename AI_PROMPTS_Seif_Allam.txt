@@ -2306,5 +2306,28 @@ Read `CLAUDE.md`, `AGENTS.md` when present, the official requirements CSV, backe
 
 Verification:
 Focused ITN-7 tests: 3 suites, 9 passed. Full frontend Jest: 168 suites, 1,857 passed. ESLint passed. TypeScript passed. Production build passed with `BACKEND_URL=http://localhost:3000`; `/itineraries/[id]/hotels` was confirmed dynamic. `git diff --check` passed. Browser checks were not run because no live backend/runtime was available. No commits, pushes or PRs.
+
+Task: TASK-216 [ITN-12] — Export Itinerary as PDF
+Date: 2026-12-11
+Student: Seif Allam
+AI tool: OpenAI Codex
+
+Prompt summary:
+Implement one authenticated-owner Export PDF button in `/itineraries/[id]` using the verified
+binary PDF endpoint, server-provided filename, existing authenticated API client, loading/error
+feedback, cleanup and focused regression tests. Do not modify backend code or create a route.
+
+How the output was reviewed and used:
+Inspected repository instructions, the ITN-28 export controller/service, response headers,
+owner authorization, existing overview actions, API-client Blob support and shared GEN-17 feedback
+components. Added a backward-compatible header-aware Blob response mode so Content-Disposition
+can be honored without putting credentials in URLs. The button revokes object URLs and removes
+temporary anchors after triggering the browser download.
+
+Verification:
+Focused TASK-216 and ITN-3 tests: 37 passed. Full frontend Jest: 177 suites, 1909 passed.
+TypeScript, ESLint, production build with `BACKEND_URL=http://localhost:3000`, and `git diff --check`
+passed. Browser checks were unavailable because no live backend/runtime was available. No commit,
+push or PR was created.
 ================================================
 
