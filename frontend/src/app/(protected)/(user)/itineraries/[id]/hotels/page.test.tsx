@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import { notFound } from "next/navigation";
 
 import { ApiError } from "@/lib/api";
 import { serverFetch } from "@/lib/api/server";
@@ -7,6 +8,8 @@ import Page from "./page";
 
 jest.mock("@/lib/api/server", () => ({ serverFetch: jest.fn() }));
 jest.mock("@/components/auth", () => ({ SessionRecovery: () => <p>Session recovery</p> }));
+const NOT_FOUND = new Error("NEXT_NOT_FOUND");
+jest.mock("next/navigation", () => ({ ...jest.requireActual("next/navigation"), notFound: jest.fn(() => { throw NOT_FOUND; }) }));
 
 const fetcher = jest.mocked(serverFetch);
 const id = "507f1f77bcf86cd799439099";
@@ -32,4 +35,25 @@ test("owner endpoint failures are rendered without leaking an exception", async 
   fetcher.mockRejectedValueOnce(new ApiError(503, "Unavailable"));
   render(await Page({ params: Promise.resolve({ id }), searchParams: Promise.resolve({}) }));
   expect(screen.getByRole("alert")).toHaveTextContent("We couldn't load the itinerary groups");
+});
+
+const search = () => Page({ params: Promise.resolve({ id }), searchParams: Promise.resolve({ groupFirstDayId: firstDay, guests: "2", rooms: "1" }) });
+
+test("a session that expires before the hotel search shows session recovery", async () => {
+  fetcher.mockImplementation(async path => { if (path.endsWith("/groups")) return groups as never; throw new ApiError(401, "Not authenticated"); });
+  render(await search());
+  expect(screen.getByText("Session recovery")).toBeVisible();
+  expect(screen.queryByText("We couldn't search hotels")).not.toBeInTheDocument();
+});
+
+test.each([403, 404])("a hotel search answered with %i (itinerary gone or not owned) is a not-found page", async status => {
+  fetcher.mockImplementation(async path => { if (path.endsWith("/groups")) return groups as never; throw new ApiError(status, "Itinerary not found"); });
+  await expect(search()).rejects.toBe(NOT_FOUND);
+  expect(notFound).toHaveBeenCalled();
+});
+
+test("other hotel search failures keep the retry error", async () => {
+  fetcher.mockImplementation(async path => { if (path.endsWith("/groups")) return groups as never; throw new ApiError(503, "Unavailable"); });
+  render(await search());
+  expect(screen.getByText("We couldn't search hotels")).toBeVisible();
 });

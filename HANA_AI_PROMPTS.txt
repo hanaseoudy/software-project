@@ -1278,3 +1278,22 @@ Verification:
 Itinerary page tests: 5 suites / 86 tests passed; tsc and eslint clean.
 Not checked on the deployed site.
 ================================================
+
+Date: 2026-12-11
+Student: Hana Seoudy
+Tool: Claude (Claude Code)
+Related Requirement: ITN-25 / ITN-7 (TASK-212)
+
+Prompt:
+"#271 fix" the Claude review: the hotel-search fetch does not handle 401 / 404 (no SessionRecovery
+or notFound) and has no test.
+
+How the output was used:
+Claude made the hotel-search request handle errors like the groups request: 401 shows
+SessionRecovery, 403/404 give the not-found page, other failures keep the retry error. Added tests
+for 401, 403, 404 and 503. I reviewed the diff.
+
+Verification:
+tsc --noEmit and eslint clean; jest 168 suites / 1861 tests passed (4 new). Not checked in a
+browser.
+================================================

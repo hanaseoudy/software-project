@@ -40,6 +40,9 @@ export default async function ItineraryHotelsPage({ params, searchParams }: { pa
     try {
       results = await serverFetch<ItineraryHotelPage>(hotelSearchPath(id, values, page));
     } catch (error) {
+      // Same handling as the groups request: an expired session or a removed itinerary is not a search error.
+      if (isUnauthorized(error)) return <SessionRecovery />;
+      if (isApiError(error) && [403, 404].includes(error.status)) notFound();
       if (isApiError(error) && error.status === 400 && Object.keys(error.fieldErrors).length) fieldErrors = error.fieldErrors;
       else failure = error;
     }
