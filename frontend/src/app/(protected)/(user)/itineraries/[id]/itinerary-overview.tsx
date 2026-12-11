@@ -11,9 +11,12 @@ import { apiFetch, isApiError, type ApiFetchInit } from "@/lib/api";
 
 import { AddDayForm } from "./add-day-form";
 import { CityGroups } from "./city-groups";
+import { ExportPdfButton } from "./export-pdf-button";
+import { LinkedBookings } from "./linked-bookings";
+import type { BookingLinksPage } from "./booking-links-data";
 import { countryLabel, dateLabel, itineraryPath, readOverview, type OverviewData } from "./overview-data";
 
-export function ItineraryOverview({ initial }: { initial: OverviewData }) {
+export function ItineraryOverview({ initial, initialBookings, initialBookingsError }: { initial: OverviewData; initialBookings?: BookingLinksPage; initialBookingsError?: string }) {
   const [data, setData] = useState(initial);
   const [pending, setPending] = useState(false);
   const [stale, setStale] = useState(false);
@@ -92,6 +95,7 @@ export function ItineraryOverview({ initial }: { initial: OverviewData }) {
       </dl>
       <div className="flex flex-wrap gap-3">
         <Link href={`${path}/edit`} className={buttonVariants({ variant: "secondary" })}>Edit itinerary</Link>
+        <ExportPdfButton itineraryId={itinerary.id} title={itinerary.title} />
         <Button type="button" disabled={pending} onClick={() => void mutate(path, {
           method: "PATCH", json: { visibility: itinerary.visibility === "PUBLIC" ? "PRIVATE" : "PUBLIC" },
         }, "Visibility updated.").catch(() => {})}>
@@ -116,11 +120,13 @@ export function ItineraryOverview({ initial }: { initial: OverviewData }) {
     </section>
     <AddDayForm count={data.days.length} disabled={pending}
       onAdd={body => mutate(`${path}/days`, { method: "POST", json: body }, "Day added.")} />
+    {(initialBookings || initialBookingsError) && <LinkedBookings itineraryId={initial.itinerary.id} days={data.days} initial={initialBookings} initialError={initialBookingsError} />}
     <section aria-labelledby="plan-next-title" className="rounded-base border-2 border-border bg-secondary-background p-5">
       <h2 id="plan-next-title" className="font-display text-xl">Plan the rest of your trip</h2>
-      <p id="navigation-dependency" className="mt-2 text-sm">Budget, hotel search and flight search are not available yet.</p>
       <div className="mt-4 flex flex-wrap gap-3">
-        {["Budget", "Hotel search", "Flight search"].map(label => <Button key={label} type="button" variant="secondary" disabled aria-describedby="navigation-dependency">{label}</Button>)}
+        <Link href={`${path}/budget`} className={buttonVariants({ variant: "secondary" })}>Budget</Link>
+        <Link href={`${path}/hotels`} className={buttonVariants({ variant: "secondary" })}>Hotel search</Link>
+        <Link href={`${path}/flights`} className={buttonVariants({ variant: "secondary" })}>Flight search</Link>
       </div>
     </section>
   </main>;

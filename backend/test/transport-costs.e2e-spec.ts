@@ -59,6 +59,8 @@ describe('ITN-16 transport costs on an isolated local replica set', () => {
       .send(body);
   const del = (id: string, cookies = auth) =>
     request(http()).delete(`/api/transport-costs/${id}`).set('Cookie', cookies);
+  const list = (parent: string, page = 1, cookies = auth) =>
+    request(http()).get(`/api/itineraries/${parent}/transport-costs?page=${page}`).set('Cookie', cookies);
   async function login(email: string) {
     const password = 'TestPassword123';
     await request(http())
@@ -170,6 +172,23 @@ describe('ITN-16 transport costs on an isolated local replica set', () => {
     }).expect(201);
     return { ...seeded, entryId: created.body.id };
   }
+  it('ITN-6: lists owner transport records with page size 10, isolation and validation', async () => {
+    const mine = await seed();
+    const foreign = await seed(otherOwner);
+    for (let index = 0; index < 11; index++)
+      await post(mine.id, { ...fields, dayId: index % 2 ? mine.nextDayId : mine.dayId, amount: index });
+    await post(foreign.id, { ...fields, dayId: foreign.dayId }, other);
+    const first = await list(mine.id).expect(200);
+    expect(first.body).toMatchObject({ total: 11, page: 1, pageSize: 10, totalPages: 2 });
+    expect(first.body.items).toHaveLength(10);
+    expect(first.body.items.every((item: { dayId: string }) => [mine.dayId, mine.nextDayId].includes(item.dayId))).toBe(true);
+    expect((await list(mine.id, 2).expect(200)).body.items).toHaveLength(1);
+    await list(mine.id, 0).expect(400);
+    await request(http()).get(`/api/itineraries/${mine.id}/transport-costs?page=1`).expect(401);
+    await list(foreign.id, 1).expect(404);
+    const empty = await list((await seed()).id).expect(200);
+    expect(empty.body).toMatchObject({ items: [], total: 0, page: 1, pageSize: 10, totalPages: 0 });
+  });
   it.each(Object.values(IntercityTransportMode))(
     'creates mode %s using actual GEN-12 city identifiers',
     async (mode) => {
@@ -560,6 +579,9 @@ describe('ITN-16 transport costs on an isolated local replica set', () => {
     expect(
       doc.paths['/api/itineraries/{id}/transport-costs'].post!.responses,
     ).toHaveProperty('201');
+    const listOperation = doc.paths['/api/itineraries/{id}/transport-costs'].get!;
+    expect(listOperation.responses).toHaveProperty('200');
+    expect(listOperation.security).toEqual(expect.arrayContaining([{ access_token: [] }]));
     for (const verb of ['patch', 'delete'] as const) {
       const operation = doc.paths['/api/transport-costs/{id}'][verb]!;
       for (const code of [

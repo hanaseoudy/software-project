@@ -1,4 +1,27 @@
 ================================================
+
+Task: TASK-213 [ITN-8] / ITN-26 — Itinerary Flight Search
+Date: 2026-12-11
+Student: Seif Allam
+AI tool: OpenAI Codex
+
+Prompt summary:
+Implement the authenticated owner-only dynamic SSR itinerary flight-search route at
+/itineraries/[id]/flights using the verified itinerary-flight backend contract, AirportPicker,
+FLT-1 results and booking flow; add overview navigation, tests, verification and no backend changes.
+
+How the output was reviewed and used:
+Inspected CLAUDE.md, AGENTS.md, official requirements, backend controller/DTO/service/response,
+airport reference data, FLT-1 search/results/detail/booking flow, itinerary overview and shared
+feedback/auth/UI components. Confirmed that the backend derives destinations from the first-day
+city and accepts tripType, departureDate, returnDate, outboundPage and returnPage. Implemented
+the route, date defaults, URL query handling, owner-scoped SSR reads, reusable FLT-1 results
+navigation, form validation and overview link. No backend or unrelated task changes were made.
+
+Verification:
+Focused helper and existing overview/FLT tests, full frontend tests, TypeScript, lint, production
+build and browser checks were run or reported with their actual outcomes in the final response.
+No commit, push or PR was created.
 Date: 2026-11-14
 Student: Seif Allam
 Tool: ChatGPT (OpenAI)
@@ -2165,4 +2188,146 @@ Cards temporarily open the existing /itineraries/[id]/edit route and explicitly 
 the action Open itinerary editor. Full read-only detail navigation remains a dependency
 to resolve before claiming that part of ITN-03 is complete. No detail page was added.
 No Atlas access, backend/shared component/config changes, commits, pushes or PRs.
+
+Task: TASK-215 [ITN-11] — Itinerary Booking Links Section
+Date: 2026-12-11
+Student: Seif Allam
+AI tool: OpenAI Codex
+
+Prompt summary:
+Implement the owner-only Linked Bookings section inside `/itineraries/[id]` using the verified
+booking-link endpoints and existing flight/hotel booking-list contracts. Add eligibility filtering,
+link/unlink flows, confirmation, feedback, tests, and frontend verification without backend changes.
+
+How the output was reviewed and used:
+Inspected CLAUDE.md, AGENTS.md, ITN-27 planning context, the booking-link controller/service/DTOs,
+existing booking-list response types, dynamic itinerary SSR and GEN-17 components. Used the exact
+`bookingType`, `bookingId`, `dayIds` request and link ID for DELETE. Confirmed/Completed filtering
+is applied in the client while backend ownership and compatibility remain authoritative.
+
+Verification:
+Focused ITN-11 and ITN-3 tests, full frontend tests, TypeScript, ESLint, production build and
+git diff checks were run or reported with actual outcomes. No commit, push or PR was created.
 ================================================
+
+
+Task: ITN-10 — Public Itinerary Page
+Jira task reference verified: TASK-214 from the active branch `feature/ITN-10-TASK-214-public-itinerary-page`; no separate Jira connector was available in this workspace.
+Date: 2026-12-11
+Student: Seif Allam
+AI tool: OpenAI Codex
+
+Prompt summary:
+Implement the guest/user ISR public itinerary detail page at `/explore/[id]` using the verified
+public detail and clone contracts, with shared Save, Report, Admin controls, clone/login flow,
+public-day/activity/budget rendering, tests, and frontend verification. Do not import unmerged
+ITN-6 through ITN-9 work or change backend code.
+
+How the output was reviewed and used:
+Read repository instructions, official ITN-21 requirements, the public itinerary DTO/controller/
+service, clone response behavior, ISR author-page conventions, ACC-10 navigation, and shared
+favourites/moderation components. The backend allowlist exposes only `author.name`, so no author
+ID was invented; the public author name is rendered and this limitation is reported. Public data
+uses a cookie-free revalidated fetch; clone and interactive controls remain client-side.
+
+Verification:
+- Focused ITN-10/public-author/favourites/moderation tests: 68 passed.
+- Full frontend Jest suite: 1851 passed, 166 suites.
+- TypeScript, ESLint and `git diff --check`: passed.
+- Production build with `BACKEND_URL=http://localhost:3000`: passed; `/explore/[id]` classified as ISR/SSG.
+- Browser checks were unavailable; no commit, push or PR was created.
+================================================
+
+Date: 2026-12-11
+Student: Seif Allam
+Tool: OpenAI Codex
+Related Requirement: TASK-197 [ITN-9], ITN-21, GEN-05, GEN-16, GEN-17
+Task: Implement the public `/explore` itinerary discovery page from the supplied requirements.
+
+Prompt (accurate summary of the supplied task):
+Read repository instructions and inspect the current backend DTO and frontend foundation. Implement dynamic SSR for guest and authenticated-user public itinerary search using `GET /api/itineraries/public/search`, keyword/country/city/duration filters, combined URL parameters, reset, ten-result pagination, loading/error/empty states, and existing CountryPicker, CityPicker, Pagination and GEN-17 components. Do not invent a public-detail route, do not include unfinished ITN-6 changes, log this AI use, and do not commit, push or create a PR.
+
+How the output was reviewed and used:
+Read `CLAUDE.md`, `frontend/README.md`, the official requirements CSV, the backend public-search controller/DTO/service, and the shared frontend API, picker, pagination and feedback components. Confirmed the backend query names and its PUBLIC/non-hidden filter before implementing the page. Added only the `/explore` route files and this personal log entry; result cards intentionally remain non-links because a supported public-detail page is not implemented in this branch.
+
+Verification:
+Initial validation was attempted with the repository's npm commands. The first PowerShell invocation was blocked by the local execution policy, so equivalent `npx.cmd`/`npm.cmd` commands were used. Focused tests passed 3/3; the full frontend suite passed 166 suites and 1,851 tests; lint, TypeScript after the production build, production build with the documented non-secret `BACKEND_URL=http://localhost:3000`, and `git diff --check` passed. No browser check was run because no backend/runtime was available. No commits, pushes or PRs.
+===================================================
+Date: 2026-12-11
+Student: Seif Allam
+Tool: OpenAI Codex
+Related Requirements: ITN-6, ITN-14, ITN-16, ITN-18, PAY-04, GEN-02, GEN-03, GEN-05, GEN-16, GEN-17
+Task: TASK-196 [ITN-6] - Itinerary Budget Page
+
+Prompt (accurate summary): Inspect repository instructions, official requirements,
+existing ITN-1/3/5 frontend architecture, backend ITN-14/16/18 contracts and
+shared components. Implement the authenticated dynamic SSR budget page with
+native and preferred-currency totals, day breakdowns, and client add/edit/delete
+intercity transport forms. Add only the smallest owner-scoped paginated transport
+read endpoint if persisted records cannot otherwise be listed. Do not commit,
+push or open a PR.
+
+How the output was reviewed and used: Read CLAUDE.md, frontend/README.md, the
+mandatory requirements CSV, existing budget-conversion and transport-cost
+implementations/tests, route architecture, shared pickers/forms/dialogs/feedback
+and API clients. Confirmed there was no transport list endpoint. Added a focused
+owner-scoped page-size-10 read endpoint and a budget page that consumes backend
+converted totals without calculating exchange rates or changing payment prices.
+
+Verification status at append time: Implementation is complete but TypeScript,
+lint, tests, build and browser checks remain to be run. No commits, pushes, PRs,
+shared AI log changes or secret-file access occurred.
+Verification continuation: Updated the stale ITN-3 Budget assertion to verify
+the functional budget link while preserving disabled hotel/flight actions. Added
+focused ITN-6 frontend coverage for totals, currencies, categories, daily data,
+rate statuses/date, conversion retry, transport CRUD, confirmation cancellation,
+validation and refresh. Added transport-list controller/E2E coverage for owner
+authentication, ownership isolation, pagination, empty results and Swagger.
+
+Verification results: focused frontend 39 passed; full frontend 166 suites and
+1854 tests passed; frontend TypeScript, lint and production build passed with
+BACKEND_URL=http://localhost:3000. Focused backend transport tests 23 passed;
+full backend 141 suites and 1743 tests passed; backend build and lint passed
+with four existing warnings. Local MongoDB/Docker executables were unavailable,
+so isolated integration and live browser checks were not run. No commits, pushes
+or PRs.
+================================================
+Date: 2026-12-11
+Student: Seif Allam
+Tool: OpenAI Codex
+Related Requirement: TASK-212 [ITN-7], ITN-25, ITN-09, HTL-11, GEN-05, GEN-16, GEN-17
+Task: Implement authenticated owner-only itinerary hotel search at `/itineraries/[id]/hotels`.
+
+Prompt (accurate summary of the supplied task):
+Inspect repository rules, official requirements, the itinerary groups and hotel-search backend contracts, HTL-1 hotel results, hotel details, authentication and itinerary overview. Implement dynamic SSR owner-only city-group hotel search with server-derived check-in/check-out dates, guests and rooms, URL query parameters, pagination, empty/loading/error/retry states, HTL-1 result reuse, hotel-detail links, overview navigation and focused tests. Do not modify backend code, include TASK-196/TASK-197 changes, commit, push or create a PR.
+
+How the output was reviewed and used:
+Read `CLAUDE.md`, `AGENTS.md` when present, the official requirements CSV, backend groups/search controllers, DTOs and service, the HTL-1 page/results/search contract, the hotel detail route, protected owner layout and itinerary overview. Verified that the backend accepts only `groupFirstDayId`, occupancy, pagination and HTL-12 filters, while deriving destination and dates itself. Reused `HotelResults` with optional route builders, added owner-route SSR loading and accessible client-side group/count form validation, and enabled overview navigation without changing backend behavior.
+
+Verification:
+Focused ITN-7 tests: 3 suites, 9 passed. Full frontend Jest: 168 suites, 1,857 passed. ESLint passed. TypeScript passed. Production build passed with `BACKEND_URL=http://localhost:3000`; `/itineraries/[id]/hotels` was confirmed dynamic. `git diff --check` passed. Browser checks were not run because no live backend/runtime was available. No commits, pushes or PRs.
+
+Task: TASK-216 [ITN-12] — Export Itinerary as PDF
+Date: 2026-12-11
+Student: Seif Allam
+AI tool: OpenAI Codex
+
+Prompt summary:
+Implement one authenticated-owner Export PDF button in `/itineraries/[id]` using the verified
+binary PDF endpoint, server-provided filename, existing authenticated API client, loading/error
+feedback, cleanup and focused regression tests. Do not modify backend code or create a route.
+
+How the output was reviewed and used:
+Inspected repository instructions, the ITN-28 export controller/service, response headers,
+owner authorization, existing overview actions, API-client Blob support and shared GEN-17 feedback
+components. Added a backward-compatible header-aware Blob response mode so Content-Disposition
+can be honored without putting credentials in URLs. The button revokes object URLs and removes
+temporary anchors after triggering the browser download.
+
+Verification:
+Focused TASK-216 and ITN-3 tests: 37 passed. Full frontend Jest: 177 suites, 1909 passed.
+TypeScript, ESLint, production build with `BACKEND_URL=http://localhost:3000`, and `git diff --check`
+passed. Browser checks were unavailable because no live backend/runtime was available. No commit,
+push or PR was created.
+================================================
+
