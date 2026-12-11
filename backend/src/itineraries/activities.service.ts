@@ -21,6 +21,7 @@ import {
 import { CreateActivityDto } from './dto/create-activity.dto';
 import { UpdateActivityDto } from './dto/update-activity.dto';
 import { ActivityResponseDto } from './dto/activity-response.dto';
+import { PAGE_SIZE, paginate, skipFor } from '../common/pagination/pagination';
 import { ImageCategory } from '../uploads/uploads.constants';
 import { UploadsService, type UploadedImage } from '../uploads/uploads.service';
 
@@ -155,6 +156,28 @@ export class ActivitiesService {
         'A supported currency is required when cost is present',
       );
     }
+  }
+
+  // ITN-5: owner/day checks, count and rows share a read-only snapshot.
+  async list(userId: string, itineraryId: string, dayId: string, page = 1) {
+    const parentId = this.objectId(itineraryId, 'itinerary');
+    const childId = this.objectId(dayId, 'day');
+    const session = await this.connection.startSession({ snapshot: true, causalConsistency: false });
+    try {
+      const parent = await this.itineraries.findOne({
+        _id: parentId, userId: new Types.ObjectId(userId),
+      }).session(session).read('primary').maxTimeMS(5000).lean();
+      if (!parent) throw new NotFoundException('Activity or itinerary day not found');
+      await this.dayExists(childId, parentId, session);
+      const total = await this.activities.countDocuments({ dayId: childId }).session(session).maxTimeMS(5000);
+      const rows = await this.activities.aggregate<ActivityDocument>([
+        { $match: { dayId: childId } },
+        { $addFields: { hasTime: { $cond: [{ $gt: [{ $ifNull: ['$time', ''] }, ''] }, 1, 0] } } },
+        { $sort: { hasTime: -1, time: 1, _id: 1 } },
+        { $skip: skipFor(page) }, { $limit: PAGE_SIZE },
+      ]).session(session).read('primary').option({ maxTimeMS: 5000 });
+      return paginate(rows.map(row => ActivityResponseDto.from(row)), total, page);
+    } finally { await session.endSession(); }
   }
 
   async create(
