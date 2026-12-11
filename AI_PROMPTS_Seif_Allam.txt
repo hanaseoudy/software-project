@@ -2166,6 +2166,22 @@ the action Open itinerary editor. Full read-only detail navigation remains a dep
 to resolve before claiming that part of ITN-03 is complete. No detail page was added.
 No Atlas access, backend/shared component/config changes, commits, pushes or PRs.
 ================================================
+
+Date: 2026-12-11
+Student: Seif Allam
+Tool: OpenAI Codex
+Related Requirement: TASK-197 [ITN-9], ITN-21, GEN-05, GEN-16, GEN-17
+Task: Implement the public `/explore` itinerary discovery page from the supplied requirements.
+
+Prompt (accurate summary of the supplied task):
+Read repository instructions and inspect the current backend DTO and frontend foundation. Implement dynamic SSR for guest and authenticated-user public itinerary search using `GET /api/itineraries/public/search`, keyword/country/city/duration filters, combined URL parameters, reset, ten-result pagination, loading/error/empty states, and existing CountryPicker, CityPicker, Pagination and GEN-17 components. Do not invent a public-detail route, do not include unfinished ITN-6 changes, log this AI use, and do not commit, push or create a PR.
+
+How the output was reviewed and used:
+Read `CLAUDE.md`, `frontend/README.md`, the official requirements CSV, the backend public-search controller/DTO/service, and the shared frontend API, picker, pagination and feedback components. Confirmed the backend query names and its PUBLIC/non-hidden filter before implementing the page. Added only the `/explore` route files and this personal log entry; result cards intentionally remain non-links because a supported public-detail page is not implemented in this branch.
+
+Verification:
+Initial validation was attempted with the repository's npm commands. The first PowerShell invocation was blocked by the local execution policy, so equivalent `npx.cmd`/`npm.cmd` commands were used. Focused tests passed 3/3; the full frontend suite passed 166 suites and 1,851 tests; lint, TypeScript after the production build, production build with the documented non-secret `BACKEND_URL=http://localhost:3000`, and `git diff --check` passed. No browser check was run because no backend/runtime was available. No commits, pushes or PRs.
+===================================================
 Date: 2026-12-11
 Student: Seif Allam
 Tool: OpenAI Codex
@@ -2190,7 +2206,6 @@ converted totals without calculating exchange rates or changing payment prices.
 Verification status at append time: Implementation is complete but TypeScript,
 lint, tests, build and browser checks remain to be run. No commits, pushes, PRs,
 shared AI log changes or secret-file access occurred.
-================================================
 Verification continuation: Updated the stale ITN-3 Budget assertion to verify
 the functional budget link while preserving disabled hotel/flight actions. Added
 focused ITN-6 frontend coverage for totals, currencies, categories, daily data,
