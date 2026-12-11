@@ -1278,3 +1278,29 @@ Verification:
 Itinerary page tests: 5 suites / 86 tests passed; tsc and eslint clean.
 Not checked on the deployed site.
 ================================================
+
+Date: 2026-12-11
+Student: Hana Seoudy
+Tool: Claude (Claude Code)
+Related Requirement: Final evaluation Seed List (REF, all seed rows), GEN-12
+
+Prompt:
+"Proceed with preparing the three seed scripts" for the final evaluation Seed List: no unintended
+deletes or overwrites, no duplicates on rerun, Stripe test mode only, consistent bookings, inventory,
+reviews and payments, a backup first, no destructive operations without approval. Add Luxor / LXR
+to the reference data, keeping every official record and ID.
+
+How the output was used:
+Claude added Luxor and LXR to reference-data.data.ts and wrote backend/src/evaluation/ (backup,
+seed, finish, reapply scripts and the Seed List data) and e2e/evaluation/bookings.spec.ts (bookings
+paid with Stripe test cards on the deployed site). The team kept USD, so money rows were seeded
+with --with-money. Part 2 now accepts provider policies before starting a payment. I reviewed the scripts.
+
+Verification:
+Backend build passed. On a disposable local MongoDB (not Atlas): dry run, apply and rerun (no
+duplicates), clash with an existing airline (stopped, nothing written), the app read the data
+(logins, flight/hotel/blog search, I4 total 4,500, moderator ownership), part 3 finished simulated
+bookings, lock (423) and inactive session (401) re-apply. With my approval it was then run on the
+shared database after a full backup: reference data (Luxor/LXR inserted, nothing else changed), part 1,
+part 2 on the deployed site with Stripe test cards, and part 3; every Seed List row checks OK.
+================================================
