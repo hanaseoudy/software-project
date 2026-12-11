@@ -1,6 +1,7 @@
 import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
 import { ConfirmDialog } from "@/components/dialogs";
 import { EmptyState } from "@/components/feedback";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { formatMoney } from "@/lib/format";
@@ -45,7 +46,8 @@ export function CityGroups({ data, disabled, onMove, onDelete }: {
                   title={`Delete day ${day.dayNumber}?`} description="This removes the day and its associated records. Remaining days, dates and budgets will be recalculated."
                   confirmLabel="Delete day" onConfirm={() => onDelete(id)} />
               </div>
-              <p className="text-sm">Day details page is not available yet.</p>
+              <Link href={`/itineraries/${encodeURIComponent(data.itinerary.id)}/days/${encodeURIComponent(id)}`} className="self-start text-sm underline"
+                aria-label={`Open day ${day.dayNumber}: activities and budget`}>Open day {day.dayNumber}: activities and budget</Link>
             </li>;
           })}
         </ol>

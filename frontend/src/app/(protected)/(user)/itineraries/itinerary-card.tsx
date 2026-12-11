@@ -10,7 +10,7 @@ export function ItineraryCard({ itinerary }: { itinerary: MyItinerary }) {
   const isPublic = itinerary.visibility === "PUBLIC";
   const VisibilityIcon = isPublic ? Globe2 : LockKeyhole;
   return (
-    <Link href={itineraryHref(itinerary.id)} aria-label={`Open itinerary editor: ${itinerary.title}`}
+    <Link href={itineraryHref(itinerary.id)} aria-label={`Open itinerary: ${itinerary.title}`}
       className="group block h-full rounded-base focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">
       <Card className="h-full transition-transform group-hover:-translate-y-1 motion-reduce:transform-none">
         <CardHeader className="gap-3">
@@ -30,7 +30,7 @@ export function ItineraryCard({ itinerary }: { itinerary: MyItinerary }) {
             <div><dt>Duration</dt><dd className="mt-1">{itinerary.dayCount} {itinerary.dayCount === 1 ? "day" : "days"}</dd></div>
           </dl>
           <span className="flex items-center gap-2 text-sm font-heading text-burgundy">
-            Open itinerary editor <ArrowUpRight aria-hidden="true" className="size-4" />
+            Open itinerary <ArrowUpRight aria-hidden="true" className="size-4" />
           </span>
         </CardContent>
       </Card>

@@ -32,3 +32,9 @@ test("blocks invalid guest and room counts with accessible messages", () => {
   expect(screen.getByText("Guests must be a whole number of at least 1.")).toBeVisible();
   expect(screen.getByText("Rooms must be a whole number of at least 1.")).toBeVisible();
 });
+test("ITN-25: searching without a city group shows the site's own message", () => {
+  render(<ItineraryHotelForm groups={groups} values={{ groupFirstDayId: "", guests: "1", rooms: "1" }} />);
+  expect(screen.getByRole("form", { name: "Search hotels for an itinerary group" })).toHaveAttribute("novalidate");
+  fireEvent.click(screen.getByRole("button", { name: "Search available hotels" }));
+  expect(screen.getByRole("alert")).toHaveTextContent("Choose a city group.");
+});

@@ -88,6 +88,7 @@ export function ItineraryOverview({ initial, initialBookings, initialBookingsErr
       <p className="text-sm font-heading uppercase tracking-widest">Your itinerary</p>
       <h1 className="break-words font-display text-3xl sm:text-4xl">{itinerary.title}</h1>
       <p className="break-words">{itinerary.countryIds.map(countryLabel).join(", ")}</p>
+      {itinerary.originalAuthorName !== undefined && <p className="text-sm">Cloned from an itinerary by <span className="font-heading">{itinerary.originalAuthorName || "an unknown author"}</span></p>}
       <dl className="flex flex-wrap gap-x-8 gap-y-3">
         <div><dt className="text-sm">Start date</dt><dd><time dateTime={itinerary.startDate}>{dateLabel(itinerary.startDate)}</time></dd></div>
         <div><dt className="text-sm">Duration</dt><dd>{data.days.length} {data.days.length === 1 ? "day" : "days"}</dd></div>
@@ -106,7 +107,7 @@ export function ItineraryOverview({ initial, initialBookings, initialBookingsErr
           title="Delete this itinerary?" description="This permanently deletes this itinerary and its days and associated records. Copies made by others are unaffected."
           confirmLabel="Delete itinerary" onConfirm={() => mutate(path, { method: "DELETE" }, "Itinerary deleted.", true)} />
       </div>
-      <p className="text-sm">Your itinerary list is not available yet.</p>
+      <Link href="/itineraries" className="self-start text-sm underline">Back to My Itineraries</Link>
     </header>
     {pending && <p role="status" className="flex items-center gap-2"><Spinner />Updating your itinerary...</p>}
     {error && <div role="alert" className="flex flex-col items-start gap-3 rounded-base border-2 border-border p-4">

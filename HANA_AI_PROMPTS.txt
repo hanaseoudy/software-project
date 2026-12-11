@@ -1531,3 +1531,24 @@ no secrets. I reviewed the diff.
 Verification:
 Documentation and example files only; checked every .env.example value is a placeholder.
 ================================================
+
+Date: 2026-12-11
+Student: Hana Seoudy
+Tool: Claude (Claude Code)
+Related Requirement: ITN-03, ITN-05, ITN-21, ITN-25 (TASK-193 itinerary overview)
+
+Prompt:
+"do an itn playwright", then "fix them all on another branch and pr to develop".
+
+How the output was used:
+Claude wrote local Playwright tests for the ITN requirements (not committed) and ran them on the
+deployed site: 15 of 17 passed. It then fixed what they found: My Itineraries cards opened the edit
+form instead of the itinerary (ITN-03); a clone did not show the original author (ITN-21); three
+"not available yet" placeholders, now real links between the overview, day pages and My Itineraries;
+hotel search without a city group showed the browser popup instead of the site message (ITN-25).
+Three old frontend tests expected the old link and placeholder text and were updated. I reviewed the diff.
+
+Verification:
+tsc and eslint clean; jest 178 suites / 1931 tests passed (new tests for each fix); next build passed.
+The Playwright tests must be rerun on the site after this is deployed.
+================================================

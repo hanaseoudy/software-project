@@ -18,7 +18,7 @@ export const myItinerariesHref = (page = 1) => pageHref("/itineraries", null, pa
 export const myItinerariesPath = (page: number) => `/itineraries?page=${page}`;
 
 // The dedicated detail page is not implemented yet. Use the existing owner editor.
-export const itineraryHref = (id: string) => `/itineraries/${encodeURIComponent(id)}/edit`;
+export const itineraryHref = (id: string) => `/itineraries/${encodeURIComponent(id)}`;
 
 const countryNames = new Intl.DisplayNames(["en"], { type: "region" });
 export function countryName(code: string): string {

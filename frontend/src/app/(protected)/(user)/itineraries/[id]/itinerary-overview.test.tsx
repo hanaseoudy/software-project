@@ -82,7 +82,10 @@ test("ITN-3/6/25/26: links to the editor, budget, hotel search and flight search
   expect(screen.getByRole("link", { name: "Budget" })).toHaveAttribute("href", `/itineraries/${id}/budget`);
   expect(screen.getByRole("link", { name: "Hotel search" })).toHaveAttribute("href", `/itineraries/${id}/hotels`);
   expect(screen.getByRole("link", { name: "Flight search" })).toHaveAttribute("href", `/itineraries/${id}/flights`);
-  expect(screen.getAllByText("Day details page is not available yet.")).toHaveLength(3);
+  expect(screen.queryByText(/not available yet/)).not.toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Back to My Itineraries" })).toHaveAttribute("href", "/itineraries");
+  expect(screen.getByRole("link", { name: "Open day 2: activities and budget" })).toHaveAttribute("href", `/itineraries/${id}/days/day-2`);
+  expect(screen.getAllByRole("link", { name: /^Open day \d: activities and budget$/ })).toHaveLength(3);
 });
 test("GEN-04: empty itinerary invites adding first day", () => {
   current = fixture([]); show();
@@ -277,4 +280,15 @@ test("ITN-3: unmount during deletion prevents a late navigation side effect", as
   view.unmount();
   await act(async () => finish());
   expect(replace).not.toHaveBeenCalled();
+});
+test("ITN-21: a clone credits the original author; an own itinerary shows no credit", () => {
+  const { unmount } = show();
+  expect(screen.queryByText(/Cloned from/)).not.toBeInTheDocument();
+  unmount();
+  current = fixture(); current.itinerary.originalAuthorName = "Laila Hassan"; show();
+  expect(screen.getByText(/Cloned from an itinerary by/)).toHaveTextContent("Cloned from an itinerary by Laila Hassan");
+});
+test("ITN-21: a clone whose author name is unknown still says it is a clone", () => {
+  current = fixture(); current.itinerary.originalAuthorName = null; show();
+  expect(screen.getByText(/Cloned from an itinerary by/)).toHaveTextContent("Cloned from an itinerary by an unknown author");
 });
